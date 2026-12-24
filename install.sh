@@ -490,19 +490,20 @@ log_success "Node.js $(node -v) ready."
 log_step "Fetching NEXORA repository (${REPO_URL}) into ${INSTALL_DIR}..."
 if [ -d "${INSTALL_DIR}/.git" ]; then
   git -C "${INSTALL_DIR}" remote set-url origin "${REPO_URL}" || true
-  git -C "${INSTALL_DIR}" fetch origin main --prune
-  if ! git -C "${INSTALL_DIR}" pull --ff-only origin main; then
-    log_warning "Fast-forward pull skipped (local runtime changes detected); syncing code to origin/main while preserving .env and database_store.json..."
-    DB_STORE_BAK=""
-    if [ -f "${INSTALL_DIR}/backend/database_store.json" ]; then
-      DB_STORE_BAK="/tmp/nexora_database_store.json.bak"
-      cp -f "${INSTALL_DIR}/backend/database_store.json" "${DB_STORE_BAK}"
-    fi
-    git -C "${INSTALL_DIR}" checkout -f -B main origin/main
-    git -C "${INSTALL_DIR}" reset --hard origin/main
-    if [ -n "${DB_STORE_BAK}" ] && [ -f "${DB_STORE_BAK}" ]; then
-      mv -f "${DB_STORE_BAK}" "${INSTALL_DIR}/backend/database_store.json"
-    fi
+  git -C "${INSTALL_DIR}" fetch --force origin main
+  LOCAL_HEAD="$(git -C "${INSTALL_DIR}" rev-parse HEAD 2>/dev/null || echo "")"
+  REMOTE_HEAD="$(git -C "${INSTALL_DIR}" rev-parse FETCH_HEAD 2>/dev/null || echo "")"
+  DB_STORE_BAK=""
+  if [ -f "${INSTALL_DIR}/backend/database_store.json" ]; then
+    DB_STORE_BAK="/tmp/nexora_database_store.json.bak"
+    cp -f "${INSTALL_DIR}/backend/database_store.json" "${DB_STORE_BAK}"
+  fi
+  if [ -n "${REMOTE_HEAD}" ]; then
+    git -C "${INSTALL_DIR}" branch -f main FETCH_HEAD >/dev/null 2>&1 || true
+    git -C "${INSTALL_DIR}" reset --hard FETCH_HEAD
+  fi
+  if [ -n "${DB_STORE_BAK}" ] && [ -f "${DB_STORE_BAK}" ]; then
+    mv -f "${DB_STORE_BAK}" "${INSTALL_DIR}/backend/database_store.json"
   fi
   log_success "Updated to commit: $(git -C "${INSTALL_DIR}" rev-parse --short HEAD)"
 else
