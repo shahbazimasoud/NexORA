@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { VAM_PERMISSIONS_CATALOG } from '../../utils/vamPermissions';
+import { INC_PERMISSIONS_CATALOG } from '../../utils/incPermissions';
 import {
   X,
   Minus,
@@ -506,6 +507,7 @@ export const AccessPolicyModal: React.FC<AccessPolicyModalProps> = ({
         : [],
       canViewCommunications: initialPolicy.canViewCommunications ?? true,
       vamPermissions: initialPolicy.vamPermissions || {},
+      incPermissions: initialPolicy.incPermissions || {},
       vamBuildingIds: Array.isArray(initialPolicy.vamBuildingIds) ? initialPolicy.vamBuildingIds : [],
       canSendCommunications: initialPolicy.canSendCommunications ?? true,
       canSendAnnouncements:
@@ -1174,6 +1176,7 @@ export const AccessPolicyModal: React.FC<AccessPolicyModalProps> = ({
           : [],
         canViewCommunications: initialPolicy.canViewCommunications ?? true,
         vamPermissions: initialPolicy.vamPermissions || {},
+        incPermissions: initialPolicy.incPermissions || {},
         vamBuildingIds: Array.isArray(initialPolicy.vamBuildingIds) ? initialPolicy.vamBuildingIds : [],
         canSendCommunications: initialPolicy.canSendCommunications ?? true,
         canSendAnnouncements:
@@ -5156,6 +5159,74 @@ export const AccessPolicyModal: React.FC<AccessPolicyModalProps> = ({
                                       } as any);
                                     }}
                                     className="w-3.5 h-3.5 accent-cyan-500 rounded"
+                                  />
+                                  <span className={perm.sensitive ? 'text-amber-400 font-medium' : ''}>
+                                    {isEn ? perm.labelEn : perm.labelFa}
+                                  </span>
+                                  <span className="text-[10px] font-mono text-slate-500 ms-auto">{perm.key}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Phase 3: Incident Management & Occurrence Logbook RBAC Matrix */}
+                <div
+                  className={`p-4 rounded-xl border space-y-4 ${
+                    isLightMode
+                      ? 'bg-slate-50 border-slate-200'
+                      : 'bg-slate-900/50 border-white/10'
+                  }`}
+                >
+                  <div>
+                    <h4 className={`text-xs font-bold ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
+                      {isEn
+                        ? 'Incident Management & Occurrence Logbook Permissions (NEXORA)'
+                        : 'مجوزهای مدیریت حوادث و دفتر وقایع روزانه (NEXORA)'}
+                    </h4>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      {isEn
+                        ? 'Confidential incidents, evidence, formal closure, and logbook conversion require explicit grants.'
+                        : 'مشاهده حوادث محرمانه، شواهد، بستن رسمی و تبدیل واقعه به حادثه نیازمند مجوز صریح هستند.'}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {(['incident', 'investigation', 'action', 'logbook', 'handover'] as const).map((groupKey) => {
+                      const items = INC_PERMISSIONS_CATALOG.filter((p) => p.group === groupKey);
+                      const first = items[0];
+                      return (
+                        <div
+                          key={groupKey}
+                          className={`p-3 rounded-xl border space-y-2 ${
+                            isLightMode ? 'bg-white border-slate-200' : 'bg-slate-950/60 border-white/10'
+                          }`}
+                        >
+                          <div className={`text-[11px] font-bold ${isLightMode ? 'text-rose-700' : 'text-amber-300'}`}>
+                            {isEn ? first.groupLabelEn : first.groupLabelFa}
+                          </div>
+                          <div className="space-y-1.5">
+                            {items.map((perm) => {
+                              const checked = Boolean((draftPolicy as any)?.incPermissions?.[perm.key]);
+                              return (
+                                <label key={perm.key} className="flex items-center gap-2 text-[11px] cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={(e) => {
+                                      const prev = (draftPolicy as any)?.incPermissions || {};
+                                      setDraftPolicy({
+                                        ...draftPolicy,
+                                        incPermissions: {
+                                          ...prev,
+                                          [perm.key]: e.target.checked,
+                                        },
+                                      } as any);
+                                    }}
+                                    className="w-3.5 h-3.5 accent-amber-500 rounded"
                                   />
                                   <span className={perm.sensitive ? 'text-amber-400 font-medium' : ''}>
                                     {isEn ? perm.labelEn : perm.labelFa}

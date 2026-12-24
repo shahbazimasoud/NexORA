@@ -32,6 +32,7 @@ export interface AuditEmailReportModalProps {
 const AUDIT_CATEGORIES: Array<{ id: AuditLogCategory; labelEn: string; labelFa: string }> = [
   { id: 'system_auth', labelEn: 'Authentication & Logins', labelFa: 'احراز هویت و ورود کاربران' },
   { id: 'visitor_access', labelEn: 'Visitor & Access Management', labelFa: 'مدیریت مراجعان و تردد' },
+  { id: 'incident_management', labelEn: 'Incident Management & Logbook', labelFa: 'مدیریت حوادث و دفتر وقایع' },
   { id: 'rbac_policy', labelEn: 'RBAC & Access Policies', labelFa: 'قوانین و سطوح دسترسی (RBAC)' },
   { id: 'user_management', labelEn: 'Users & Groups', labelFa: 'مدیریت کاربران و گروه‌ها' },
   { id: 'system', labelEn: 'System & Settings', labelFa: 'تنظیمات و سیستم' },
@@ -47,6 +48,15 @@ const REPORT_TYPES: Array<{ id: string; labelEn: string; labelFa: string }> = [
   { id: 'vam_restrictions', labelEn: 'Access Restriction Activity', labelFa: 'فعالیت محدودیت‌های دسترسی' },
   { id: 'vam_failed_access', labelEn: 'Failed Access Attempts', labelFa: 'تلاش‌های ناموفق ورود' },
   { id: 'vam_exceptions', labelEn: 'Exceptional Access Authorizations', labelFa: 'مجوزهای ورود استثنایی' },
+  { id: 'inc_daily_summary', labelEn: 'Daily Incident Summary', labelFa: 'خلاصه روزانه حوادث' },
+  { id: 'inc_critical_high', labelEn: 'Critical & High-Severity Incidents', labelFa: 'حوادث بحرانی و مهم' },
+  { id: 'inc_open_overdue', labelEn: 'Open & Overdue Incidents', labelFa: 'حوادث باز و سررسیدگذشته' },
+  { id: 'inc_by_building', labelEn: 'Incidents by Building', labelFa: 'حوادث به تفکیک ساختمان' },
+  { id: 'inc_by_category', labelEn: 'Incidents by Category', labelFa: 'حوادث به تفکیک دسته‌بندی' },
+  { id: 'inc_resolution_perf', labelEn: 'Incident Resolution Performance', labelFa: 'عملکرد حل حوادث' },
+  { id: 'inc_actions_status', labelEn: 'Corrective Action Status', labelFa: 'وضعیت اقدامات اصلاحی' },
+  { id: 'inc_daily_logbook', labelEn: 'Daily Occurrence Logbook', labelFa: 'دفتر وقایع روزانه' },
+  { id: 'inc_shift_handover', labelEn: 'Shift Handover Report', labelFa: 'گزارش تحویل شیفت' },
 ];
 
 export const AuditEmailReportModal: React.FC<AuditEmailReportModalProps> = ({

@@ -27,6 +27,13 @@ import {
   ShieldAlert,
   Car,
   QrCode,
+  AlertOctagon,
+  FolderOpen,
+  FileSearch,
+  ClipboardList,
+  BookOpen,
+  BarChart3,
+  CheckCircle2,
   X
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -80,7 +87,19 @@ export type ActiveTab =
   | 'vam-restrictions'
   | 'vam-restriction-history'
   | 'vam-vehicles'
-  | 'vam-vehicle-history';
+  | 'vam-vehicle-history'
+  | 'inc-dashboard'
+  | 'inc-all'
+  | 'inc-mine'
+  | 'inc-open'
+  | 'inc-review'
+  | 'inc-closed'
+  | 'inc-detail'
+  | 'inc-logbook-daily'
+  | 'inc-logbook-all'
+  | 'inc-investigations'
+  | 'inc-actions'
+  | 'inc-reports';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -111,7 +130,7 @@ interface NavItem {
 }
 
 interface NavParentGroup {
-  id: 'monitor' | 'visitor' | 'system' | 'settings';
+  id: 'monitor' | 'visitor' | 'incident' | 'system' | 'settings';
   titleKey: string;
   tagKey: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -368,6 +387,111 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ],
     },
     {
+      id: 'incident',
+      titleKey: 'parent_incident_title',
+      tagKey: 'parent_incident_tag',
+      icon: AlertOctagon,
+      colorClass: 'text-rose-400 border-rose-500/30 bg-rose-500/10',
+      items: [
+        {
+          id: 'inc-dashboard',
+          labelKey: 'tab_inc_dashboard',
+          customLabelFa: 'داشبورد حوادث',
+          customLabelEn: 'Incident Dashboard',
+          icon: LayoutDashboard,
+          badge: null,
+        },
+        {
+          id: 'inc-all',
+          labelKey: 'tab_inc_all',
+          customLabelFa: 'همه حوادث',
+          customLabelEn: 'All Incidents',
+          sectionLabelFa: 'مدیریت حوادث',
+          sectionLabelEn: 'Incidents',
+          icon: AlertOctagon,
+          badge: null,
+        },
+        {
+          id: 'inc-mine',
+          labelKey: 'tab_inc_mine',
+          customLabelFa: 'حوادث من',
+          customLabelEn: 'My Assigned Incidents',
+          icon: UserCheck,
+          badge: null,
+        },
+        {
+          id: 'inc-open',
+          labelKey: 'tab_inc_open',
+          customLabelFa: 'حوادث باز',
+          customLabelEn: 'Open Incidents',
+          icon: FolderOpen,
+          badge: null,
+        },
+        {
+          id: 'inc-review',
+          labelKey: 'tab_inc_review',
+          customLabelFa: 'در انتظار بازبینی',
+          customLabelEn: 'Pending Review',
+          icon: Clock,
+          badge: null,
+        },
+        {
+          id: 'inc-closed',
+          labelKey: 'tab_inc_closed',
+          customLabelFa: 'بسته‌شده‌ها',
+          customLabelEn: 'Closed Incidents',
+          icon: CheckCircle2,
+          badge: null,
+        },
+        {
+          id: 'inc-logbook-daily',
+          labelKey: 'tab_inc_logbook_daily',
+          customLabelFa: 'وقایع روزانه و تحویل شیفت',
+          customLabelEn: 'Daily Occurrence Log',
+          sectionLabelFa: 'دفتر وقایع',
+          sectionLabelEn: 'Occurrence Logbook',
+          icon: BookOpen,
+          badge: null,
+        },
+        {
+          id: 'inc-logbook-all',
+          labelKey: 'tab_inc_logbook_all',
+          customLabelFa: 'همه سوابق وقایع',
+          customLabelEn: 'All Occurrence Records',
+          icon: History,
+          badge: null,
+        },
+        {
+          id: 'inc-investigations',
+          labelKey: 'tab_inc_investigations',
+          customLabelFa: 'پرونده‌های بررسی',
+          customLabelEn: 'Investigation Cases',
+          sectionLabelFa: 'بررسی و اقدامات',
+          sectionLabelEn: 'Incident Investigation',
+          icon: FileSearch,
+          badge: null,
+        },
+        {
+          id: 'inc-actions',
+          labelKey: 'tab_inc_actions',
+          customLabelFa: 'اقدامات اصلاحی',
+          customLabelEn: 'Corrective Actions',
+          icon: ClipboardList,
+          badge: null,
+        },
+        {
+          id: 'inc-reports',
+          labelKey: 'tab_inc_reports',
+          customLabelFa: 'گزارش‌های تحلیلی',
+          customLabelEn: 'Incident Reports',
+          sectionLabelFa: 'گزارش‌ها',
+          sectionLabelEn: 'Reports',
+          icon: BarChart3,
+          badge: null,
+        },
+      ],
+    },
+    {
       id: 'system',
       titleKey: 'parent_system_title',
       tagKey: 'parent_system_tag',
@@ -473,6 +597,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [expandedGroupIds, setExpandedGroupIds] = useState<string[]>([
     'monitor',
     'visitor',
+    'incident',
     'system',
     'settings',
   ]);

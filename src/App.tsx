@@ -23,6 +23,12 @@ import { VamRequestsPage } from './components/visitor/VamRequestsPage';
 import { VamGuardOpsPage } from './components/visitor/VamGuardOpsPage';
 import { VamRestrictionsPage } from './components/visitor/VamRestrictionsPage';
 import { VamVehiclesPage } from './components/visitor/VamVehiclesPage';
+import { IncDashboardPage } from './components/incident/IncDashboardPage';
+import { IncListPage } from './components/incident/IncListPage';
+import { IncDetailPage } from './components/incident/IncDetailPage';
+import { IncInvestigationsPage } from './components/incident/IncInvestigationsPage';
+import { IncLogbookPage } from './components/incident/IncLogbookPage';
+import { IncReportsPage } from './components/incident/IncReportsPage';
 import { useLanguage } from './i18n';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UpdateProvider } from './context/UpdateContext';
@@ -76,6 +82,18 @@ const VALID_TABS: ActiveTab[] = [
   'vam-restriction-history',
   'vam-vehicles',
   'vam-vehicle-history',
+  'inc-dashboard',
+  'inc-all',
+  'inc-mine',
+  'inc-open',
+  'inc-review',
+  'inc-closed',
+  'inc-detail',
+  'inc-logbook-daily',
+  'inc-logbook-all',
+  'inc-investigations',
+  'inc-actions',
+  'inc-reports',
 ];
 
 function getInitialTheme(): ThemeType {
@@ -159,6 +177,8 @@ function MainShell() {
   // Profile & Audit initial sub-tab states
   const [profileInitialSubTab, setProfileInitialSubTab] = useState<ProfileSubTab | null>(null);
   const [auditInitialSection, setAuditInitialSection] = useState<ActiveLogSection | null>(null);
+  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
+  const [lastIncListTab, setLastIncListTab] = useState<ActiveTab>('inc-all');
 
   const commsSocketRef = useRef<{ close: () => void } | null>(null);
 
@@ -503,6 +523,171 @@ function MainShell() {
             {visitedTabs.includes('vam-vehicle-history') && isTabAllowed('vam-vehicle-history', effectivePolicy, user) && (
               <div className={activeTab === 'vam-vehicle-history' ? 'contents' : 'hidden'}>
                 <VamVehiclesPage mode="history" isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {/* NEXORA Phase 3: Incident Management & Occurrence Logbook (RBAC-guarded per tab) */}
+            {visitedTabs.includes('inc-dashboard') && isTabAllowed('inc-dashboard', effectivePolicy, user) && (
+              <div className={activeTab === 'inc-dashboard' ? 'contents' : 'hidden'}>
+                <IncDashboardPage
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onNavigate={(tab) => {
+                    if (VALID_TABS.includes(tab as ActiveTab) && isTabAllowed(tab, effectivePolicy, user)) {
+                      setActiveTab(tab as ActiveTab);
+                    }
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('inc-all') && isTabAllowed('inc-all', effectivePolicy, user) && (
+              <div className={activeTab === 'inc-all' ? 'contents' : 'hidden'}>
+                <IncListPage
+                  scope="all"
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onSelectIncident={(id) => {
+                    setLastIncListTab('inc-all');
+                    setSelectedIncidentId(id);
+                    setActiveTab('inc-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('inc-mine') && isTabAllowed('inc-mine', effectivePolicy, user) && (
+              <div className={activeTab === 'inc-mine' ? 'contents' : 'hidden'}>
+                <IncListPage
+                  scope="mine"
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onSelectIncident={(id) => {
+                    setLastIncListTab('inc-mine');
+                    setSelectedIncidentId(id);
+                    setActiveTab('inc-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('inc-open') && isTabAllowed('inc-open', effectivePolicy, user) && (
+              <div className={activeTab === 'inc-open' ? 'contents' : 'hidden'}>
+                <IncListPage
+                  scope="open"
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onSelectIncident={(id) => {
+                    setLastIncListTab('inc-open');
+                    setSelectedIncidentId(id);
+                    setActiveTab('inc-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('inc-review') && isTabAllowed('inc-review', effectivePolicy, user) && (
+              <div className={activeTab === 'inc-review' ? 'contents' : 'hidden'}>
+                <IncListPage
+                  scope="review"
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onSelectIncident={(id) => {
+                    setLastIncListTab('inc-review');
+                    setSelectedIncidentId(id);
+                    setActiveTab('inc-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('inc-closed') && isTabAllowed('inc-closed', effectivePolicy, user) && (
+              <div className={activeTab === 'inc-closed' ? 'contents' : 'hidden'}>
+                <IncListPage
+                  scope="closed"
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onSelectIncident={(id) => {
+                    setLastIncListTab('inc-closed');
+                    setSelectedIncidentId(id);
+                    setActiveTab('inc-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {activeTab === 'inc-detail' && selectedIncidentId && isTabAllowed('inc-detail', effectivePolicy, user) && (
+              <IncDetailPage
+                incidentId={selectedIncidentId}
+                isEn={isEn}
+                isLightMode={isLightMode}
+                onBack={() => setActiveTab(lastIncListTab)}
+              />
+            )}
+
+            {visitedTabs.includes('inc-investigations') && isTabAllowed('inc-investigations', effectivePolicy, user) && (
+              <div className={activeTab === 'inc-investigations' ? 'contents' : 'hidden'}>
+                <IncInvestigationsPage
+                  mode="cases"
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onSelectIncident={(id) => {
+                    setLastIncListTab('inc-investigations');
+                    setSelectedIncidentId(id);
+                    setActiveTab('inc-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('inc-actions') && isTabAllowed('inc-actions', effectivePolicy, user) && (
+              <div className={activeTab === 'inc-actions' ? 'contents' : 'hidden'}>
+                <IncInvestigationsPage
+                  mode="actions"
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onSelectIncident={(id) => {
+                    setLastIncListTab('inc-actions');
+                    setSelectedIncidentId(id);
+                    setActiveTab('inc-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('inc-logbook-daily') && isTabAllowed('inc-logbook-daily', effectivePolicy, user) && (
+              <div className={activeTab === 'inc-logbook-daily' ? 'contents' : 'hidden'}>
+                <IncLogbookPage
+                  mode="daily"
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onSelectIncident={(id) => {
+                    setLastIncListTab('inc-logbook-daily');
+                    setSelectedIncidentId(id);
+                    setActiveTab('inc-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('inc-logbook-all') && isTabAllowed('inc-logbook-all', effectivePolicy, user) && (
+              <div className={activeTab === 'inc-logbook-all' ? 'contents' : 'hidden'}>
+                <IncLogbookPage
+                  mode="all"
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onSelectIncident={(id) => {
+                    setLastIncListTab('inc-logbook-all');
+                    setSelectedIncidentId(id);
+                    setActiveTab('inc-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('inc-reports') && isTabAllowed('inc-reports', effectivePolicy, user) && (
+              <div className={activeTab === 'inc-reports' ? 'contents' : 'hidden'}>
+                <IncReportsPage isEn={isEn} isLightMode={isLightMode} />
               </div>
             )}
 

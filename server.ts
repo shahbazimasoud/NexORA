@@ -44,6 +44,8 @@ import { startLogRetentionDaemon } from './server/logRetentionDaemon';
 import { externalApiRouter } from './server/externalApiRoutes';
 import { visitorRouter } from './server/visitorRoutes';
 import { initVisitorTables } from './server/visitorDb';
+import { incidentRouter } from './server/incidentRoutes';
+import { initIncidentTables } from './server/incidentDb';
 import { initServerTime } from './server/serverTimeManager';
 import {
   getUpdateChannelStatusDto,
@@ -283,6 +285,7 @@ async function startServer() {
   app.use('/api', approvalRouter);
   app.use('/api', externalApiRouter);
   app.use('/api', visitorRouter);
+  app.use('/api', incidentRouter);
   app.use('/api', apiRouter);
 
   // Unknown API route handler
@@ -329,6 +332,11 @@ async function startServer() {
     await initVisitorTables();
   } catch (err) {
     console.warn('[VAM] Init tables warning:', (err as any)?.message || err);
+  }
+  try {
+    await initIncidentTables();
+  } catch (err) {
+    console.warn('[INC] Init tables warning:', (err as any)?.message || err);
   }
   try {
     await initServerTime();

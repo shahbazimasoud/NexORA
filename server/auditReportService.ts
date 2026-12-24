@@ -9,6 +9,7 @@ import {
 } from './db';
 import { createMailTransport } from './emailService';
 import { getVamReportData } from './visitorDb';
+import { getIncReportData } from './incidentDb';
 
 export interface AuditReportDataPayload {
   config?: Partial<AuditReportScheduleConfig>;
@@ -74,14 +75,17 @@ export async function generateAuditReportBundle(
     : [];
 
   const reportType = config.reportType || 'audit_fleet';
-  if (reportType.startsWith('vam_')) {
-    const vamRows = getVamReportData(reportType) as any[];
+  if (reportType.startsWith('vam_') || reportType.startsWith('inc_')) {
+    const isInc = reportType.startsWith('inc_');
+    const vamRows = (isInc ? getIncReportData(reportType) : getVamReportData(reportType)) as any[];
     const title =
       config.reportTitle ||
-      (isEn ? `NEXORA Visitor Report (${reportType})` : `گزارش مدیریت مراجعان NEXORA (${reportType})`);
+      (isInc
+        ? (isEn ? `NEXORA Incident Report (${reportType})` : `گزارش مدیریت حوادث NEXORA (${reportType})`)
+        : (isEn ? `NEXORA Visitor Report (${reportType})` : `گزارش مدیریت مراجعان NEXORA (${reportType})`));
     const rowsHtml = vamRows.slice(0, 150).map((row: any) => {
       const col1 = row.referenceCode || row.id || '-';
-      const col2 = row.personName || row.fullName || '-';
+      const col2 = row.personName || row.fullName || row.title || '-';
       const col3 = row.buildingName || row.scope || '-';
       const col4 = row.status || row.result || row.eventType || '-';
       const col5 = row.visitDate || row.createdAt || row.startDate || '';
@@ -99,7 +103,7 @@ export async function generateAuditReportBundle(
       ...vamRows.map((row: any) =>
         [
           csvCell(row.referenceCode || row.id || ''),
-          csvCell(row.personName || row.fullName || ''),
+          csvCell(row.personName || row.fullName || row.title || ''),
           csvCell(row.buildingName || row.scope || ''),
           csvCell(row.status || row.result || row.eventType || ''),
           csvCell(row.visitDate || row.createdAt || row.startDate || ''),

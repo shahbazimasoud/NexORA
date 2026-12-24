@@ -16,6 +16,7 @@ import {
   isUserDomainAdmin,
 } from '../utils/rbac';
 import { hasVamPermission, hasAnyVamPermission } from '../utils/vamPermissions';
+import { hasIncPermission, hasAnyIncPermission } from '../utils/incPermissions';
 
 export const STORAGE_KEYS = {
   DEVICE_GROUPS: 'nettopology_device_groups_v1',
@@ -1813,6 +1814,23 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
       return hasVamPermission('visitor_vehicle.view', policy, user);
     case 'vam-vehicle-history':
       return hasVamPermission('visitor_vehicle.history.view', policy, user);
+    case 'inc-dashboard':
+      return hasAnyIncPermission(policy, user);
+    case 'inc-all':
+    case 'inc-mine':
+    case 'inc-open':
+    case 'inc-review':
+    case 'inc-closed':
+    case 'inc-detail':
+    case 'inc-reports':
+      return hasIncPermission('incident.view', policy, user);
+    case 'inc-investigations':
+      return hasIncPermission('incident.investigation.view', policy, user);
+    case 'inc-actions':
+      return hasIncPermission('incident.action.view', policy, user);
+    case 'inc-logbook-daily':
+    case 'inc-logbook-all':
+      return hasIncPermission('logbook.view', policy, user) || hasIncPermission('shift_handover.view', policy, user);
     case 'licenses-contracts':
     case 'licenses':
       return policy?.canViewLicenses !== undefined ? Boolean(policy?.canViewLicenses) : true;

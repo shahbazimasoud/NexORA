@@ -162,7 +162,8 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
             (r) =>
               !r.reportType ||
               r.reportType === 'audit_fleet' ||
-              r.reportType.startsWith('vam_')
+              r.reportType.startsWith('vam_') ||
+              r.reportType.startsWith('inc_')
           )
         );
       }

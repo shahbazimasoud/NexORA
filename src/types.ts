@@ -978,6 +978,8 @@ export interface AccessPolicy {
   vamOrganizationIds?: string[];
   vamBuildingIds?: string[];
   vamDepartmentIds?: string[];
+  // Phase 3: Incident Management & Occurrence Logbook (reuses existing RBAC policies)
+  incPermissions?: Partial<Record<import('./types/incident').IncPermissionKey, boolean>>;
 
   // 1. Cisco IOS / IOS-XE Granular Capabilities
   terminalAccess: 'none' | 'view_only' | 'exec' | 'full';
@@ -2225,7 +2227,8 @@ export type AuditLogCategory =
   | 'helpdesk'
   | 'system'
   | 'settings'
-  | 'visitor_access';
+  | 'visitor_access'
+  | 'incident_management';
 
 export type AuditLogSeverity = 'info' | 'notice' | 'warning' | 'critical';
 export type AuditLogStatus = 'success' | 'failed' | 'denied';
@@ -2514,7 +2517,16 @@ export type AuditEmailReportType =
   | 'vam_unscheduled'
   | 'vam_restrictions'
   | 'vam_failed_access'
-  | 'vam_exceptions';
+  | 'vam_exceptions'
+  | 'inc_daily_summary'
+  | 'inc_critical_high'
+  | 'inc_open_overdue'
+  | 'inc_by_building'
+  | 'inc_by_category'
+  | 'inc_resolution_perf'
+  | 'inc_actions_status'
+  | 'inc_daily_logbook'
+  | 'inc_shift_handover';
 
 export interface AuditEmailImagicleSections {
   executiveKpis: boolean;

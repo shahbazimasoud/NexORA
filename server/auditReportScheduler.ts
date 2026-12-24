@@ -73,6 +73,15 @@ export async function runAuditReportSchedulerCycle(): Promise<void> {
         'vam_restrictions',
         'vam_failed_access',
         'vam_exceptions',
+        'inc_daily_summary',
+        'inc_critical_high',
+        'inc_open_overdue',
+        'inc_by_building',
+        'inc_by_category',
+        'inc_resolution_perf',
+        'inc_actions_status',
+        'inc_daily_logbook',
+        'inc_shift_handover',
       ]);
       if (schedule.reportType && !allowedTypes.has(schedule.reportType)) {
         continue;
