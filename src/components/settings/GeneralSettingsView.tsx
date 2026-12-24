@@ -198,8 +198,8 @@ export const SETTINGS_TABS: SettingsTabDef[] = [
     labelEn: 'Network & Port',
     labelFa: 'شبکه و درگاه‌ها',
     icon: Sliders,
-    descEn: 'Configure system listening port (default 3000), telemetry refresh intervals, default device protocols, and debug logs.',
-    descFa: 'تنظیم پورت لیسن سرور (پیش‌فرض ۳۰۰۰)، فواصل به‌روزرسانی تلمتری، پروتکل پیش‌فرض تجهیزات و لاگ دیباگ.',
+    descEn: 'Configure system listening port (default 3000), telemetry refresh intervals, and system debug logs.',
+    descFa: 'تنظیم پورت لیسن سرور (پیش‌فرض ۳۰۰۰)، فواصل به‌روزرسانی تلمتری و لاگ دیباگ.',
   },
   {
     id: 'api',
@@ -208,8 +208,8 @@ export const SETTINGS_TABS: SettingsTabDef[] = [
     icon: Webhook,
     badgeEn: 'Connectors',
     badgeFa: 'وب‌سرویس‌ها',
-    descEn: 'Register and manage encrypted external REST/HTTPS APIs (FortiGate, FortiManager, MikroTik, Zabbix, custom services) in PostgreSQL for panel integrations.',
-    descFa: 'معرفی، تست و نگهداری امن وب‌سرویس‌ها و توکن‌های API خارجی (فورتی‌گیت، فورتی‌منیجر، میکروتیک، زبیکس و سرویس‌های سفارشی) در دیتابیس برای استفاده در صفحات آینده پنل.',
+    descEn: 'Register and manage encrypted external REST/HTTPS APIs and webhooks in PostgreSQL for BasePanel integrations.',
+    descFa: 'معرفی، تست و نگهداری امن وب‌سرویس‌ها و توکن‌های API خارجی در دیتابیس برای استفاده در ماژول‌های پنل.',
   },
   {
     id: 'time',
@@ -217,23 +217,23 @@ export const SETTINGS_TABS: SettingsTabDef[] = [
     labelFa: 'زمان و NTP',
     icon: Clock,
     descEn: 'Configure server timezone, automatic Network Time Protocol (NTP) synchronization, and manual date/time overrides.',
-    descFa: 'تنظیم منطقه زمانی سرور، همگام‌سازی خودکار پروتکل زمان شبکه (NTP) و تنظیم دستی ساعت و تاریخ.',
+    descFa: 'تنظیم منطقه زمانی سرور، همگام‌سازی خودکار پروتکل زمان (NTP) و تنظیم دستی ساعت و تاریخ.',
   },
   {
     id: 'telemetry',
     labelEn: 'Live Telemetry',
     labelFa: 'تلمتری سرور',
     icon: Activity,
-    descEn: 'Monitor live backend engines, connected device counts, PostgreSQL database storage, and system uptime.',
-    descFa: 'پایش بی‌درنگ انجین‌های بک‌اند، تعداد تجهیزات شبکه، سلامت پایگاه داده PostgreSQL و پایداری سیستم.',
+    descEn: 'Monitor live backend services, PostgreSQL database storage, and system uptime.',
+    descFa: 'پایش بی‌درنگ سرویس‌های بک‌اند، سلامت پایگاه داده PostgreSQL و پایداری سیستم.',
   },
   {
     id: 'roadmap',
     labelEn: 'Module Roadmap',
     labelFa: 'نقشه ماژول‌ها',
     icon: Layers,
-    descEn: 'Explore integrated feature milestones across completed development phases.',
-    descFa: 'مشاهده گام‌ها و قابلیت‌های توسعه‌یافته در فازهای سیستم مدیریت شبکه.',
+    descEn: 'Explore integrated feature milestones across BasePanel modules.',
+    descFa: 'مشاهده گام‌ها و قابلیت‌های توسعه‌یافته در ماژول‌های سیستم.',
   },
   {
     id: 'all',
@@ -1116,7 +1116,7 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                     </div>
                   )}
                   <span className="text-xs font-bold font-mono text-white max-w-[100px] truncate">
-                    {formData.panelTitle || 'NetTopology'}
+                    {formData.panelTitle || 'BasePanel'}
                   </span>
                 </div>
               </div>
@@ -1132,10 +1132,10 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                       title={isEn ? 'Panel Title' : 'تایتل پنل'}
                       infoWhatEn="The primary title and branding displayed in the browser tab and top navigation bar."
                       infoWhatFa="عنوان اصلی و نام تجاری سامانه که در عنوان تب مرورگر و نوار بالایی پنل نمایش داده می‌شود."
-                      infoWhyEn="Allows organizations to white-label or customize the platform identity for their NOC."
-                      infoWhyFa="به سازمان‌ها و تیم‌های NOC اجازه می‌دهد نام سامانه را اختصاصی و برند خود نمایند."
-                      infoExampleEn="NetTopology Pro or ACME NOC Operations"
-                      infoExampleFa="سامانه مانیتورینگ شبکه مرکزی یا NetTopology Pro"
+                      infoWhyEn="Allows organizations to white-label or customize the platform identity."
+                      infoWhyFa="به سازمان‌ها اجازه می‌دهد نام سامانه را اختصاصی و برند خود نمایند."
+                      infoExampleEn="BasePanel Enterprise or ACME Control Center"
+                      infoExampleFa="سامانه مدیریت متمرکز سازمانی یا BasePanel"
                     />
                   </label>
                   <span className="text-[10px] text-slate-500 font-mono">
@@ -1147,7 +1147,7 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                   maxLength={60}
                   value={formData.panelTitle}
                   onChange={(e) => setFormData({ ...formData, panelTitle: e.target.value })}
-                  placeholder={isEn ? 'e.g. NetTopology Pro' : 'مثال: سامانه جامع مانیتورینگ زیرساخت'}
+                  placeholder={isEn ? 'e.g. BasePanel' : 'مثال: سامانه جامع مدیریت سازمانی BasePanel'}
                   className={`w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm border transition focus:outline-none focus:border-indigo-500 ${
                     isLightMode
                       ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
@@ -1494,7 +1494,7 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                         className="w-4 h-4 object-contain rounded shrink-0"
                       />
                       <span className="font-semibold text-[11px] truncate">
-                        {formData.panelTitle || 'NetTopology Pro'}
+                        {formData.panelTitle || 'BasePanel'}
                       </span>
                       <span className="text-slate-400 text-[10px] ml-auto pl-1 shrink-0">×</span>
                     </div>
@@ -1606,8 +1606,8 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                 {formData.faviconType === 'default' && (
                   <p className={`text-[11px] ${isLightMode ? 'text-slate-600' : 'text-slate-400'}`}>
                     {isEn
-                      ? 'Using standard high-tech NetTopology network node vector favicon.'
-                      : 'استفاده از فاو‌آیکون استاندارد وکتور نود شبکه NetTopology.'}
+                      ? 'Using standard BasePanel vector favicon.'
+                      : 'استفاده از فاو‌آیکون استاندارد وکتور BasePanel.'}
                   </p>
                 )}
               </div>
@@ -3846,7 +3846,7 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                       {isEn ? 'Authentic System Runtime & Connectivity' : 'ارتباط زنده و وضعیت هسته سرور'}
                     </h2>
                     <p className={`text-xs ${isLightMode ? 'text-slate-500' : 'text-slate-400'}`}>
-                      {isEn ? 'Direct telemetry from Python Discovery & Node Express engines' : 'اطلاعات زنده دریافت شده از هسته دیسکاوری شبکه و نود اکسپرس'}
+                      {isEn ? 'Direct telemetry from BasePanel Core Node Express & PostgreSQL engines' : 'اطلاعات زنده دریافت شده از هسته اصلی سرور و پایگاه داده'}
                     </p>
                   </div>
                 </div>
@@ -3863,9 +3863,9 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
 
               <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className={`p-4 rounded-xl border ${isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/50 border-white/5'}`}>
-                  <span className="text-xs text-slate-400 block mb-1">{isEn ? 'Network Engine' : 'هسته دیسکاوری شبکه'}</span>
+                  <span className="text-xs text-slate-400 block mb-1">{isEn ? 'Runtime Engine' : 'هسته اجرایی پنل'}</span>
                   <span className="text-sm font-bold font-mono text-sky-400">
-                    {healthData?.engine || (isEn ? 'Detecting...' : 'در حال بررسی...')}
+                    {healthData?.engine || 'Node.js / Express'}
                   </span>
                 </div>
 
@@ -3877,9 +3877,9 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                 </div>
 
                 <div className={`p-4 rounded-xl border ${isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/50 border-white/5'}`}>
-                  <span className="text-xs text-slate-400 block mb-1">{isEn ? 'CDP / LLDP Protocol' : 'پروتکل‌های همسایگی'}</span>
+                  <span className="text-xs text-slate-400 block mb-1">{isEn ? 'Security & Auth Gateway' : 'درگاه احراز هویت و امنیت'}</span>
                   <span className="text-sm font-bold font-mono text-indigo-400">
-                    {healthData?.cdp_engine || 'Active'} / {healthData?.lldp_engine || 'Active'}
+                    JWT / RBAC Active
                   </span>
                 </div>
 
@@ -3893,7 +3893,7 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
             </div>
 
             <div className={`mt-6 pt-4 border-t text-[11px] font-mono flex flex-wrap items-center justify-between gap-2 ${isLightMode ? 'border-slate-200 text-slate-500' : 'border-white/10 text-slate-400'}`}>
-              <span>{isEn ? 'Execution: Authentic Hardware Mode' : 'حالت اجرا: تجهیزات واقعی و استاندارد'}</span>
+              <span>{isEn ? 'Execution: Production Runtime' : 'حالت اجرا: محیط استاندارد عملیاتی'}</span>
               <span>{isEn ? 'Version: ' : 'نسخه: '}v{APP_VERSION}</span>
             </div>
           </div>
@@ -3920,8 +3920,8 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
               </div>
 
               <div className={`p-2.5 rounded-xl border flex items-center justify-between ${isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-white/[0.02] border-white/5'}`}>
-                <span className="text-slate-400">{isEn ? 'Discovered Devices' : 'تجهیزات متصل'}</span>
-                <span className="font-mono text-emerald-400 font-bold">{healthData?.device_count || 11}</span>
+                <span className="text-slate-400">{isEn ? 'Panel Edition' : 'نسخه هسته پنل'}</span>
+                <span className="font-mono text-emerald-400 font-bold">BasePanel v{APP_VERSION}</span>
               </div>
 
               <div className={`p-2.5 rounded-xl border flex items-center justify-between ${isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-white/[0.02] border-white/5'}`}>
@@ -4068,8 +4068,8 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                     <span className="font-bold text-emerald-400">{isEn ? 'Phase 5: ' : 'فاز ۵: '}</span>
                     <span className={isLightMode ? 'text-slate-700' : 'text-slate-300'}>
                       {isEn
-                        ? 'Host Services & Daemons: real-time telemetry, start/stop/restart/reload and log inspection for Web Server, Core API, Python Discovery & PostgreSQL.'
-                        : 'مدیریت و کنترل سرویس‌های هاست: پایش لحظه‌ای، استارت/استاپ/ریستارت/ریلود و مشاهده لاگ‌های وب‌سرور، هسته API، موتور کاوش و دیتابیس.'}
+                        ? 'Host Services & Daemons: real-time telemetry, start/stop/restart/reload and log inspection for Web Server, Core API & PostgreSQL.'
+                        : 'مدیریت و کنترل سرویس‌های هاست: پایش لحظه‌ای، استارت/استاپ/ریستارت/ریلود و مشاهده لاگ‌های وب‌سرور، هسته API و دیتابیس.'}
                     </span>
                   </div>
                 </div>
@@ -4121,7 +4121,7 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                     <span className={isLightMode ? 'text-slate-700' : 'text-slate-300'}>
                       {isEn
                         ? 'Outgoing Mail (SMTP) Gateway: Configure system sender credentials and perform live delivery diagnostics.'
-                        : 'سامانه ارسال ایمیل (SMTP): معرفی نام کاربری، کلمه عبور و تست ارتباط زنده جهت ارسال هشدارهای شبکه.'}
+                        : 'سامانه ارسال ایمیل (SMTP): معرفی نام کاربری، کلمه عبور و تست ارتباط زنده جهت ارسال هشدارها و گزارش‌ها.'}
                     </span>
                   </div>
                 </div>

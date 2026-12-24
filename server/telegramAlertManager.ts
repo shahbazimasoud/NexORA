@@ -114,7 +114,7 @@ function makeHttpRequest(
     const bodyData = options.body;
 
     const reqHeaders: Record<string, string> = {
-      'User-Agent': 'NetTopology-NOC-Alert-Manager/1.0',
+      'User-Agent': 'BasePanel-Alert-Manager/1.0',
       'Accept': 'application/json',
       ...(options.headers || {}),
     };
@@ -143,7 +143,7 @@ function makeHttpRequest(
           path: `${urlObj.hostname}:${urlObj.port || (urlObj.protocol === 'https:' ? 443 : 80)}`,
           headers: {
             'Host': `${urlObj.hostname}:${urlObj.port || (urlObj.protocol === 'https:' ? 443 : 80)}`,
-            'User-Agent': 'NetTopology-NOC-Alert-Manager/1.0',
+            'User-Agent': 'BasePanel-Alert-Manager/1.0',
             ...(proxyObj.username ? {
               'Proxy-Authorization': 'Basic ' + Buffer.from(`${decodeURIComponent(proxyObj.username)}:${decodeURIComponent(proxyObj.password)}`).toString('base64'),
             } : {}),
@@ -323,7 +323,7 @@ export function formatTelegramAlertHtml(msg: TelegramAlertMessage, suppressedCou
 
   lines.push('');
   lines.push(`⏱ <b>زمان:</b> <code>${times.fa}</code> (IRDT)`);
-  lines.push(`🌐 <i>سامانه مدیریت هوشمند زیرساخت NetTopology NOC</i>`);
+  lines.push(`🌐 <i>سامانه مدیریت و کنترل متمرکز BasePanel</i>`);
 
   return lines.join('\n');
 }
@@ -496,15 +496,15 @@ export async function sendTelegramTestAlert(params: {
     const times = getFormattedTimestamps();
     const testMessageText = [
       `🚀 <b>[تست موفقیت‌آمیز ارتباط با تلگرام]</b>`,
-      `<b>🛡️ سامانه مانیتورینگ و مدیریت شبکه NetTopology NOC</b>`,
+      `<b>🛡️ سامانه مدیریت و پایش سازمانی BasePanel</b>`,
       ``,
-      `✅ ارتباط ربات تلگرام با هسته مانیتورینگ سرور با موفقیت برقرار شد.`,
+      `✅ ارتباط ربات تلگرام با هسته اطلاع‌رسانی سرور با موفقیت برقرار شد.`,
       `🤖 <b>نام ربات:</b> <code>${escapeHtml(botFirstName)}</code> (@${escapeHtml(botUsername)})`,
       `🎯 <b>مقصد اعلان‌ها:</b> <code>${escapeHtml(chatId)}</code>`,
       `👤 <b>درخواست‌کننده تست:</b> <code>${escapeHtml(requestedBy)}</code>`,
       ``,
       `⏱ <b>زمان ارسال تست:</b> <code>${times.fa}</code> (IRDT)`,
-      `ℹ️ <i>از این پس کلیه هشدارهای بحرانی، قطعی سوییچ‌ها، وضعیت پورت‌ها و گزارش‌های سلامت شبکه به این مقصد مخابره خواهد شد.</i>`,
+      `ℹ️ <i>از این پس کلیه هشدارهای امنیتی، رویدادهای ممیزی و گزارش‌های سلامت سیستم به این مقصد مخابره خواهد شد.</i>`,
     ].join('\n');
 
     const sendUrl = `${baseUrl}/bot${token}/sendMessage`;

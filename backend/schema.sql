@@ -1,4 +1,4 @@
--- BasePanel v1.0.0 PostgreSQL Schema
+-- BasePanel v1.4.2 PostgreSQL Schema
 -- Cleaned: includes only core authentication, RBAC, audit logs, security, comms, backup, and settings tables.
 
 CREATE TABLE IF NOT EXISTS users (
@@ -137,10 +137,7 @@ EXCEPTION WHEN OTHERS THEN
     NULL;
 END $$;
 
--- Dynamic Alterations for Seamless Upgrades
-ALTER TABLE devices ADD COLUMN IF NOT EXISTS winbox_port INT DEFAULT 8291;
-
--- 16. Bulk Server Execution Reports & Fleet Audit History
+-- 16. Scheduled Backup Jobs
 
 CREATE TABLE IF NOT EXISTS scheduled_backup_jobs (
     id VARCHAR(64) PRIMARY KEY,
@@ -313,6 +310,8 @@ CREATE INDEX IF NOT EXISTS idx_panel_user_sessions_uid ON panel_user_sessions(LO
 CREATE INDEX IF NOT EXISTS idx_panel_user_sessions_status ON panel_user_sessions(status, expires_at);
 
 -- 33. Per-User Home Dashboard Collected Telemetry Snapshot Cache (Persistent across Logins)
+
+
 
 -- ==============================================================================
 -- Migration: 002_visitor_access_management.sql

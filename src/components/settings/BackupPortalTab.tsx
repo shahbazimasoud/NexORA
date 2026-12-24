@@ -42,7 +42,6 @@ import {
   NetworkBackupPackage,
   BackupMetadata,
   BackupAuditEntry,
-  Device,
   ScheduledBackupJob,
   ServerArchiveItem
 } from '../../types';
@@ -79,7 +78,6 @@ interface BackupPortalTabProps {
   activePolicy: AccessPolicy;
   allPolicies: AccessPolicy[];
   onSelectSimulatedPolicy: (policyId: string) => void;
-  devices: Device[];
   onRefreshData?: () => void;
   isLightMode?: boolean;
 }
@@ -91,7 +89,6 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
   activePolicy,
   allPolicies,
   onSelectSimulatedPolicy,
-  devices,
   onRefreshData,
   isLightMode = false
 }) => {
@@ -99,8 +96,8 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
   const [activeSubTab, setActiveSubTab] = useState<PortalSubTab>('manual_dr');
 
   // RBAC Permission Check
-  const canExport = activePolicy.canExportBackup !== false && (activePolicy.id === 'policy-super-admin' || !!activePolicy.canExportBackup);
-  const canImport = activePolicy.canImportBackup === true || activePolicy.id === 'policy-super-admin';
+  const canExport = activePolicy?.canExportBackup !== false && (activePolicy?.id === 'policy-super-admin' || !!activePolicy?.canExportBackup);
+  const canImport = activePolicy?.canImportBackup === true || activePolicy?.id === 'policy-super-admin';
 
   // -------------------------------------------------------------
   // State: Export Configuration (Manual)
@@ -408,11 +405,10 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
       downloadBackupPackage(pkg);
 
       const totalItems =
-        (pkg.metadata.counts.servers || 0) +
-        pkg.metadata.counts.devices +
-        pkg.metadata.counts.customMaps +
-        pkg.metadata.counts.accessPolicies +
-        pkg.metadata.counts.deviceGroups;
+        (pkg.metadata.counts.users || 0) +
+        (pkg.metadata.counts.userGroups || 0) +
+        (pkg.metadata.counts.accessPolicies || 0) +
+        (pkg.metadata.counts.auditReports || 0);
 
       setExportSuccessMsg(
         isEn
@@ -424,11 +420,11 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
         action: 'export',
         username: activePolicy.subjectName,
         role: activePolicy.name,
-        fileName: `nettopology-backup-${pkg.metadata.scope}.${pkg.metadata.isEncrypted ? 'enc.json' : 'json'}`,
+        fileName: `basepanel-backup-${pkg.metadata.scope}.${pkg.metadata.isEncrypted ? 'enc.json' : 'json'}`,
         scope: pkg.metadata.scopeLabel,
         itemCount: totalItems,
         status: 'success',
-        details: `تولید موفق پکیج بکاپ شامل ${pkg.metadata.counts.servers || 0} سرور، ${pkg.metadata.counts.devices} تجهیز، ${pkg.metadata.counts.customMaps} نقشه.`,
+        details: `تولید موفق پکیج بکاپ شامل ${pkg.metadata.counts.users || 0} کاربر، ${pkg.metadata.counts.userGroups || 0} گروه و ${pkg.metadata.counts.accessPolicies || 0} پالیسی RBAC.`,
         checksum: pkg.metadata.checksumSha256
       });
 
@@ -579,10 +575,10 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
 
       logBackupAudit({
         action: 'rollback',
-        username: activePolicy.subjectName,
-        role: activePolicy.name,
+        username: activePolicy?.subjectName || 'admin',
+        role: activePolicy?.name || 'Super Administrator',
         scope: snap.metadata?.scopeLabel || 'Rollback',
-        itemCount: snap.metadata?.counts?.devices || 0,
+        itemCount: snap.metadata?.counts?.users || 0,
         status: 'success',
         details: isEn
           ? 'Instant rollback to pre-restore safety point executed successfully.'
@@ -692,7 +688,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
               <div className="mt-2 flex items-center gap-2 flex-wrap">
                 <span className="text-[11px] font-bold">{isEn ? 'Switch Role:' : 'تغییر نقش شبیه‌سازی:'}</span>
                 <select
-                  value={activePolicy.id}
+                  value={activePolicy?.id || ''}
                   onChange={(e) => onSelectSimulatedPolicy(e.target.value)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border focus:outline-none cursor-pointer max-w-full min-w-0 w-full sm:w-auto ${
                     isLightMode
@@ -798,14 +794,11 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
               }`}
             >
               <div className="p-2.5 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                <HardDrive className="w-5 h-5" />
+                <Database className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-[10px] text-slate-400 font-semibold">{isEn ? 'Managed Devices' : 'تجهیزات فعال شبکه'}</div>
-                <div className="text-lg font-bold mt-0.5 flex items-center gap-1.5">
-                  <span>{devices.length}</span>
-                  <span className="text-[11px] text-blue-400 font-normal">Switch / Router</span>
-                </div>
+                <div className="text-[10px] text-slate-400 font-semibold">{isEn ? 'Backup Archives' : 'آرشیوهای سرور'}</div>
+                <div className="text-lg font-bold mt-0.5">{serverArchives.length}</div>
               </div>
             </div>
 
@@ -815,20 +808,11 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
               }`}
             >
               <div className="p-2.5 rounded-lg bg-purple-500/20 text-purple-400 border border-purple-500/30">
-                <Layers className="w-5 h-5" />
+                <Clock className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-[10px] text-slate-400 font-semibold">{isEn ? 'Custom Topology Maps' : 'نقشه‌های سفارشی'}</div>
-                <div className="text-lg font-bold mt-0.5">
-                  {(() => {
-                    try {
-                      const m = JSON.parse(localStorage.getItem('nettopology_custom_maps_v2') || '[]');
-                      return m.length;
-                    } catch (e) {
-                      return 0;
-                    }
-                  })()}
-                </div>
+                <div className="text-[10px] text-slate-400 font-semibold">{isEn ? 'Scheduled Jobs' : 'زمانبندی‌های فعال'}</div>
+                <div className="text-lg font-bold mt-0.5">{schedules.filter((j) => j.enabled).length}</div>
               </div>
             </div>
 
@@ -841,7 +825,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-[10px] text-slate-400 font-semibold">{isEn ? 'Access Policies & Users' : 'پالیسی‌های RBAC و کاربران'}</div>
+                <div className="text-[10px] text-slate-400 font-semibold">{isEn ? 'RBAC Policies' : 'پالیسی‌های RBAC'}</div>
                 <div className="text-lg font-bold mt-0.5">{allPolicies.length}</div>
               </div>
             </div>
@@ -932,7 +916,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                     </div>
                     <div>
                       <h3 className="font-bold text-sm">
-                        {isEn ? 'Export Network Backup Package' : 'استخراج و ایجاد پکیج پشتیبان (Export)'}
+                        {isEn ? 'Export BasePanel Backup Package' : 'استخراج و ایجاد پکیج پشتیبان (Export)'}
                       </h3>
                       <p className={`text-[11px] ${isLightMode ? 'text-slate-500' : 'text-slate-400'}`}>
                         {isEn
@@ -953,32 +937,14 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                       {
                         id: 'full',
                         title: isEn ? 'Full Disaster Recovery' : 'پکیج جامع فاجعه (Full DR)',
-                        desc: isEn ? 'All servers, devices, placements, custom maps, hierarchy, RBAC, users & settings' : 'تمام سرورها، تجهیزات، جانمایی‌ها، نقشه‌ها، سلسله‌مراتب، پالیسی‌ها و کاربران',
+                        desc: isEn ? 'All users, groups, RBAC policies, AD/LDAP config, settings, audit logs, email reports & comms' : 'تمام کاربران، گروه‌ها، پالیسی‌های RBAC، تنظیمات AD/LDAP، تنظیمات پنل، لاگ‌ها، گزارش ایمیل و مرکز پیام',
                         icon: Database
-                      },
-                      {
-                        id: 'servers_only',
-                        title: isEn ? 'Server Fleet & Categories' : 'ناوگان سرورها و دسته‌بندی‌ها',
-                        desc: isEn ? 'Linux/Windows servers, roles, hardware specs, ports & categories' : 'سرورهای لینوکس و ویندوز، دسته‌بندی‌ها، مشخصات سخت‌افزاری و پورت‌ها',
-                        icon: Server
-                      },
-                      {
-                        id: 'devices_topology',
-                        title: isEn ? 'Devices & Topology Maps' : 'نقشه‌ها و موجودی تجهیزات',
-                        desc: isEn ? 'Switch inventory, ports, links, coordinates & custom maps' : 'اطلاعات دیوایس‌ها، پورت‌ها، لینک‌ها و نقشه‌های شماتیک',
-                        icon: Layers
                       },
                       {
                         id: 'security_rbac',
                         title: isEn ? 'Identity & Access Control' : 'هویت، امنیت و سطوح دسترسی',
-                        desc: isEn ? 'Local users, groups, AD config & multi-vendor RBAC policies' : 'کاربران، گروه‌های امنیتی، کانفیگ AD و پالیسی‌های دسترسی',
+                        desc: isEn ? 'Local users, groups, AD/LDAP config, RBAC policies & blocked access list' : 'کاربران، گروه‌های امنیتی، کانفیگ AD/LDAP، پالیسی‌های RBAC و فهرست مسدودسازی',
                         icon: Shield
-                      },
-                      {
-                        id: 'templates_only',
-                        title: isEn ? 'Configuration Templates' : 'الگوها و تمپلیت‌های کانفیگ',
-                        desc: isEn ? 'CLI templates, automation scripts & variables' : 'الگوهای دستوری سیسکو، میکروتیک و اسکریپت‌های شبکه',
-                        icon: FileText
                       }
                     ].map((s) => (
                       <button
@@ -1029,8 +995,8 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                       </div>
                       <div className="text-[10px] text-slate-400">
                         {isEn
-                          ? 'Strips AD bind password, SSH credentials, and SNMP strings for auditing compliance.'
-                          : 'حذف رمز عبور بایند AD، کلمات عبور SSH تجهیزات و SNMP قبل از خروجی.'}
+                          ? 'Strips AD/LDAP bind passwords and sensitive integration secrets before export.'
+                          : 'حذف رمز عبور بایند AD/LDAP و کلیدهای حساس سامانه قبل از خروجی.'}
                       </div>
                     </div>
                   </label>
@@ -1088,7 +1054,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                     <label className="block text-[11px] mb-1 font-semibold">{isEn ? 'Backup Memo / Tag (Optional):' : 'یادداشت یا برچسب اختیاری:'}</label>
                     <input
                       type="text"
-                      placeholder={isEn ? 'e.g. Pre-upgrade snapshot' : 'مثال: بکاپ قبل از تغییر توپولوژی کور'}
+                      placeholder={isEn ? 'e.g. Pre-upgrade snapshot' : 'مثال: بکاپ قبل از به‌روزرسانی پنل'}
                       value={customNote}
                       onChange={(e) => setCustomNote(e.target.value)}
                       className={`w-full px-3 py-1.5 rounded-lg text-xs border focus:outline-none ${
@@ -1129,8 +1095,8 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                       <span>
                         {canExport
                           ? isEn
-                            ? 'Download Network Backup Package'
-                            : 'تولید و دانلود فایل پشتیبان شبکه'
+                            ? 'Download BasePanel Backup Package'
+                            : 'تولید و دانلود فایل پشتیبان BasePanel'
                           : isEn
                           ? 'Export Locked (RBAC Restricted)'
                           : 'قفل امنیتی: نیازمند مجوز Export در پالیسی'}
@@ -1155,7 +1121,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                     </div>
                     <div>
                       <h3 className="font-bold text-sm">
-                        {isEn ? 'Import & Restore Network Data' : 'بازیابی و ایمپورت اطلاعات شبکه (Restore)'}
+                        {isEn ? 'Import & Restore BasePanel Data' : 'بازیابی و ایمپورت اطلاعات BasePanel (Restore)'}
                       </h3>
                       <p className={`text-[11px] ${isLightMode ? 'text-slate-500' : 'text-slate-400'}`}>
                         {isEn
@@ -1211,8 +1177,8 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                       {selectedFile
                         ? `${(selectedFile.size / 1024).toFixed(1)} KB - آماده برای بازرسی امنیتی`
                         : isEn
-                        ? 'Supported formats: NetTopology Disaster Recovery v1.0'
-                        : 'فرمت‌های پشتیبانی شده: پکیج‌های رسمی نت‌توپولوژی نسخه ۱.۰'}
+                        ? 'Supported formats: BasePanel Disaster Recovery JSON (.json / .enc.json)'
+                        : 'فرمت‌های پشتیبانی شده: پکیج‌های رسمی BasePanel (.json / .enc.json)'}
                     </div>
                   </div>
                 </div>
@@ -1276,20 +1242,20 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
 
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] text-slate-300 pt-1">
                           <div className="p-2 rounded-lg bg-slate-900/60 border border-white/5">
-                            <span className="text-slate-400 block">{isEn ? 'Servers Fleet' : 'ناوگان سرورها:'}</span>
-                            <span className="font-bold text-white block">{inspectionResult.metadata.counts.servers ?? 0}</span>
+                            <span className="text-slate-400 block">{isEn ? 'Users' : 'کاربران:'}</span>
+                            <span className="font-bold text-white block">{inspectionResult.metadata.counts.users ?? 0}</span>
                           </div>
                           <div className="p-2 rounded-lg bg-slate-900/60 border border-white/5">
-                            <span className="text-slate-400 block">{isEn ? 'Devices' : 'تجهیزات شبکه:'}</span>
-                            <span className="font-bold text-white block">{inspectionResult.metadata.counts.devices}</span>
-                          </div>
-                          <div className="p-2 rounded-lg bg-slate-900/60 border border-white/5">
-                            <span className="text-slate-400 block">{isEn ? 'Custom Maps' : 'نقشه‌ها:'}</span>
-                            <span className="font-bold text-white block">{inspectionResult.metadata.counts.customMaps}</span>
+                            <span className="text-slate-400 block">{isEn ? 'Groups' : 'گروه‌ها:'}</span>
+                            <span className="font-bold text-white block">{inspectionResult.metadata.counts.userGroups ?? 0}</span>
                           </div>
                           <div className="p-2 rounded-lg bg-slate-900/60 border border-white/5">
                             <span className="text-slate-400 block">{isEn ? 'Policies' : 'پالیسی‌ها:'}</span>
-                            <span className="font-bold text-white block">{inspectionResult.metadata.counts.accessPolicies}</span>
+                            <span className="font-bold text-white block">{inspectionResult.metadata.counts.accessPolicies ?? 0}</span>
+                          </div>
+                          <div className="p-2 rounded-lg bg-slate-900/60 border border-white/5">
+                            <span className="text-slate-400 block">{isEn ? 'Email Reports' : 'گزارش ایمیل:'}</span>
+                            <span className="font-bold text-white block">{inspectionResult.metadata.counts.auditReports ?? 0}</span>
                           </div>
                         </div>
 
@@ -1405,7 +1371,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                         {canImport
                           ? isEn
                             ? 'Execute Disaster Recovery Restore'
-                            : 'اجرای بازیابی اطلاعات شبکه (Apply Restore)'
+                            : 'اجرای بازیابی اطلاعات BasePanel (Apply Restore)'
                           : isEn
                           ? 'Restore Locked (RBAC Restricted)'
                           : 'قفل امنیتی: نیازمند مجوز Import در پالیسی'}
@@ -1421,7 +1387,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                       <div>
                         <span className="font-bold">{isEn ? 'Safety Point Available' : 'نقطه بازگشت امن موجود است:'}</span>
                         <span className="text-[10px] text-slate-400 block">
-                          {snapshotMeta ? `${snapshotMeta.createdAt} (${snapshotMeta.counts.devices} دیوایس)` : 'آخرین وضعیت قبل از بازیابی'}
+                          {snapshotMeta ? `${snapshotMeta.createdAt} (${snapshotMeta.counts.users ?? 0} ${isEn ? 'Users' : 'کاربر'} · ${snapshotMeta.counts.accessPolicies ?? 0} ${isEn ? 'Policies' : 'پالیسی'})` : (isEn ? 'Latest pre-restore state' : 'آخرین وضعیت قبل از بازیابی')}
                         </span>
                       </div>
                     </div>
@@ -1863,11 +1829,11 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                       <td className="py-3 px-4 text-[11px] text-slate-300">
                         {archive.counts ? (
                           <div className="flex items-center gap-2 text-[10px] text-slate-400">
-                            <span>{archive.counts.servers || 0} {isEn ? 'Servers' : 'سرور'}</span>
+                            <span>{archive.counts.users || 0} {isEn ? 'Users' : 'کاربر'}</span>
                             <span>•</span>
-                            <span>{archive.counts.devices || 0} {isEn ? 'Devices' : 'دیوایس'}</span>
+                            <span>{archive.counts.userGroups || 0} {isEn ? 'Groups' : 'گروه'}</span>
                             <span>•</span>
-                            <span>{archive.counts.customMaps || 0} {isEn ? 'Maps' : 'نقشه'}</span>
+                            <span>{archive.counts.accessPolicies || 0} {isEn ? 'Policies' : 'پالیسی'}</span>
                           </div>
                         ) : (
                           'N/A'
@@ -1950,7 +1916,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                     {isEn ? 'Pre-Restore Safety Point Ready' : 'نقطه بازگشت امن قبل از آخرین بازیابی فعال است'}
                   </div>
                   <div className="text-[11px] text-slate-300 mt-0.5">
-                    {snapshotMeta ? `${snapshotMeta.createdAt} (${snapshotMeta.counts.devices} دیوایس)` : 'آخرین وضعیت سالم سیستم'}
+                    {snapshotMeta ? `${snapshotMeta.createdAt} (${snapshotMeta.counts.users ?? 0} ${isEn ? 'Users' : 'کاربر'} · ${snapshotMeta.counts.accessPolicies ?? 0} ${isEn ? 'Policies' : 'پالیسی'})` : (isEn ? 'Latest healthy system state' : 'آخرین وضعیت سالم سیستم')}
                   </div>
                 </div>
               </div>

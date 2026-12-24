@@ -50,141 +50,6 @@ interface DatasetDefinition {
 
 export const DATABASE_RETENTION_DATASETS: DatasetDefinition[] = [
   {
-    datasetId: 'imagicle_calls',
-    category: 'voip_imagicle',
-    titleEn: 'Imagicle VoIP Call Records (CDR)',
-    titleFa: 'سوابق تماس‌های ایمجیکل (Imagicle CDR)',
-    descriptionEn:
-      'Historical telephone call detail records synchronized from Imagicle SOAP services for user/department analytics.',
-    descriptionFa:
-      'تاریخچه ریز تماس‌های تلفنی همگام‌سازی‌شده از وب‌سرویس SOAP ایمجیکل برای تحلیل عملکرد کاربران و واحدها.',
-    defaultRetentionDays: 0,
-    defaultMaxRows: 0,
-    defaultAutoPurgeEnabled: false,
-    tables: [
-      {
-        tableName: 'imagicle_call_records',
-        primaryKey: 'id',
-        timestampExpr: 'started_at',
-        timestampLabel: 'started_at',
-      },
-    ],
-  },
-  {
-    datasetId: 'imagicle_snapshots',
-    category: 'voip_imagicle',
-    titleEn: 'Imagicle Summary Snapshots',
-    titleFa: 'اسنپ‌شات‌های تجمیعی ایمجیکل',
-    descriptionEn:
-      'Aggregated summary windows fetched when Imagicle returns summary-mode statistics.',
-    descriptionFa:
-      'بسته‌های خلاصه آماری ذخیره‌شده هنگام همگام‌سازی در حالت تجمیعی از سرور ایمجیکل.',
-    defaultRetentionDays: 0,
-    defaultMaxRows: 0,
-    defaultAutoPurgeEnabled: false,
-    tables: [
-      {
-        tableName: 'imagicle_summary_snapshots',
-        primaryKey: 'id',
-        timestampExpr: 'synced_at',
-        timestampLabel: 'synced_at',
-      },
-    ],
-  },
-  {
-    datasetId: 'assets_cache',
-    category: 'assets_itsm',
-    titleEn: 'ManageEngine Assets Cache',
-    titleFa: 'کش دارایی‌ها و تجهیزات (ManageEngine Assets)',
-    descriptionEn:
-      'Cached inventory of IT assets synced from ManageEngine ServiceDesk Plus. Use "Inactive Only" to keep active inventory intact while removing stale retired rows.',
-    descriptionFa:
-      'کش دارایی‌ها و اموال IT همگام‌سازی‌شده از ManageEngine ServiceDesk Plus. با گزینه «فقط رکوردهای غیرفعال» دارایی‌های فعال دست‌نخورده می‌مانند.',
-    defaultRetentionDays: 0,
-    defaultMaxRows: 0,
-    defaultAutoPurgeEnabled: false,
-    defaultInactiveOnly: true,
-    supportsInactiveOnly: true,
-    tables: [
-      {
-        tableName: 'manageengine_assets_cache',
-        primaryKey: 'id',
-        timestampExpr: 'last_synced_at',
-        timestampLabel: 'last_synced_at',
-        inactiveOnlyWhere: 'is_active = FALSE',
-      },
-    ],
-  },
-  {
-    datasetId: 'assets_custody_history',
-    category: 'assets_itsm',
-    titleEn: 'Assets Custody & Ownership History',
-    titleFa: 'تاریخچه تحویل و تغییر مالکیت دارایی‌ها (Assets History)',
-    descriptionEn:
-      'Historical audit trail of asset reassignments, ownership transfers, and field changes synchronized from ServiceDesk Plus.',
-    descriptionFa:
-      'تاریخچه انتقال اموال، تغییر تحویل‌گیرنده و تغییرات ثبت‌شده روی دارایی‌ها در دیتابیس پنل.',
-    defaultRetentionDays: 0,
-    defaultMaxRows: 0,
-    defaultAutoPurgeEnabled: false,
-    tables: [
-      {
-        tableName: 'manageengine_asset_custody_history',
-        primaryKey: 'id',
-        timestampExpr: 'COALESCE(event_time, created_at)',
-        timestampLabel: 'event_time / created_at',
-      },
-    ],
-  },
-  {
-    datasetId: 'audit_device_commands',
-    category: 'audit_logs',
-    titleEn: 'Network Device Command Audit Logs',
-    titleFa: 'لاگ دستورات تجهیزات شبکه',
-    descriptionEn:
-      'Every CLI/SSH/Telnet command executed against switches, routers, firewalls, and access points.',
-    descriptionFa:
-      'تمام فرامین اجراشده از طریق ترمینال و ابزارها روی سوییچ‌ها، روترها، فایروال‌ها و تجهیزات شبکه.',
-    defaultRetentionDays: 90,
-    defaultMaxRows: 0,
-    defaultAutoPurgeEnabled: false,
-    isAuditCore: true,
-    tables: [
-      {
-        tableName: 'device_command_audit_logs',
-        primaryKey: 'id',
-        timestampExpr: 'timestamp',
-        timestampLabel: 'timestamp',
-        fallbackStoreKey: 'device_command_audit_logs',
-        fallbackTsField: 'timestamp',
-      },
-    ],
-  },
-  {
-    datasetId: 'audit_server_commands',
-    category: 'audit_logs',
-    titleEn: 'Remote Server Command Audit Logs',
-    titleFa: 'لاگ دستورات سرورهای ریموت',
-    descriptionEn:
-      'Commands and administrative actions executed on Linux and Windows remote servers.',
-    descriptionFa:
-      'فرامین و عملیات مدیریتی اجراشده روی سرورهای لینوکسی و ویندوزی ثبت‌شده در پنل.',
-    defaultRetentionDays: 90,
-    defaultMaxRows: 0,
-    defaultAutoPurgeEnabled: false,
-    isAuditCore: true,
-    tables: [
-      {
-        tableName: 'server_command_audit_logs',
-        primaryKey: 'id',
-        timestampExpr: 'timestamp',
-        timestampLabel: 'timestamp',
-        fallbackStoreKey: 'server_command_audit_logs',
-        fallbackTsField: 'timestamp',
-      },
-    ],
-  },
-  {
     datasetId: 'audit_portal_events',
     category: 'audit_logs',
     titleEn: 'Portal Lifecycle & Settings Audit Logs',
@@ -233,78 +98,6 @@ export const DATABASE_RETENTION_DATASETS: DatasetDefinition[] = [
     ],
   },
   {
-    datasetId: 'helpdesk_history',
-    category: 'helpdesk',
-    titleEn: 'HelpDesk Diagnostics & Lookup History',
-    titleFa: 'تاریخچه بررسی‌ها و عملیات هلپ‌دسک',
-    descriptionEn:
-      'Connection lookups, AD user/group inspections, switch port locator runs, FortiGate checks, and network drive backups.',
-    descriptionFa:
-      'تاریخچه اتصالات هلپ‌دسک، بررسی کاربران و گروه‌های AD، ردیابی پورت سوییچ، بررسی فورتی‌گیت و بکاپ درایوهای شبکه.',
-    defaultRetentionDays: 60,
-    defaultMaxRows: 0,
-    defaultAutoPurgeEnabled: false,
-    tables: [
-      {
-        tableName: 'helpdesk_connection_history',
-        primaryKey: 'id',
-        timestampExpr: 'connected_at',
-        timestampLabel: 'connected_at',
-      },
-      {
-        tableName: 'helpdesk_user_history',
-        primaryKey: 'id',
-        timestampExpr: 'checked_at',
-        timestampLabel: 'checked_at',
-      },
-      {
-        tableName: 'helpdesk_group_history',
-        primaryKey: 'id',
-        timestampExpr: 'checked_at',
-        timestampLabel: 'checked_at',
-      },
-      {
-        tableName: 'helpdesk_switch_locator_history',
-        primaryKey: 'id',
-        timestampExpr: 'checked_at',
-        timestampLabel: 'checked_at',
-      },
-      {
-        tableName: 'helpdesk_fortigate_history',
-        primaryKey: 'id',
-        timestampExpr: 'checked_at',
-        timestampLabel: 'checked_at',
-      },
-      {
-        tableName: 'helpdesk_network_drive_backups',
-        primaryKey: 'id',
-        timestampExpr: 'created_at',
-        timestampLabel: 'created_at',
-      },
-    ],
-  },
-  {
-    datasetId: 'bulk_server_reports',
-    category: 'helpdesk',
-    titleEn: 'Bulk Server Execution Reports',
-    titleFa: 'گزارش‌های اجرای گروهی روی سرورها',
-    descriptionEn:
-      'Stored output payloads and summaries generated by multi-server bulk script/template executions.',
-    descriptionFa:
-      'گزارش‌ها و خروجی‌های ذخیره‌شده از اجرای گروهی اسکریپت‌ها و قالب‌ها روی سرورها.',
-    defaultRetentionDays: 90,
-    defaultMaxRows: 0,
-    defaultAutoPurgeEnabled: false,
-    tables: [
-      {
-        tableName: 'bulk_server_reports',
-        primaryKey: 'id',
-        timestampExpr: 'created_at_dt',
-        timestampLabel: 'created_at_dt',
-      },
-    ],
-  },
-  {
     datasetId: 'panel_sessions',
     category: 'system_cache',
     titleEn: 'Closed & Expired Panel Sessions',
@@ -323,27 +116,6 @@ export const DATABASE_RETENTION_DATASETS: DatasetDefinition[] = [
         timestampExpr: 'last_activity_at',
         timestampLabel: 'last_activity_at',
         extraWhere: "status <> 'active'",
-      },
-    ],
-  },
-  {
-    datasetId: 'dashboard_cache',
-    category: 'system_cache',
-    titleEn: 'Dashboard Telemetry Cache',
-    titleFa: 'کش تلمتری ویجت‌های داشبورد',
-    descriptionEn:
-      'Cached widget telemetry snapshots persisted across logins to accelerate Dashboard loading.',
-    descriptionFa:
-      'اسنپ‌شات‌های کش‌شده تلمتری ویجت‌های داشبورد برای بارگذاری سریع‌تر.',
-    defaultRetentionDays: 14,
-    defaultMaxRows: 0,
-    defaultAutoPurgeEnabled: false,
-    tables: [
-      {
-        tableName: 'user_dashboard_telemetry_cache',
-        primaryKey: 'user_key',
-        timestampExpr: 'updated_at',
-        timestampLabel: 'updated_at',
       },
     ],
   },
@@ -398,10 +170,7 @@ export function formatBytesHuman(bytes: number): string {
 function classifyTableModule(tableName: string): DatabaseDatasetCategory {
   const mapped = TABLE_TO_DATASET.get(tableName);
   if (mapped) return mapped.category;
-  if (tableName.startsWith('imagicle_')) return 'voip_imagicle';
-  if (tableName.startsWith('manageengine_')) return 'assets_itsm';
   if (tableName.includes('audit') || tableName.includes('log_retention')) return 'audit_logs';
-  if (tableName.startsWith('helpdesk_') || tableName === 'bulk_server_reports') return 'helpdesk';
   if (tableName.startsWith('comms_')) return 'comms';
   if (tableName.includes('cache') || tableName.includes('session')) return 'system_cache';
   return 'core';
@@ -766,7 +535,7 @@ export async function getDatabaseStorageInventory(): Promise<DatabaseStorageInve
   const location: DatabaseStorageLocationInfo = {
     engine: 'Fallback JSON',
     connected: false,
-    databaseName: String(dbCfg.database || 'nettopology'),
+    databaseName: String(dbCfg.database || 'basepanel'),
     schemaName: 'fallback',
     host: String(dbCfg.host || 'localhost'),
     port: Number(dbCfg.port || 5432),
@@ -945,51 +714,6 @@ export async function purgeDatabaseDataset(
 
       deletedByTable[spec.tableName] = tableDeleted;
       deletedTotal += tableDeleted;
-    }
-
-    // Post-purge metadata sync for Imagicle so stored call/snapshot counters stay exact
-    if (datasetId === 'imagicle_calls') {
-      try {
-        await pool.query(`
-          UPDATE imagicle_sync_settings s
-          SET
-            total_stored_calls = COALESCE(sub.cnt, 0),
-            earliest_call_ms = sub.min_ms,
-            updated_at = CURRENT_TIMESTAMP
-          FROM (
-            SELECT
-              ss.connector_id,
-              COUNT(c.id)::integer AS cnt,
-              MIN(c.started_at_ms) AS min_ms
-            FROM imagicle_sync_settings ss
-            LEFT JOIN imagicle_call_records c ON c.connector_id = ss.connector_id
-            GROUP BY ss.connector_id
-          ) sub
-          WHERE s.connector_id = sub.connector_id
-        `);
-      } catch (err: any) {
-        console.warn('[DB Dataset Purge] Imagicle sync counter refresh warning:', err?.message);
-      }
-    } else if (datasetId === 'imagicle_snapshots') {
-      try {
-        await pool.query(`
-          UPDATE imagicle_sync_settings s
-          SET
-            total_stored_summary_snapshots = COALESCE(sub.cnt, 0),
-            updated_at = CURRENT_TIMESTAMP
-          FROM (
-            SELECT
-              ss.connector_id,
-              COUNT(sn.id)::integer AS cnt
-            FROM imagicle_sync_settings ss
-            LEFT JOIN imagicle_summary_snapshots sn ON sn.connector_id = ss.connector_id
-            GROUP BY ss.connector_id
-          ) sub
-          WHERE s.connector_id = sub.connector_id
-        `);
-      } catch (err: any) {
-        console.warn('[DB Dataset Purge] Imagicle snapshot counter refresh warning:', err?.message);
-      }
     }
   } else {
     // Fallback store cleanup for audit tables when PG is offline

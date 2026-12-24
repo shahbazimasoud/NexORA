@@ -51,7 +51,7 @@ const trustedDevicesMap = new Map<string, TwoFactorTrustedDevice>();
  */
 export function maskEmail(email: string): string {
   if (!email || !email.includes('@')) {
-    return '***@nettopology.internal';
+    return '***@basepanel.internal';
   }
   const [localPart, domainPart] = email.split('@');
   if (localPart.length <= 2) {
@@ -93,7 +93,7 @@ export async function createTwoFactorChallenge(
   const salt = crypto.randomBytes(16).toString('hex');
   const codeHash = hashCode(code, salt);
 
-  const targetEmail = (user.email && user.email.trim()) || 'admin@nettopology.internal';
+  const targetEmail = (user.email && user.email.trim()) || 'admin@basepanel.internal';
   const now = Date.now();
   const validityMs = 5 * 60 * 1000; // 5 minutes
   const expiresAt = now + validityMs;

@@ -11,6 +11,9 @@ export interface UpdateInfo {
   requiresKey?: boolean;
   keyConfigured?: boolean;
   keyFingerprint?: string | null;
+  localCommitSha?: string | null;
+  remoteCommitSha?: string | null;
+  commitMessage?: string | null;
   error?: string;
   errorFa?: string;
   checkedAt?: string;
@@ -149,6 +152,13 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           message_en: data.error || 'Please upload your .txt update authorization key file to check for updates.',
           timestamp: Date.now()
         });
+      } else if (data.error || data.errorFa) {
+        setCheckFeedback({
+          type: 'error',
+          message: data.errorFa || data.error || 'خطا در بررسی نسخه جدید از سرور به‌روزرسانی.',
+          message_en: data.error || 'Failed to check for updates from release server.',
+          timestamp: Date.now()
+        });
       } else if (data.hasUpdate) {
         setCheckFeedback(null);
       } else {
@@ -223,15 +233,15 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       // Provide live progressive UI logs during server operations
       const simulatedSteps = isPersian ? [
-        '[گام ۲/۶] همگام‌سازی کدهای مخزن، پشتیبان‌گیری و ادغام پایدار دیتابیس و دیوایس‌ها...',
+        '[گام ۲/۶] همگام‌سازی کدهای مخزن از شاخه اصلی و حفظ داده‌های دیتابیس...',
         '[گام ۳/۶] نصب و بازسازی پکیج‌های NPM و ابزارهای ساخت (Vite/TypeScript)...',
-        '[گام ۴/۶] پاکسازی پروسه پایتون و بررسی ماژول‌های backend (paramiko, requests)...',
+        '[گام ۴/۶] پاکسازی کش‌های موقت و بررسی سازگاری سرویس‌های backend...',
         '[گام ۵/۶] ساخت و کامپایل مجدد کدهای اجرایی پنل (Production Build)...',
         '[گام ۶/۶] نهایی‌سازی تنظیمات، آماده‌سازی سرویس و ری‌استارت نهایی...'
       ] : [
-        '[Phase 2/6] Synchronizing repository, safeguarding and merging device inventory & database...',
+        '[Phase 2/6] Synchronizing repository from main branch and safeguarding database...',
         '[Phase 3/6] Installing & reconciling NPM packages and build tools (Vite/TypeScript)...',
-        '[Phase 4/6] Clearing stale Python process & verifying backend packages (paramiko, requests)...',
+        '[Phase 4/6] Clearing temporary caches and verifying backend services...',
         '[Phase 5/6] Compiling production frontend and backend bundles...',
         '[Phase 6/6] Finalizing configuration, preparing service restart...'
       ];

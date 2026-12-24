@@ -183,16 +183,16 @@ export const ApprovalChainBuilder: React.FC<ApprovalChainBuilderProps> = ({
     stageOrder: order,
     titleFa:
       order === 1
-        ? 'تایید سرپرست عملیات شبکه'
+        ? 'تایید سرپرست عملیات'
         : order === 2
         ? 'تایید تیم امنیت و کنترل تغییرات'
-        : 'تایید نهایی مدیر زیرساخت',
+        : 'تایید نهایی مدیر ارشد سیستم',
     titleEn:
       order === 1
-        ? 'Network Operations Lead Approval'
+        ? 'Operations Lead Approval'
         : order === 2
         ? 'Security & Change Review'
-        : 'Final Infrastructure Executive Sign-Off',
+        : 'Final Administrator Sign-Off',
     approverTargetType: 'any_approver',
     approverUserIds: [],
     approverGroupIds: [],
@@ -327,13 +327,13 @@ export const ApprovalChainBuilder: React.FC<ApprovalChainBuilderProps> = ({
                   }
                   whyNeeded={
                     isEn
-                      ? 'Enforces dual-control (4-eyes) or multi-tier CAB sign-off before high-risk changes like device deletion, power control, firewall rules, or Write Memory execute.'
-                      : 'قبل از اجرای عملیات حساس (حذف تجهیز، خاموش‌کردن سرور، تغییر فایروال یا Write Memory)، تایید لایه‌های سرپرستی و امنیت را اجباری می‌کند.'
+                      ? 'Enforces dual-control (4-eyes) or multi-tier sign-off before high-risk panel actions like backup restores, panel updates, or policy changes execute.'
+                      : 'قبل از اجرای عملیات حساس پنل (مانند بازیابی بکاپ، به‌روزرسانی سامانه یا تغییر سطوح دسترسی)، تایید لایه‌های سرپرستی و امنیت را اجباری می‌کند.'
                   }
                   practicalExample={
                     isEn
-                      ? 'Stage 1: NOC Lead (60m TTL) -> Stage 2: Security Team (240m TTL) -> Stage 3: Super Admin (1440m TTL).'
-                      : 'مرحله ۱: سرپرست NOC (۶۰ دقیقه) ← مرحله ۲: تیم امنیت (۴ ساعت) ← مرحله ۳: مدیر ارشد زیرساخت (۲۴ ساعت).'
+                      ? 'Stage 1: Operations Lead (60m TTL) -> Stage 2: Security Team (240m TTL) -> Stage 3: Super Admin (1440m TTL).'
+                      : 'مرحله ۱: سرپرست عملیات (۶۰ دقیقه) ← مرحله ۲: تیم امنیت (۴ ساعت) ← مرحله ۳: مدیر ارشد سیستم (۲۴ ساعت).'
                   }
                   isEn={isEn}
                   isLightMode={isLightMode}
@@ -487,8 +487,8 @@ export const ApprovalChainBuilder: React.FC<ApprovalChainBuilderProps> = ({
           </div>
           <p className={`text-[11px] max-w-lg mx-auto ${isLightMode ? 'text-slate-600' : 'text-slate-400'}`}>
             {isEn
-              ? 'Add 1 to 3 sequential stages above if any server or network device action in this policy is configured as "Require Approval".'
-              : 'در صورتی که اکشنی در بخش سرورها یا تجهیزات شبکه روی وضعیت «نیازمند تایید» تنظیم شده است، ۱ تا ۳ مرحله متوالی اضافه نمایید.'}
+              ? 'Add 1 to 3 sequential stages above if sensitive approval workflows are required for this policy.'
+              : 'در صورتی که برای عملیات حساس این پالیسی نیاز به تایید چندمرحله‌ای است، ۱ تا ۳ مرحله متوالی اضافه نمایید.'}
           </p>
         </div>
       ) : (
@@ -618,7 +618,7 @@ export const ApprovalChainBuilder: React.FC<ApprovalChainBuilderProps> = ({
                             ? 'Clarifies organizational sign-off responsibility for Persian-speaking reviewers.'
                             : 'مسئولیت سازمانی این مرحله را برای تاییدکنندگان مشخص می‌کند.'
                         }
-                        example={isEn ? 'تایید سرپرست عملیات شبکه' : 'تایید سرپرست عملیات شبکه'}
+                        example={isEn ? 'تایید سرپرست عملیات' : 'تایید سرپرست عملیات'}
                         isEn={isEn}
                         isLightMode={isLightMode}
                       />
@@ -627,7 +627,7 @@ export const ApprovalChainBuilder: React.FC<ApprovalChainBuilderProps> = ({
                       type="text"
                       value={stage.titleFa || ''}
                       onChange={(e) => updateStage(stageIdx, { titleFa: e.target.value })}
-                      placeholder={isEn ? 'e.g. Network Lead Sign-off (FA)' : 'مثلاً: تایید سرپرست عملیات شبکه'}
+                      placeholder={isEn ? 'e.g. Operations Lead Sign-off (FA)' : 'مثلاً: تایید سرپرست عملیات'}
                       dir="rtl"
                       className={`w-full px-3 py-1.5 rounded-lg text-xs border outline-none transition ${
                         isLightMode

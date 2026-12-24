@@ -99,7 +99,7 @@ function getToneClasses(tone: ReportExportOptionTone | undefined, isLightMode: b
 }
 
 /**
- * Unified Report Export Dropdown Button (Imagicle-style standard across NetTopology).
+ * Unified Report Export Dropdown Button (Standard across BasePanel).
  * Clicking opens a clean format selection menu (HTML, CSV, JSON, Print/PDF, etc.)
  * with an optional export scope selector (e.g., Filtered vs All rows).
  */

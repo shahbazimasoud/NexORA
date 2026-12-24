@@ -1,7 +1,7 @@
 /**
  * Universal In-Memory & Stale-While-Revalidate (SWR) Data Cache Engine
  * Provides instant zero-delay data rendering, deduplication of concurrent in-flight requests,
- * and background revalidation for NetTopology views.
+ * and background revalidation for BasePanel views.
  */
 
 interface CacheEntry<T> {

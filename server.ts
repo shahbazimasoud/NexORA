@@ -4,7 +4,7 @@ import fs from 'fs';
 import dotenv from 'dotenv';
 import http from 'http';
 import zlib from 'zlib';
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { createServer as createViteServer } from 'vite';
 
 const getCurrentDir = () => {
@@ -53,6 +53,9 @@ import {
   reverifyActiveUpdateChannel,
   clearUpdateChannelConfig,
   resolveActiveUpdateChannel,
+  buildGitAuthExtraHeader,
+  fetchRemoteReleaseMetadata,
+  sanitizeUpdateText,
 } from './server/updateChannelConfig';
 import { renderStandaloneErrorHtml, SUPPORTED_ERROR_CODES, SupportedErrorCode } from './server/errorPagesHtml';
 import { APP_VERSION, RELEASE_HISTORY } from './src/version';
@@ -75,16 +78,41 @@ function getPort(): number {
 
 const PORT = getPort();
 const HOST = process.env.HOST || '0.0.0.0';
-const GITHUB_REPO = process.env.GITHUB_REPO || 'shahbazimasoud/NexORA';
+const GITHUB_REPO = process.env.GITHUB_REPO || 'shahbazimasoud/BasePanel';
+const GITHUB_BRANCH_RAW = (process.env.GITHUB_BRANCH || '').trim();
+const GITHUB_BRANCH =
+  GITHUB_BRANCH_RAW && !GITHUB_BRANCH_RAW.startsWith('-') && !GITHUB_BRANCH_RAW.includes('..') && /^[A-Za-z0-9._/-]+$/.test(GITHUB_BRANCH_RAW)
+    ? GITHUB_BRANCH_RAW
+    : 'master';
 const GZIP_MIN_BYTES = 1024;
 
-function executeShell(command: string, cwd: string, timeoutMs = 120000): Promise<{ stdout: string; stderr: string }> {
+function executeCommand(
+  file: string,
+  args: string[],
+  cwd: string,
+  timeoutMs = 120000
+): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    exec(command, { cwd, timeout: timeoutMs, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(file, args, { cwd, timeout: timeoutMs, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (err) return reject(err);
       resolve({ stdout: String(stdout || ''), stderr: String(stderr || '') });
     });
   });
+}
+
+function isSafeBranchName(branch: string): boolean {
+  return Boolean(branch) && !branch.startsWith('-') && !branch.includes('..') && /^[A-Za-z0-9._/-]+$/.test(branch);
+}
+
+function isAllowedUpstreamUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return host === 'github.com';
+  } catch {
+    return false;
+  }
 }
 
 function compareSemver(a: string, b: string): number {
@@ -214,45 +242,103 @@ async function startServer() {
     });
   });
 
-  app.get('/api/system/check-update', async (_req: Request, res: Response) => {
+  app.get('/api/system/check-update', async (req: Request, res: Response) => {
+    const admin = await resolveSuperAdmin(req);
+    if (!admin) return res.status(403).json({ success: false, error: 'Super Admin required' });
+
+    const checkedAt = new Date().toISOString();
     try {
-      const channel = await resolveActiveUpdateChannel(projectRoot).catch(() => null);
-      const token = channel?.token || null;
-      const headers: Record<string, string> = {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'BasePanel-Updater',
-      };
-      if (token) headers.Authorization = `Bearer ${token}`;
-      const resp = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
-        headers,
-      });
-      if (!resp.ok) {
+      const channel = await resolveActiveUpdateChannel(projectRoot);
+      const effectiveBranch = isSafeBranchName(channel.branch) ? channel.branch : GITHUB_BRANCH;
+
+      if (String(req.query.simulate || '').toLowerCase() === 'true') {
+        const parts = APP_VERSION.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+        const simulatedVersion = `${parts[0] || 1}.${parts[1] || 0}.${(parts[2] || 0) + 1}`;
         return res.json({
           success: true,
           currentVersion: APP_VERSION,
-          latestVersion: APP_VERSION,
-          hasUpdate: false,
-          repo: GITHUB_REPO,
+          latestVersion: simulatedVersion,
+          hasUpdate: true,
+          releaseNote: {
+            version: simulatedVersion,
+            releaseDate: checkedAt.split('T')[0],
+            type: 'patch',
+            title: `پیش‌نمایش به‌روزرسانی v${simulatedVersion}`,
+            title_en: `Simulated Update Preview v${simulatedVersion}`,
+            changes: ['بررسی آزمایشی فرآیند دریافت نسخه جدید پنل'],
+            changes_en: ['Simulated preview of the panel update workflow'],
+          },
+          requiresKey: false,
+          keyConfigured: channel.configured,
+          keyFingerprint: channel.keyFingerprint,
+          checkedAt,
         });
       }
-      const data: any = await resp.json();
-      const latestVersion = String(data?.tag_name || APP_VERSION).replace(/^v/i, '');
+
+      const meta = await fetchRemoteReleaseMetadata({
+        ...channel,
+        branch: effectiveBranch,
+      });
+
+      const localCommitSha = await executeCommand('git', ['rev-parse', 'HEAD'], projectRoot, 5000)
+        .then((r) => r.stdout.trim())
+        .catch(() => null);
+
+      const resolvedLatestVersion = String(
+        meta.latestVersion || meta.releaseNote?.version || APP_VERSION
+      ).replace(/^v/i, '');
+      const hasNewSemver = compareSemver(resolvedLatestVersion, APP_VERSION) > 0;
+      let hasNewCommit = false;
+      if (
+        meta.remoteCommitSha &&
+        /^[0-9a-f]{7,40}$/i.test(meta.remoteCommitSha) &&
+        localCommitSha &&
+        /^[0-9a-f]{7,40}$/i.test(localCommitSha) &&
+        meta.remoteCommitSha !== localCommitSha
+      ) {
+        hasNewCommit = await executeCommand(
+          'git',
+          ['merge-base', '--is-ancestor', meta.remoteCommitSha, 'HEAD'],
+          projectRoot,
+          5000
+        )
+          .then(() => false)
+          .catch(() => true);
+      }
+
+      const hasUpdate = Boolean(meta.ok && (hasNewSemver || hasNewCommit));
+
       return res.json({
         success: true,
         currentVersion: APP_VERSION,
-        latestVersion,
-        hasUpdate: compareSemver(latestVersion, APP_VERSION) > 0,
-        releaseNotes: data?.body || '',
-        releaseUrl: data?.html_url || '',
-        repo: GITHUB_REPO,
+        latestVersion: resolvedLatestVersion,
+        hasUpdate,
+        releaseNote: meta.releaseNote || null,
+        localCommitSha: localCommitSha || null,
+        remoteCommitSha: meta.remoteCommitSha || null,
+        commitMessage: meta.commitMessage ? sanitizeUpdateText(meta.commitMessage, [channel.token]) : null,
+        requiresKey: Boolean(meta.authRequired),
+        keyConfigured: channel.configured,
+        keyFingerprint: channel.keyFingerprint,
+        checkedAt,
+        ...(meta.ok
+          ? {}
+          : {
+              error: meta.errorEn ? sanitizeUpdateText(meta.errorEn, [channel.token]) : 'Unable to check for updates.',
+              errorFa: meta.errorFa || 'بررسی نسخه جدید ناموفق بود.',
+            }),
       });
-    } catch {
+    } catch (err: any) {
       return res.json({
         success: true,
         currentVersion: APP_VERSION,
         latestVersion: APP_VERSION,
         hasUpdate: false,
-        repo: GITHUB_REPO,
+        releaseNote: null,
+        requiresKey: false,
+        checkedAt,
+        error: sanitizeUpdateText(err?.message || 'Unable to check for updates.'),
+        errorFa: 'خطا در بررسی نسخه جدید از سرور به‌روزرسانی.',
       });
     }
   });
@@ -261,20 +347,84 @@ async function startServer() {
     const admin = await resolveSuperAdmin(req);
     if (!admin) return res.status(403).json({ success: false, error: 'Super Admin required' });
     const logs: string[] = [];
+    let channelToken = '';
     try {
-      logs.push('Starting BasePanel update...');
-      await executeShell('git pull --ff-only', projectRoot, 60000);
+      const channel = await resolveActiveUpdateChannel(projectRoot);
+      channelToken = channel.token || '';
+      const targetBranch = isSafeBranchName(channel.branch) ? channel.branch : GITHUB_BRANCH;
+      const targetUrl = isAllowedUpstreamUrl(channel.cleanHttpsUrl)
+        ? channel.cleanHttpsUrl
+        : `https://github.com/${GITHUB_REPO.replace(/\.git$/i, '')}.git`;
+
+      if (!isAllowedUpstreamUrl(targetUrl)) {
+        return res.status(400).json({
+          success: false,
+          logs,
+          error: 'Configured update source URL is not allowed.',
+          errorFa: 'آدرس منبع به‌روزرسانی مجاز نیست.',
+        });
+      }
+
+      const gitPrefix = channelToken
+        ? ['-c', `http.extraheader=${buildGitAuthExtraHeader(channelToken)}`]
+        : [];
+
+      logs.push(`Starting BasePanel update from branch ${targetBranch}...`);
+      await executeCommand('git', [...gitPrefix, 'fetch', '--no-tags', targetUrl, targetBranch], projectRoot, 60000);
+
+      await executeCommand('git', ['checkout', '--', 'backend/database_store.json'], projectRoot, 5000).catch(() => {});
+
+      const currentBranch = await executeCommand('git', ['rev-parse', '--abbrev-ref', 'HEAD'], projectRoot, 5000)
+        .then((r) => r.stdout.trim())
+        .catch(() => '');
+
+      if (currentBranch === targetBranch) {
+        await executeCommand('git', ['merge', '--ff-only', 'FETCH_HEAD'], projectRoot, 30000);
+      } else {
+        const branchExists = await executeCommand(
+          'git',
+          ['show-ref', '--verify', '--quiet', `refs/heads/${targetBranch}`],
+          projectRoot,
+          5000
+        )
+          .then(() => true)
+          .catch(() => false);
+
+        if (branchExists) {
+          await executeCommand('git', ['checkout', targetBranch], projectRoot, 30000);
+          await executeCommand('git', ['merge', '--ff-only', 'FETCH_HEAD'], projectRoot, 30000);
+        } else {
+          await executeCommand('git', ['checkout', '-B', targetBranch, 'FETCH_HEAD'], projectRoot, 30000);
+        }
+      }
       logs.push('Repository updated.');
-      await executeShell('npm install --no-audit --no-fund', projectRoot, 180000);
+
+      if (req.body?.clean === true) {
+        fs.rmSync(path.join(projectRoot, 'node_modules', '.vite'), { recursive: true, force: true });
+        fs.rmSync(path.join(projectRoot, 'dist'), { recursive: true, force: true });
+        logs.push('Cleared build caches.');
+      }
+
+      await executeCommand('npm', ['install', '--no-audit', '--no-fund'], projectRoot, 180000);
       logs.push('Dependencies updated.');
-      await executeShell('npm run build', projectRoot, 180000);
+      await executeCommand('npm', ['run', 'build'], projectRoot, 180000);
       logs.push('Production build completed.');
-      return res.json({ success: true, logs, message: 'Update completed. Restart panel service to apply.' });
+
+      return res.json({
+        success: true,
+        logs: logs.map((line) => sanitizeUpdateText(line, [channelToken])),
+        message: 'Update completed. Restart panel service to apply.',
+      });
     } catch (err: any) {
-      return res.status(500).json({
+      const safeError = sanitizeUpdateText(err?.stderr || err?.message || 'Update failed', [channelToken]);
+      const isAuthFailure = /401|403|Authentication failed|could not read Username|terminal prompts disabled|Repository not found/i.test(safeError);
+      return res.status(isAuthFailure ? 401 : 500).json({
         success: false,
-        logs,
-        error: err?.message || 'Update failed',
+        logs: logs.map((line) => sanitizeUpdateText(line, [channelToken])),
+        error: safeError,
+        errorFa: isAuthFailure
+          ? 'احراز هویت برای دریافت به‌روزرسانی ناموفق بود. لطفاً کلید مجوز (.txt) معتبر را بارگذاری کنید.'
+          : 'فرآیند به‌روزرسانی با خطا مواجه شد. لطفاً لاگ خروجی و وضعیت مخزن را بررسی کنید.',
       });
     }
   });

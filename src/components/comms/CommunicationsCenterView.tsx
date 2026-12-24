@@ -2649,7 +2649,7 @@ export const CommunicationsCenterView: React.FC<CommunicationsCenterViewProps> =
                         }
                         practicalExample={
                           isEn
-                            ? 'Use Announcement for planned switch maintenance windows'
+                            ? 'Use Announcement for planned system maintenance windows'
                             : 'برای زمان‌بندی خاموشی یا ارتقای سیستم از «اطلاعیه رسمی» استفاده کنید'
                         }
                         isEn={isEn}

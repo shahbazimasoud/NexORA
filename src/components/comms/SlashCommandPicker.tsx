@@ -43,18 +43,18 @@ export const SLASH_COMMANDS_CATALOG: SlashCommandDescriptor[] = [
   },
   {
     cmd: 'port',
-    syntax: '/port <device> <port>',
-    example: '/port 192.168.10.2 Gi1/0/1',
-    descEn: 'Inspect live-synced port link status, VLAN, speed, and connected neighbor',
-    descFa: 'مشاهده وضعیت لینک، VLAN، سرعت و دیسکریپشن پورت در تجهیز مجاز',
+    syntax: '/port <target> <port>',
+    example: '/port 192.168.10.2 eth0',
+    descEn: 'Inspect live-synced port link status and connection details',
+    descFa: 'مشاهده وضعیت لینک، سرعت و جزئیات پورت در هدف مجاز',
     needsEntityAutocomplete: true,
   },
   {
     cmd: 'status',
-    syntax: '/status <device | server>',
-    example: '/status Core-Switch-1',
-    descEn: 'Check live operational reachability and platform telemetry summary',
-    descFa: 'استعلام وضعیت آنلاین بودن و خلاصه مشخصات تجهیز یا سرور مجاز',
+    syntax: '/status <target>',
+    example: '/status basepanel-core',
+    descEn: 'Check live operational reachability and platform summary',
+    descFa: 'استعلام وضعیت آنلاین بودن و خلاصه مشخصات سرویس یا سرور مجاز',
     needsEntityAutocomplete: true,
   },
   {
@@ -391,7 +391,7 @@ export const SlashCommandPickerPopover: React.FC<SlashCommandPickerProps> = ({
           <div className="py-4 flex items-center justify-center gap-2 text-xs text-slate-400">
             <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-500" />
             <span>
-              {isEn ? 'Loading authorized network targets...' : 'در حال یافتن تجهیزات مجاز...'}
+              {isEn ? 'Loading authorized targets...' : 'در حال یافتن موارد مجاز...'}
             </span>
           </div>
         ) : searchError ? (
@@ -400,11 +400,11 @@ export const SlashCommandPickerPopover: React.FC<SlashCommandPickerProps> = ({
           <div className="px-3 py-3 text-center text-[11px] text-slate-400">
             {parsed.activeCmd === 'ping'
               ? isEn
-                ? 'No matching permitted inventory found. You may still press Enter to ping an IP/host directly.'
-                : 'تجهیز مجازی یافت نشد؛ همچنان می‌توانید با Enter یک IP یا دامنه را مستقیماً پینگ بگیرید.'
+                ? 'No matching permitted target found. You may still press Enter to ping an IP/host directly.'
+                : 'مورد مجازی یافت نشد؛ همچنان می‌توانید با Enter یک IP یا دامنه را مستقیماً پینگ بگیرید.'
               : isEn
-              ? 'No permitted devices, ports, or servers match this filter.'
-              : 'تجهیز، سرور یا پورت مجازی مطابق با این عبارت یافت نشد.'}
+              ? 'No permitted targets match this filter.'
+              : 'مورد مجازی مطابق با این عبارت یافت نشد.'}
           </div>
         ) : (
           <>

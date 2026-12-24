@@ -531,7 +531,7 @@ async function toSafeProfileDto(
     userId: row.user_id || actor.userId,
     username: row.username || actor.username,
     fullName: localRec?.full_name || actor.fullName || actor.username,
-    email: localRec?.email || actor.email || `${actor.username}@nettopology.internal`,
+    email: localRec?.email || actor.email || `${actor.username}@basepanel.internal`,
     role: localRec?.role || actor.role || 'Operator',
     userType: localRec?.user_type || actor.userType || 'local',
     displayTitle: row.display_title || '',
@@ -695,7 +695,7 @@ export async function beginTotpEnrollment(
   clientIp: string
 ): Promise<TotpEnrollmentPayload> {
   const general = await getGeneralSettings().catch(() => null);
-  const issuer = (general?.panelTitle || 'NetTopology').trim().slice(0, 40) || 'NetTopology';
+  const issuer = (general?.panelTitle || 'BasePanel').trim().slice(0, 40) || 'BasePanel';
   const accountName = actor.email || actor.username;
 
   const secretBase32 = generateBase32Secret(20);

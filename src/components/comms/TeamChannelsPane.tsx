@@ -2269,11 +2269,11 @@ export const TeamChannelsPane: React.FC<TeamChannelsPaneProps> = ({
                     }
                     whyNeeded={
                       isEn
-                        ? 'Replaces external chat apps for incident coordination with full auditability inside NetTopology.'
+                        ? 'Replaces external chat apps for incident coordination with full auditability inside BasePanel.'
                         : 'مکاتبات عملیاتی را به‌صورت امن و قابل ممیزی درون خود پنل متمرکز می‌سازد.'
                     }
                     practicalExample={
-                      isEn ? 'Select NOC Shift Engineer' : 'انتخاب کارشناس شیفت یا مدیر شبکه'
+                      isEn ? 'Select Team Engineer' : 'انتخاب کارشناس شیفت یا مدیر سیستم'
                     }
                     isEn={isEn}
                     isLightMode={isLightMode}

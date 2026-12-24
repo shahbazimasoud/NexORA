@@ -117,7 +117,7 @@ export async function listServerArchiveBackups(): Promise<ServerArchiveItem[]> {
 
         const isEnc = !!metadata?.isEncrypted || filename.includes('.enc.');
         const isSan = !!metadata?.isSanitized;
-        const scope = metadata?.scope || (filename.includes('servers_only') ? 'servers_only' : 'full');
+        const scope = metadata?.scope || (filename.includes('security_rbac') ? 'security_rbac' : 'full');
 
         // Extract job id from filename if created by scheduler (e.g. auto_backup_full_2026-..._job-xxx.json)
         let extractedJobId: string | undefined;

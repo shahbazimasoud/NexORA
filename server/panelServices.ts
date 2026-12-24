@@ -227,12 +227,12 @@ export async function getAllPanelServices(): Promise<HostServiceItem[]> {
 
   const nodeItem: HostServiceItem = {
     id: 'node_server',
-    name: 'NetTopology Core Application Server',
+    name: 'BasePanel Core Application Server',
     name_fa: 'سرور اصلی اپلیکیشن و هسته مرکزی پنل (Node.js)',
     category: 'backend',
-    serviceName: 'nettopology',
-    description: 'Core REST API, authenticated session management, and bidirectional WebSocket terminals.',
-    description_fa: 'هسته اصلی سرور برای سرویس‌دهی API، وب‌سوکت ارتباط با ترمینال‌ها، احراز هویت و مدیریت تنظیمات.',
+    serviceName: 'basepanel',
+    description: 'Core REST API, authenticated session management, and real-time event streaming.',
+    description_fa: 'هسته اصلی سرور برای سرویس‌دهی API، رویدادهای زنده، احراز هویت و مدیریت تنظیمات.',
     status: isNodeRunning ? 'running' : 'stopped',
     pids: nodeProcs.length > 0 ? nodeProcs.map((p) => p.pid) : [process.pid],
     cpuPercent: Math.round(nodeCpu * 10) / 10,
@@ -294,7 +294,7 @@ export async function getAllPanelServices(): Promise<HostServiceItem[]> {
     name_fa: 'پایگاه داده رابطه‌ای سرور (PostgreSQL)',
     category: 'database',
     serviceName: 'postgresql',
-    description: 'Relational database holding system configurations, RBAC permissions, encrypted secrets, and topology.',
+    description: 'Relational database holding system configurations, RBAC permissions, encrypted secrets, and audit logs.',
     description_fa: 'پایگاه داده اصلی سرور برای نگهداری کاربران، مجوزهای RBAC، پسوردها و کلیدهای رمزنگاری‌شده و لاگ‌ها.',
     status: isPgRunning ? 'running' : 'stopped',
     pids: pgProcs.map((p) => p.pid),
@@ -350,7 +350,11 @@ export async function getAllPanelServices(): Promise<HostServiceItem[]> {
         }
       : null;
 
-  const servicesList: HostServiceItem[] = [nginxItem, nodeItem, pyItem, pgItem];
+  const hasPythonBackend = isPyRunning || fs.existsSync(path.join(process.cwd(), 'backend', 'server.py'));
+  const servicesList: HostServiceItem[] = [nginxItem, nodeItem, pgItem];
+  if (hasPythonBackend) {
+    servicesList.splice(2, 0, pyItem);
+  }
   if (guacdItem) {
     servicesList.push(guacdItem);
   }
@@ -409,12 +413,12 @@ export async function executeHostServiceAction(
       }
 
       case 'node_server': {
-        serviceHumanName = 'NetTopology Core Application';
+        serviceHumanName = 'BasePanel Core Application';
         if (action === 'reload') {
           commandOutput = 'In-memory routes and configuration reloaded successfully.\n';
         } else if (action === 'restart') {
           // Attempt systemd restart if managed under systemd
-          cmd = 'systemctl restart nettopology 2>&1 || service nettopology restart 2>&1 || true';
+          cmd = 'systemctl restart basepanel 2>&1 || systemctl restart nettopology 2>&1 || service basepanel restart 2>&1 || service nettopology restart 2>&1 || true';
           commandOutput = 'Node application server restart dispatched.\n';
         }
         break;

@@ -238,20 +238,20 @@ export const ServerArchiveRestoreModal: React.FC<ServerArchiveRestoreModalProps>
             {file.counts && (
               <div className="pt-2 border-t border-white/5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] text-center">
                 <div className="p-1.5 rounded-lg bg-black/20">
-                  <span className="text-slate-400 block">{isEn ? 'Servers' : 'سرورها'}</span>
-                  <span className="font-bold text-white text-xs">{file.counts.servers || 0}</span>
+                  <span className="text-slate-400 block">{isEn ? 'Users' : 'کاربران'}</span>
+                  <span className="font-bold text-white text-xs">{file.counts.users ?? 0}</span>
                 </div>
                 <div className="p-1.5 rounded-lg bg-black/20">
-                  <span className="text-slate-400 block">{isEn ? 'Devices' : 'تجهیزات'}</span>
-                  <span className="font-bold text-white text-xs">{file.counts.devices || 0}</span>
-                </div>
-                <div className="p-1.5 rounded-lg bg-black/20">
-                  <span className="text-slate-400 block">{isEn ? 'Maps' : 'نقشه‌ها'}</span>
-                  <span className="font-bold text-white text-xs">{file.counts.customMaps || 0}</span>
+                  <span className="text-slate-400 block">{isEn ? 'Groups' : 'گروه‌ها'}</span>
+                  <span className="font-bold text-white text-xs">{file.counts.userGroups ?? 0}</span>
                 </div>
                 <div className="p-1.5 rounded-lg bg-black/20">
                   <span className="text-slate-400 block">{isEn ? 'Policies' : 'پالیسی‌ها'}</span>
-                  <span className="font-bold text-white text-xs">{file.counts.accessPolicies || 0}</span>
+                  <span className="font-bold text-white text-xs">{file.counts.accessPolicies ?? 0}</span>
+                </div>
+                <div className="p-1.5 rounded-lg bg-black/20">
+                  <span className="text-slate-400 block">{isEn ? 'Reports' : 'گزارش‌ها'}</span>
+                  <span className="font-bold text-white text-xs">{file.counts.auditReports ?? 0}</span>
                 </div>
               </div>
             )}
@@ -308,7 +308,7 @@ export const ServerArchiveRestoreModal: React.FC<ServerArchiveRestoreModalProps>
                   <div className="text-[10px] text-slate-400 mt-0.5 leading-snug">
                     {isEn
                       ? 'Replaces active database tables with this backup state within an atomic transaction.'
-                      : 'بازنویسی کامل وضعیت سرورها، دیوایس‌ها و کاربران با محتوای این فایل پشتیبان.'}
+                      : 'بازنویسی کامل وضعیت کاربران، گروه‌ها، پالیسی‌ها و تنظیمات با محتوای این فایل پشتیبان.'}
                   </div>
                 </div>
               </label>

@@ -334,10 +334,10 @@ export const TelegramAlertsSettingsView: React.FC<TelegramAlertsSettingsViewProp
                   isEn={isEn}
                   isLightMode={isLightMode}
                   title={isEn ? 'Master Alerting Switch' : 'کلید اصلی ارسال هشدار'}
-                  infoWhatEn="Global on/off toggle for dispatching any automated notifications from NetTopology to Telegram."
-                  infoWhatFa="کلید عمومی فعال یا غیرفعال‌سازی کلیه اعلان‌های خودکار ارسالی از سامانه NetTopology به تلگرام."
+                  infoWhatEn="Global on/off toggle for dispatching any automated notifications from BasePanel to Telegram."
+                  infoWhatFa="کلید عمومی فعال یا غیرفعال‌سازی کلیه اعلان‌های خودکار ارسالی از سامانه BasePanel به تلگرام."
                   infoWhyEn="Allows immediate silencing of alerts during maintenance windows without deleting bot token or chat configurations."
-                  infoWhyFa="به شما این امکان را می‌دهد که هنگام انجام تعمیرات یا تغییرات شبکه، بدون پاک کردن توکن، ارسال پیام‌ها را موقتاً خاموش کنید."
+                  infoWhyFa="به شما این امکان را می‌دهد که هنگام انجام تعمیرات یا تغییرات، بدون پاک کردن توکن، ارسال پیام‌ها را موقتاً خاموش کنید."
                   infoExampleEn="Toggle to ON once bot credentials and chat ID are verified."
                   infoExampleFa="پس از انجام تست موفقیت‌آمیز، این گزینه را روی حالت روشن قرار دهید."
                 />
@@ -345,11 +345,11 @@ export const TelegramAlertsSettingsView: React.FC<TelegramAlertsSettingsViewProp
               <p className={`text-xs mt-0.5 ${isLightMode ? 'text-slate-500' : 'text-slate-400'}`}>
                 {formData.enabled
                   ? (isEn
-                      ? 'NOC alert engine is armed. Configured network events will trigger live alerts to Telegram.'
-                      : 'موتور هشدار فعال است. رویدادهای انتخاب‌شده شبکه به تلگرام مخابره خواهند شد.')
+                      ? 'Alert engine is armed. Configured system events will trigger live alerts to Telegram.'
+                      : 'موتور هشدار فعال است. رویدادهای انتخاب‌شده سیستم به تلگرام مخابره خواهند شد.')
                   : (isEn
-                      ? 'Alert engine is paused. No messages will be sent to Telegram even if network events occur.'
-                      : 'موتور هشدار خاموش است. در صورت بروز هرگونه قطعی یا رویداد شبکه، پیامی به تلگرام ارسال نمی‌شود.')}
+                      ? 'Alert engine is paused. No messages will be sent to Telegram even if events occur.'
+                      : 'موتور هشدار خاموش است. در صورت بروز هرگونه رویداد سیستم، پیامی به تلگرام ارسال نمی‌شود.')}
               </p>
             </div>
           </div>
@@ -869,17 +869,17 @@ export const TelegramAlertsSettingsView: React.FC<TelegramAlertsSettingsViewProp
                     <FieldInfoTooltip
                       isEn={isEn}
                       isLightMode={isLightMode}
-                      title={isEn ? 'Port State Alert' : 'هشدار وضعیت پورت'}
-                      infoWhatEn="Monitors trunk and uplink ports on Cisco and MikroTik switches."
-                      infoWhatFa="پایش وضعیت پورت‌های ترانک، آپ‌لینک و سرویس‌دهنده در تجهیزات سیسکو و میکروتیک."
-                      infoWhyEn="Detects physical cable disconnects or SFP transceiver failures."
-                      infoWhyFa="اطلاع‌رسانی فوری در صورت قطع کابل یا سوختن ماژول فیبر نوری."
+                      title={isEn ? 'Service State Alert' : 'هشدار وضعیت سرویس'}
+                      infoWhatEn="Monitors availability and critical service status transitions."
+                      infoWhatFa="پایش وضعیت دسترس‌پذیری و رویدادهای بحرانی سرویس‌ها."
+                      infoWhyEn="Detects unexpected service interruptions or critical threshold events."
+                      infoWhyFa="اطلاع‌رسانی فوری در صورت بروز اختلال یا تغییر وضعیت سرویس‌ها."
                       infoExampleEn="Enabled by default."
                       infoExampleFa="به طور پیش‌فرض فعال است."
                     />
                   </div>
                   <span className={`text-[11px] block mt-0.5 ${isLightMode ? 'text-slate-500' : 'text-slate-400'}`}>
-                    {isEn ? '🟡 Warning when trunk / uplink interface goes down' : '🟡 هشدار هنگام قطعی پورت آپ‌لینک یا تغییر وضعیت ترانک'}
+                    {isEn ? '🟡 Warning when monitored service threshold or state changes' : '🟡 هشدار هنگام تغییر وضعیت سرویس‌ها یا رویدادهای بحرانی'}
                   </span>
                 </div>
               </div>

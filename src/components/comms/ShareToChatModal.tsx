@@ -359,18 +359,18 @@ export const ShareToChatModal: React.FC<ShareToChatModalProps> = ({
               title={isEn ? 'Zero-Leak RBAC & Secret Scrubbing' : 'حفاظت RBAC و پاکسازی اسرار'}
               whatIsIt={
                 isEn
-                  ? 'Publishes a read-only code/diff card into a Team Chat channel bound to the source device or server RBAC policy.'
-                  : 'کارت خروجی یا تغییرات را با اتصال به سیاست دسترسی RBAC تجهیز/سرور مبدا در کانال چت منتشر می‌کند.'
+                  ? 'Publishes a read-only code/diff card into a Team Chat channel bound to the caller RBAC policy.'
+                  : 'کارت خروجی یا تغییرات را با اتصال به سیاست دسترسی RBAC در کانال چت منتشر می‌کند.'
               }
               whyNeeded={
                 isEn
-                  ? 'Before saving, the backend masks plaintext passwords, SNMP communities, tokens, and private keys, and hides the card from unauthorized viewers.'
+                  ? 'Before saving, the backend masks plaintext passwords, tokens, and private keys, and hides the card from unauthorized viewers.'
                   : 'سرور پیش از ذخیره، رمزها و کلیدهای محرمانه را به صورت خودکار پاکسازی کرده و برای کاربران غیرمجاز کارت قفل‌شده نمایش می‌دهد.'
               }
               practicalExample={
                 isEn
-                  ? 'Share Nginx config diff or switch port debug logs with the NOC bridge channel.'
-                  : 'اشتراک‌گذاری تغییرات کانفیگ Nginx یا لاگ پورت سوئیچ با کانال عملیات NOC.'
+                  ? 'Share service config diffs or diagnostic logs with an operations team channel.'
+                  : 'اشتراک‌گذاری تغییرات پیکربندی یا لاگ‌های عیب‌یابی با کانال تیم عملیات.'
               }
               isEn={isEn}
               isLightMode={isLightMode}

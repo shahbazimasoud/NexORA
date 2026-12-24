@@ -8,41 +8,19 @@ const pkgVersion = (() => {
   try {
     const raw = fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8');
     const parsed = JSON.parse(raw);
-    return typeof parsed?.version === 'string' && parsed.version.trim() ? parsed.version.trim() : '1.569.0';
+    return typeof parsed?.version === 'string' && parsed.version.trim() ? parsed.version.trim() : '1.4.2';
   } catch {
-    return '1.569.0';
+    return '1.4.2';
   }
 })();
 
 export default defineConfig(() => {
   return {
-    plugins: [
-      tailwindcss(),
-      react(),
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
-    ],
-    optimizeDeps: {
-      include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
-    },
+    plugins: [tailwindcss(), react()],
     define: {
       __APP_VERSION__: JSON.stringify(pkgVersion),
     },
     resolve: {
-      dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, '.'),
       },

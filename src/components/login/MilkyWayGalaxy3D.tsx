@@ -1,187 +1,238 @@
 import React, { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
 import { useLanguage } from '../../i18n';
 import { GlobeThemeType } from './NetworkGlobe3D';
-import { Sparkles, ZoomIn, ZoomOut, Compass, Sun, Orbit, RotateCcw } from 'lucide-react';
+import { Sparkles, ZoomIn, ZoomOut, Sun, Orbit, RotateCcw } from 'lucide-react';
+import { buildSpaceTextures } from './galaxy/spaceTextures';
+import {
+  createDeepStarfield,
+  createMilkyWaySystem,
+  createPlanetAtmosphereMaterial,
+  createSunCoronaMaterial,
+  createSunPhotosphereMaterial,
+  getGalaxyPalette,
+} from './galaxy/galaxyShaders';
 
 interface MilkyWayGalaxy3DProps {
   theme?: GlobeThemeType;
 }
 
-interface GalaxyStar {
-  x: number;
-  y: number;
-  z: number;
-  radius: number;
-  angle: number;
-  angularSpeed: number;
-  size: number;
-  color: string;
-  alpha: number;
-  twinkleOffset: number;
-  isCore?: boolean;
-}
-
-interface DustCloud {
-  x: number;
-  y: number;
-  z: number;
-  dist: number;
-  angle: number;
-  angularSpeed: number;
-  radius: number;
-  colorInner: string;
-  colorOuter: string;
-  alpha: number;
-}
-
-interface BackgroundStar {
-  u: number;
-  v: number;
-  size: number;
-  alpha: number;
-  twinkleSpeed: number;
-  color: string;
-}
-
-interface PlanetDef {
+interface PlanetSpec {
   id: string;
   nameEn: string;
   nameFa: string;
   orbitRadius: number;
-  size: number;
+  radius: number;
   speed: number;
+  spinSpeed: number;
+  tiltDeg: number;
+  inclinationDeg: number;
+  eccentricity: number;
   initialAngle: number;
-  color: string;
-  glowColor: string;
-  hasRings?: boolean;
-  ringColor?: string;
-  hasMoon?: boolean;
-  distanceAu: string;
+  roughness: number;
+  atmosphere?: { color: string; power: number; strength: number; scale: number };
+  ring?: { innerScale: number; outerScale: number; kind: 'saturn' | 'uranus' };
+  hasClouds?: boolean;
+  moon?: { radius: number; distance: number; speed: number; color: string; inclination: number };
 }
 
-const SOLAR_PLANETS: PlanetDef[] = [
+const SOLAR_PLANETS: PlanetSpec[] = [
   {
     id: 'mercury',
     nameEn: 'Mercury',
     nameFa: 'عطارد',
-    orbitRadius: 34,
-    size: 2.6,
-    speed: 0.018,
-    initialAngle: 0.8,
-    color: '#cbd5e1',
-    glowColor: 'rgba(203, 213, 225, 0.35)',
-    distanceAu: '0.39 AU',
+    orbitRadius: 4.9,
+    radius: 0.23,
+    speed: 0.42,
+    spinSpeed: 0.14,
+    tiltDeg: 0.03,
+    inclinationDeg: 3.4,
+    eccentricity: 0.08,
+    initialAngle: 0.65,
+    roughness: 0.94,
   },
   {
     id: 'venus',
     nameEn: 'Venus',
     nameFa: 'زهره',
-    orbitRadius: 54,
-    size: 4.0,
-    speed: 0.013,
-    initialAngle: 2.3,
-    color: '#fde68a',
-    glowColor: 'rgba(251, 191, 36, 0.45)',
-    distanceAu: '0.72 AU',
+    orbitRadius: 7.0,
+    radius: 0.42,
+    speed: 0.3,
+    spinSpeed: -0.06,
+    tiltDeg: 177.3,
+    inclinationDeg: 1.8,
+    eccentricity: 0.01,
+    initialAngle: 2.35,
+    roughness: 0.82,
+    atmosphere: { color: '#f6d294', power: 2.9, strength: 0.62, scale: 1.09 },
   },
   {
     id: 'earth',
     nameEn: 'Earth',
     nameFa: 'زمین',
-    orbitRadius: 80,
-    size: 4.5,
-    speed: 0.01,
-    initialAngle: 4.1,
-    color: '#38bdf8',
-    glowColor: 'rgba(56, 189, 248, 0.55)',
-    hasMoon: true,
-    distanceAu: '1.00 AU',
+    orbitRadius: 9.7,
+    radius: 0.48,
+    speed: 0.23,
+    spinSpeed: 0.55,
+    tiltDeg: 23.4,
+    inclinationDeg: 0,
+    eccentricity: 0.015,
+    initialAngle: 4.05,
+    roughness: 0.72,
+    hasClouds: true,
+    atmosphere: { color: '#58b4ff', power: 3.1, strength: 0.82, scale: 1.08 },
+    moon: { radius: 0.125, distance: 1.08, speed: 1.45, color: '#cbd5e1', inclination: 0.12 },
   },
   {
     id: 'mars',
     nameEn: 'Mars',
     nameFa: 'مریخ',
-    orbitRadius: 108,
-    size: 3.4,
-    speed: 0.0078,
-    initialAngle: 1.2,
-    color: '#fb7185',
-    glowColor: 'rgba(244, 63, 94, 0.45)',
-    distanceAu: '1.52 AU',
+    orbitRadius: 12.6,
+    radius: 0.33,
+    speed: 0.175,
+    spinSpeed: 0.52,
+    tiltDeg: 25.2,
+    inclinationDeg: 1.4,
+    eccentricity: 0.05,
+    initialAngle: 5.2,
+    roughness: 0.9,
+    atmosphere: { color: '#e89068', power: 3.5, strength: 0.3, scale: 1.06 },
   },
   {
     id: 'jupiter',
     nameEn: 'Jupiter',
     nameFa: 'مشتری',
-    orbitRadius: 158,
-    size: 8.6,
-    speed: 0.0046,
-    initialAngle: 5.2,
-    color: '#fdba74',
-    glowColor: 'rgba(251, 146, 60, 0.5)',
-    distanceAu: '5.20 AU',
+    orbitRadius: 17.8,
+    radius: 1.24,
+    speed: 0.1,
+    spinSpeed: 0.95,
+    tiltDeg: 3.1,
+    inclinationDeg: 1.1,
+    eccentricity: 0.025,
+    initialAngle: 1.18,
+    roughness: 0.78,
   },
   {
     id: 'saturn',
     nameEn: 'Saturn',
     nameFa: 'زحل',
-    orbitRadius: 206,
-    size: 7.2,
-    speed: 0.0033,
-    initialAngle: 2.9,
-    color: '#fcd34d',
-    glowColor: 'rgba(250, 204, 21, 0.45)',
-    hasRings: true,
-    ringColor: 'rgba(253, 230, 138, 0.65)',
-    distanceAu: '9.58 AU',
+    orbitRadius: 23.2,
+    radius: 1.02,
+    speed: 0.072,
+    spinSpeed: 0.88,
+    tiltDeg: 26.7,
+    inclinationDeg: 2.1,
+    eccentricity: 0.03,
+    initialAngle: 3.35,
+    roughness: 0.8,
+    ring: { innerScale: 1.32, outerScale: 2.48, kind: 'saturn' },
+    moon: { radius: 0.11, distance: 3.1, speed: 0.8, color: '#e6c594', inclination: 0.15 },
   },
   {
     id: 'uranus',
     nameEn: 'Uranus',
     nameFa: 'اورانوس',
-    orbitRadius: 252,
-    size: 5.4,
-    speed: 0.0022,
-    initialAngle: 0.4,
-    color: '#67e8f9',
-    glowColor: 'rgba(103, 232, 249, 0.45)',
-    hasRings: true,
-    ringColor: 'rgba(103, 232, 249, 0.3)',
-    distanceAu: '19.2 AU',
+    orbitRadius: 28.4,
+    radius: 0.66,
+    speed: 0.048,
+    spinSpeed: -0.62,
+    tiltDeg: 97.8,
+    inclinationDeg: 0.8,
+    eccentricity: 0.02,
+    initialAngle: 5.75,
+    roughness: 0.74,
+    ring: { innerScale: 1.38, outerScale: 1.88, kind: 'uranus' },
+    atmosphere: { color: '#7ee6f2', power: 3.2, strength: 0.45, scale: 1.07 },
   },
   {
     id: 'neptune',
     nameEn: 'Neptune',
     nameFa: 'نپتون',
-    orbitRadius: 294,
-    size: 5.2,
-    speed: 0.0016,
-    initialAngle: 3.7,
-    color: '#60a5fa',
-    glowColor: 'rgba(96, 165, 250, 0.5)',
-    distanceAu: '30.1 AU',
+    orbitRadius: 32.8,
+    radius: 0.63,
+    speed: 0.036,
+    spinSpeed: 0.68,
+    tiltDeg: 28.3,
+    inclinationDeg: 1.6,
+    eccentricity: 0.01,
+    initialAngle: 2.55,
+    roughness: 0.72,
+    atmosphere: { color: '#4d8dff', power: 3.0, strength: 0.6, scale: 1.075 },
   },
 ];
 
-// Gaussian random helper for realistic galactic star & dust distribution
-function randomGaussian(): number {
-  let u = 0;
-  let v = 0;
-  while (u === 0) u = Math.random();
-  while (v === 0) v = Math.random();
-  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+interface GalaxyLabelDef {
+  id: string;
+  en: string;
+  fa: string;
+  localPos: THREE.Vector3;
+  isPrimary?: boolean;
 }
 
-export const MilkyWayGalaxy3D: React.FC<MilkyWayGalaxy3DProps> = () => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const { isEn } = useLanguage();
+const GALAXY_LABELS: GalaxyLabelDef[] = [
+  { id: 'core', en: 'Sagittarius A*', fa: 'مرکز کهکشان (Sagittarius A*)', localPos: new THREE.Vector3(0, 1.8, 0), isPrimary: true },
+  { id: 'orion', en: 'Orion Arm · Solar System', fa: 'بازوی شکارچی · منظومه شمسی', localPos: new THREE.Vector3(0, 0, 0), isPrimary: true },
+  { id: 'perseus', en: 'Perseus Arm', fa: 'بازوی برساووش', localPos: new THREE.Vector3(-12.5, 0.9, -11.5) },
+  { id: 'scutum', en: 'Scutum–Centaurus Arm', fa: 'بازوی سپر–قنطورس', localPos: new THREE.Vector3(14.5, 0.9, 6.5) },
+];
 
-  // Zoom state for UI HUD (0 = Full Milky Way Galaxy, 100 = Inside Solar System)
-  const [zoomPercent, setZoomPercent] = useState<number>(0);
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function createRadialRingGeometry(innerR: number, outerR: number, segments = 96): THREE.RingGeometry {
+  const geo = new THREE.RingGeometry(innerR, outerR, segments, 1);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const r = Math.sqrt(v.x * v.x + v.y * v.y);
+    const u = Math.max(0, Math.min(1, (r - innerR) / (outerR - innerR)));
+    uv.setXY(i, u, 0.5);
+  }
+  uv.needsUpdate = true;
+  return geo;
+}
+
+function createOrbitLine(
+  radius: number,
+  eccentricity: number,
+  inclinationDeg: number,
+  color: string
+): THREE.LineLoop {
+  const segments = 160;
+  const pts: THREE.Vector3[] = [];
+  const a = radius;
+  const b = radius * Math.sqrt(1 - eccentricity * eccentricity);
+  const c = radius * eccentricity;
+  for (let i = 0; i < segments; i++) {
+    const theta = (i / segments) * Math.PI * 2;
+    pts.push(new THREE.Vector3(Math.cos(theta) * a - c, 0, Math.sin(theta) * b));
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = new THREE.LineBasicMaterial({
+    color: new THREE.Color(color),
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false,
+  });
+  const line = new THREE.LineLoop(geo, mat);
+  line.rotation.x = THREE.MathUtils.degToRad(inclinationDeg);
+  return line;
+}
+
+export const MilkyWayGalaxy3D: React.FC<MilkyWayGalaxy3DProps> = ({ theme = 'obsidian' }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const labelRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const targetZoomRef = useRef<number>(0);
-  const currentZoomRef = useRef<number>(0);
-  const resetRotationRef = useRef<(() => void) | null>(null);
+  const resetViewRef = useRef<(() => void) | null>(null);
+  const [zoomPercent, setZoomPercent] = useState<number>(0);
+  const [webglError, setWebglError] = useState<boolean>(false);
 
   const handleSetZoomTarget = (val: number) => {
     const clamped = Math.max(0, Math.min(1, val));
@@ -190,925 +241,752 @@ export const MilkyWayGalaxy3D: React.FC<MilkyWayGalaxy3DProps> = () => {
   };
 
   useEffect(() => {
-    const canvas = canvasRef.current;
     const container = containerRef.current;
-    if (!canvas || !container) return;
+    if (!container) return;
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const palette = getGalaxyPalette(theme);
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    let animId: number;
-    let width = (canvas.width = container.clientWidth || 900);
-    let height = (canvas.height = container.clientHeight || 700);
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setWebglError(true);
+      return;
+    }
 
-    const handleResize = () => {
-      if (!container || !canvas) return;
-      width = canvas.width = container.clientWidth || 900;
-      height = canvas.height = container.clientHeight || 700;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(container.clientWidth || 800, container.clientHeight || 600);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      46,
+      (container.clientWidth || 800) / Math.max(1, container.clientHeight || 600),
+      0.1,
+      500
+    );
+
+    // Procedural offline textures
+    const textures = buildSpaceTextures();
+
+    // Deep space background starfield
+    const deepStars = createDeepStarfield(textures.starSprite);
+    scene.add(deepStars.points);
+
+    // --- GALAXY LAYER ---
+    const galaxy = createMilkyWaySystem(palette, textures.softGlowSprite, textures.dustSprite);
+    galaxy.group.rotation.x = 0.24;
+    galaxy.group.rotation.z = -0.14;
+    scene.add(galaxy.group);
+
+    // --- SOLAR SYSTEM LAYER ---
+    const solarGroup = new THREE.Group();
+    scene.add(solarGroup);
+
+    // Natural lighting inside Solar System: strong warm Sun point light + gentle starlight ambient
+    const sunLight = new THREE.PointLight('#fff4de', 2.8, 120, 0.42);
+    sunLight.position.set(0, 0, 0);
+    solarGroup.add(sunLight);
+
+    const fillAmbient = new THREE.AmbientLight('#8fb4e8', 0.26);
+    solarGroup.add(fillAmbient);
+
+    // Sun photosphere + corona + flare sprite
+    const sunRadius = 2.45;
+    const sunGeo = new THREE.SphereGeometry(sunRadius, 48, 48);
+    const sunMat = createSunPhotosphereMaterial();
+    const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+    solarGroup.add(sunMesh);
+
+    const coronaGeo = new THREE.SphereGeometry(sunRadius * 1.38, 36, 36);
+    const coronaMat = createSunCoronaMaterial();
+    const coronaMesh = new THREE.Mesh(coronaGeo, coronaMat);
+    solarGroup.add(coronaMesh);
+
+    const sunFlareMat = new THREE.SpriteMaterial({
+      map: textures.sunFlareSprite,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const sunFlare = new THREE.Sprite(sunFlareMat);
+    sunFlare.scale.set(sunRadius * 7.8, sunRadius * 7.8, 1);
+    solarGroup.add(sunFlare);
+
+    // Planets + Orbits + Atmospheres + Rings + Moons
+    interface PlanetRuntime {
+      spec: PlanetSpec;
+      orbitPivot: THREE.Group;
+      planetGroup: THREE.Group;
+      mesh: THREE.Mesh;
+      mat: THREE.MeshStandardMaterial;
+      cloudMesh?: THREE.Mesh;
+      cloudMat?: THREE.MeshStandardMaterial;
+      atmoMat?: THREE.ShaderMaterial;
+      ringMat?: THREE.MeshBasicMaterial;
+      moonPivot?: THREE.Group;
+      moonMat?: THREE.MeshStandardMaterial;
+      orbitLine: THREE.LineLoop;
+      angle: number;
+    }
+
+    const planetTextureMap: Record<string, THREE.CanvasTexture> = {
+      mercury: textures.mercury,
+      venus: textures.venus,
+      earth: textures.earth,
+      mars: textures.mars,
+      jupiter: textures.jupiter,
+      saturn: textures.saturn,
+      uranus: textures.uranus,
+      neptune: textures.neptune,
     };
 
-    const resizeObserver = new ResizeObserver(() => handleResize());
-    resizeObserver.observe(container);
+    const sharedGeos: THREE.BufferGeometry[] = [sunGeo, coronaGeo];
+    const sharedMats: THREE.Material[] = [sunMat, coronaMat, sunFlareMat];
+    const planets: PlanetRuntime[] = [];
 
-    // -----------------------------------------------------------------
-    // 1. Pre-compute Deep Space Background Stars
-    // -----------------------------------------------------------------
-    const bgStars: BackgroundStar[] = [];
-    const bgColors = ['#ffffff', '#e0f2fe', '#fef3c7', '#ddd6fe', '#bae6fd'];
-    for (let i = 0; i < 260; i++) {
-      bgStars.push({
-        u: Math.random(),
-        v: Math.random(),
-        size: 0.6 + Math.random() * 1.4,
-        alpha: 0.2 + Math.random() * 0.7,
-        twinkleSpeed: 0.015 + Math.random() * 0.035,
-        color: bgColors[Math.floor(Math.random() * bgColors.length)],
+    for (const spec of SOLAR_PLANETS) {
+      const orbitLine = createOrbitLine(spec.orbitRadius, spec.eccentricity, spec.inclinationDeg, palette.orbitLine);
+      solarGroup.add(orbitLine);
+      sharedGeos.push(orbitLine.geometry);
+      sharedMats.push(orbitLine.material as THREE.Material);
+
+      const orbitPivot = new THREE.Group();
+      orbitPivot.rotation.x = THREE.MathUtils.degToRad(spec.inclinationDeg);
+      solarGroup.add(orbitPivot);
+
+      const planetGroup = new THREE.Group();
+      planetGroup.rotation.z = THREE.MathUtils.degToRad(spec.tiltDeg);
+      orbitPivot.add(planetGroup);
+
+      const sphereGeo = new THREE.SphereGeometry(spec.radius, 40, 32);
+      sharedGeos.push(sphereGeo);
+      const mat = new THREE.MeshStandardMaterial({
+        map: planetTextureMap[spec.id],
+        roughness: spec.roughness,
+        metalness: 0.04,
+        transparent: true,
+        opacity: 1,
+      });
+      sharedMats.push(mat);
+
+      const mesh = new THREE.Mesh(sphereGeo, mat);
+      planetGroup.add(mesh);
+
+      let cloudMesh: THREE.Mesh | undefined;
+      let cloudMat: THREE.MeshStandardMaterial | undefined;
+      if (spec.hasClouds) {
+        const cloudGeo = new THREE.SphereGeometry(spec.radius * 1.022, 36, 28);
+        sharedGeos.push(cloudGeo);
+        cloudMat = new THREE.MeshStandardMaterial({
+          map: textures.earthClouds,
+          transparent: true,
+          opacity: 0.72,
+          depthWrite: false,
+          roughness: 0.9,
+        });
+        sharedMats.push(cloudMat);
+        cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+        planetGroup.add(cloudMesh);
+      }
+
+      let atmoMat: THREE.ShaderMaterial | undefined;
+      if (spec.atmosphere) {
+        const atmoGeo = new THREE.SphereGeometry(spec.radius * spec.atmosphere.scale, 32, 24);
+        sharedGeos.push(atmoGeo);
+        atmoMat = createPlanetAtmosphereMaterial(
+          spec.atmosphere.color,
+          spec.atmosphere.power,
+          spec.atmosphere.strength
+        );
+        sharedMats.push(atmoMat);
+        planetGroup.add(new THREE.Mesh(atmoGeo, atmoMat));
+      }
+
+      let ringMat: THREE.MeshBasicMaterial | undefined;
+      if (spec.ring) {
+        const ringGeo = createRadialRingGeometry(
+          spec.radius * spec.ring.innerScale,
+          spec.radius * spec.ring.outerScale,
+          112
+        );
+        sharedGeos.push(ringGeo);
+        ringMat = new THREE.MeshBasicMaterial({
+          map: spec.ring.kind === 'saturn' ? textures.saturnRing : textures.uranusRing,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: spec.ring.kind === 'saturn' ? 0.92 : 0.65,
+          depthWrite: false,
+        });
+        sharedMats.push(ringMat);
+        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        ringMesh.rotation.x = Math.PI / 2;
+        planetGroup.add(ringMesh);
+      }
+
+      let moonPivot: THREE.Group | undefined;
+      let moonMat: THREE.MeshStandardMaterial | undefined;
+      if (spec.moon) {
+        moonPivot = new THREE.Group();
+        moonPivot.rotation.z = spec.moon.inclination;
+        orbitPivot.add(moonPivot);
+        const moonGeo = new THREE.SphereGeometry(spec.moon.radius, 20, 16);
+        sharedGeos.push(moonGeo);
+        moonMat = new THREE.MeshStandardMaterial({
+          map: spec.id === 'earth' ? textures.moon : undefined,
+          color: spec.id === 'earth' ? '#ffffff' : spec.moon.color,
+          roughness: 0.95,
+          metalness: 0.02,
+          transparent: true,
+          opacity: 1,
+        });
+        sharedMats.push(moonMat);
+        const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+        moonMesh.position.set(spec.moon.distance, 0, 0);
+        moonPivot.add(moonMesh);
+      }
+
+      planets.push({
+        spec,
+        orbitPivot,
+        planetGroup,
+        mesh,
+        mat,
+        cloudMesh,
+        cloudMat,
+        atmoMat,
+        ringMat,
+        moonPivot,
+        moonMat,
+        orbitLine,
+        angle: spec.initialAngle,
       });
     }
 
-    // -----------------------------------------------------------------
-    // 2. Pre-compute Milky Way Spiral Galaxy Stars (Core + 4 Spiral Arms)
-    // -----------------------------------------------------------------
-    const galaxyStars: GalaxyStar[] = [];
-    const maxGalaxyRadius = 340;
-    const numArms = 4;
-    const armWind = 3.6; // Spiral tightness
+    // Main Asteroid Belt (InstancedMesh between Mars & Jupiter)
+    const asteroidCount = 720;
+    const asteroidGeo = new THREE.DodecahedronGeometry(0.085, 0);
+    const asteroidMat = new THREE.MeshStandardMaterial({
+      color: '#a89f95',
+      roughness: 0.96,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.82,
+    });
+    sharedGeos.push(asteroidGeo);
+    sharedMats.push(asteroidMat);
 
-    // A) Galactic Core & Central Bar Stars (warm golden-amber-white)
-    const corePalette = ['#fffbeb', '#fef3c7', '#fde68a', '#fcd34d', '#fbbf24', '#fed7aa'];
-    for (let i = 0; i < 750; i++) {
-      const r = Math.abs(randomGaussian()) * (maxGalaxyRadius * 0.17);
-      const angle = Math.random() * Math.PI * 2;
-      // Slight bar elongation along angle 0.4 rad
-      const barFactor = i < 350 ? 1.45 : 1.0;
-      const bx = Math.cos(angle) * r * barFactor;
-      const bz = Math.sin(angle) * r;
-      const dist = Math.max(1, Math.hypot(bx, bz));
-      const trueAngle = Math.atan2(bz, bx);
-      const thickness = (1 - Math.min(1, dist / (maxGalaxyRadius * 0.45))) * 26;
-      const y = randomGaussian() * thickness;
-
-      galaxyStars.push({
-        x: bx,
-        y,
-        z: bz,
-        radius: dist,
-        angle: trueAngle,
-        // Very slow rotation, slightly faster near the center
-        angularSpeed: 0.00045 + (1 / (1 + dist * 0.018)) * 0.00055,
-        size: 0.9 + Math.random() * 2.1,
-        color: corePalette[Math.floor(Math.random() * corePalette.length)],
-        alpha: 0.55 + Math.random() * 0.45,
-        twinkleOffset: Math.random() * Math.PI * 2,
-        isCore: true,
-      });
+    const asteroidBelt = new THREE.InstancedMesh(asteroidGeo, asteroidMat, asteroidCount);
+    const dummy = new THREE.Object3D();
+    let seed = 4219;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const beltColor = new THREE.Color();
+    for (let i = 0; i < asteroidCount; i++) {
+      const a = rand() * Math.PI * 2;
+      const r = 14.2 + rand() * 2.15 + (rand() - 0.5) * 0.45;
+      const y = (rand() - 0.5) * 0.65;
+      dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+      dummy.rotation.set(rand() * Math.PI, rand() * Math.PI, rand() * Math.PI);
+      const s = 0.4 + Math.pow(rand(), 2.2) * 1.35;
+      dummy.scale.set(s * (0.8 + rand() * 0.5), s * (0.65 + rand() * 0.45), s * (0.8 + rand() * 0.5));
+      dummy.updateMatrix();
+      asteroidBelt.setMatrixAt(i, dummy.matrix);
+      const shade = 0.46 + rand() * 0.36;
+      beltColor.setRGB(shade * 1.05, shade, shade * 0.92);
+      asteroidBelt.setColorAt(i, beltColor);
     }
+    asteroidBelt.instanceMatrix.needsUpdate = true;
+    if (asteroidBelt.instanceColor) asteroidBelt.instanceColor.needsUpdate = true;
+    solarGroup.add(asteroidBelt);
 
-    // B) Spiral Arm Stars (Blue-white O/B giants, cyan/violet young clusters, warm disk stars)
-    const armPalette = ['#e0f2fe', '#bae6fd', '#7dd3fc', '#38bdf8', '#c4b5fd', '#f9a8d4', '#fef3c7', '#ffffff'];
-    for (let i = 0; i < 1650; i++) {
-      const armIndex = i % numArms;
-      const distNorm = Math.pow(Math.random(), 0.78); // 0..1
-      const dist = 24 + distNorm * (maxGalaxyRadius - 24);
-      const baseArmAngle = (armIndex * Math.PI * 2) / numArms;
-      const spiralOffset = distNorm * armWind;
-      const scatterAngle = randomGaussian() * (0.22 + distNorm * 0.25);
-      const angle = baseArmAngle + spiralOffset + scatterAngle;
-
-      const diskThickness = Math.max(3.5, (1 - distNorm * 0.75) * 14);
-      const y = randomGaussian() * diskThickness;
-
-      galaxyStars.push({
-        x: Math.cos(angle) * dist,
-        y,
-        z: Math.sin(angle) * dist,
-        radius: dist,
-        angle,
-        angularSpeed: 0.00038 + (1 - distNorm * 0.45) * 0.00035,
-        size: 0.7 + Math.random() * 1.9,
-        color: armPalette[Math.floor(Math.random() * armPalette.length)],
-        alpha: (1 - distNorm * 0.5) * (0.4 + Math.random() * 0.6),
-        twinkleOffset: Math.random() * Math.PI * 2,
-      });
+    // Subtle outer Kuiper Belt dust ring
+    const kuiperCount = 900;
+    const kuiperPos = new Float32Array(kuiperCount * 3);
+    for (let i = 0; i < kuiperCount; i++) {
+      const a = rand() * Math.PI * 2;
+      const r = 35.5 + rand() * 11.5;
+      kuiperPos[i * 3] = Math.cos(a) * r;
+      kuiperPos[i * 3 + 1] = (rand() - 0.5) * 1.9;
+      kuiperPos[i * 3 + 2] = Math.sin(a) * r;
     }
+    const kuiperGeo = new THREE.BufferGeometry();
+    kuiperGeo.setAttribute('position', new THREE.BufferAttribute(kuiperPos, 3));
+    const kuiperMat = new THREE.PointsMaterial({
+      size: 0.22,
+      map: textures.starSprite,
+      color: '#a5b4fc',
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    sharedGeos.push(kuiperGeo);
+    sharedMats.push(kuiperMat);
+    const kuiperPoints = new THREE.Points(kuiperGeo, kuiperMat);
+    solarGroup.add(kuiperPoints);
 
-    // -----------------------------------------------------------------
-    // 3. Pre-compute Volumetric Cosmic Dust & Nebula Clouds (غبارهای کیهانی)
-    // -----------------------------------------------------------------
-    const dustClouds: DustCloud[] = [];
-    const nebulaColors = [
-      { inner: 'rgba(251, 191, 36, 0.16)', outer: 'rgba(217, 119, 6, 0)' },    // Golden core dust
-      { inner: 'rgba(56, 189, 248, 0.12)', outer: 'rgba(2, 132, 199, 0)' },    // Cyan spiral nebula
-      { inner: 'rgba(139, 92, 246, 0.13)', outer: 'rgba(109, 40, 217, 0)' },   // Cosmic violet dust
-      { inner: 'rgba(236, 72, 153, 0.11)', outer: 'rgba(190, 24, 93, 0)' },    // H-II Pink star-forming region
-      { inner: 'rgba(99, 102, 241, 0.12)', outer: 'rgba(67, 56, 202, 0)' },    // Deep indigo galactic haze
-    ];
-
-    // Core dust clouds
-    for (let i = 0; i < 28; i++) {
-      const dist = Math.random() * 68;
-      const angle = Math.random() * Math.PI * 2;
-      const y = (Math.random() - 0.5) * 14;
-      dustClouds.push({
-        x: Math.cos(angle) * dist,
-        y,
-        z: Math.sin(angle) * dist,
-        dist,
-        angle,
-        angularSpeed: 0.00055,
-        radius: 36 + Math.random() * 55,
-        colorInner: 'rgba(253, 224, 71, 0.14)',
-        colorOuter: 'rgba(234, 88, 12, 0)',
-        alpha: 0.85,
-      });
-    }
-
-    // Spiral arm dust & nebula pockets
-    for (let i = 0; i < 95; i++) {
-      const armIndex = i % numArms;
-      const distNorm = 0.12 + Math.random() * 0.82;
-      const dist = distNorm * maxGalaxyRadius;
-      const baseArmAngle = (armIndex * Math.PI * 2) / numArms;
-      const angle = baseArmAngle + distNorm * armWind + (Math.random() - 0.5) * 0.45;
-      const y = (Math.random() - 0.5) * 12;
-      const pal = nebulaColors[(i % (nebulaColors.length - 1)) + 1];
-
-      dustClouds.push({
-        x: Math.cos(angle) * dist,
-        y,
-        z: Math.sin(angle) * dist,
-        dist,
-        angle,
-        angularSpeed: 0.00038 + (1 - distNorm * 0.45) * 0.00035,
-        radius: 32 + Math.random() * 54,
-        colorInner: pal.inner,
-        colorOuter: pal.outer,
-        alpha: 1 - distNorm * 0.35,
-      });
-    }
-
-    // -----------------------------------------------------------------
-    // 4. Solar System Locus in the Orion Spur & Asteroid Belt
-    // -----------------------------------------------------------------
-    const solarSystemGalacticRadius = 148;
-    let solarSystemGalacticAngle = 1.15;
-    const solarSystemAngularSpeed = 0.00048;
-
-    // Main Asteroid Belt between Mars (108) and Jupiter (158)
-    const asteroids = Array.from({ length: 240 }, () => ({
-      radius: 126 + (Math.random() - 0.5) * 16,
-      angle: Math.random() * Math.PI * 2,
-      speed: 0.0055 + Math.random() * 0.002,
-      y: (Math.random() - 0.5) * 3.5,
-      size: 0.7 + Math.random() * 1.1,
-      alpha: 0.35 + Math.random() * 0.45,
-    }));
-
-    // Track planet orbital angles
-    const planetAngles = SOLAR_PLANETS.map((p) => p.initialAngle);
-    let earthMoonAngle = 0;
-
-    // -----------------------------------------------------------------
-    // 5. Camera Rotation & Interactive Drag + Wheel Zoom
-    // -----------------------------------------------------------------
-    let camRotX = 0.62; // Tilted 3D view of the Milky Way disk
-    let camRotY = -0.35;
+    // --- Interactive Camera / Orbit State ---
+    let currentZoom = targetZoomRef.current;
+    let yaw = 0.38;
+    let pitch = 0.56;
+    let targetYaw = yaw;
+    let targetPitch = pitch;
     let isDragging = false;
-    let lastMouseX = 0;
-    let lastMouseY = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let pinchStartDist: number | null = null;
+    let pinchStartZoom = 0;
+    let lastUiZoomPct = Math.round(currentZoom * 100);
 
-    resetRotationRef.current = () => {
-      camRotX = 0.62;
-      camRotY = -0.35;
-      targetZoomRef.current = 0;
-      setZoomPercent(0);
+    resetViewRef.current = () => {
+      targetYaw = 0.38;
+      targetPitch = 0.56;
+      handleSetZoomTarget(0);
     };
 
-    const onMouseDown = (e: MouseEvent) => {
+    const onPointerDown = (e: PointerEvent) => {
       isDragging = true;
-      lastMouseX = e.clientX;
-      lastMouseY = e.clientY;
-      canvas.style.cursor = 'grabbing';
+      lastX = e.clientX;
+      lastY = e.clientY;
     };
-
-    const onMouseMove = (e: MouseEvent) => {
+    const onPointerMove = (e: PointerEvent) => {
       if (!isDragging) return;
-      const dx = e.clientX - lastMouseX;
-      const dy = e.clientY - lastMouseY;
-      camRotY += dx * 0.0055;
-      camRotX = Math.max(0.12, Math.min(1.42, camRotX + dy * 0.0055));
-      lastMouseX = e.clientX;
-      lastMouseY = e.clientY;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      targetYaw -= dx * 0.0052;
+      targetPitch = Math.max(0.1, Math.min(1.42, targetPitch + dy * 0.0052));
     };
-
-    const onMouseUp = () => {
+    const onPointerUp = () => {
       isDragging = false;
-      canvas.style.cursor = 'grab';
     };
-
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      // Scroll up (deltaY < 0) zooms IN toward the Solar System (0 -> 1)
-      // Scroll down (deltaY > 0) zooms OUT toward the Milky Way Galaxy (1 -> 0)
-      const zoomStep = -e.deltaY * 0.00085;
-      const nextTarget = Math.max(0, Math.min(1, targetZoomRef.current + zoomStep));
-      targetZoomRef.current = nextTarget;
-      setZoomPercent(Math.round(nextTarget * 100));
+      const delta = e.deltaY * 0.00072;
+      const next = Math.max(0, Math.min(1, targetZoomRef.current + delta));
+      targetZoomRef.current = next;
     };
-
-    // Touch pinch & drag support
-    let lastTouchDist = 0;
     const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length === 1) {
-        isDragging = true;
-        lastMouseX = e.touches[0].clientX;
-        lastMouseY = e.touches[0].clientY;
-      } else if (e.touches.length === 2) {
+      if (e.touches.length === 2) {
         isDragging = false;
         const dx = e.touches[0].clientX - e.touches[1].clientX;
         const dy = e.touches[0].clientY - e.touches[1].clientY;
-        lastTouchDist = Math.hypot(dx, dy);
+        pinchStartDist = Math.hypot(dx, dy);
+        pinchStartZoom = targetZoomRef.current;
       }
     };
-
     const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length === 1 && isDragging) {
-        const dx = e.touches[0].clientX - lastMouseX;
-        const dy = e.touches[0].clientY - lastMouseY;
-        camRotY += dx * 0.006;
-        camRotX = Math.max(0.12, Math.min(1.42, camRotX + dy * 0.006));
-        lastMouseX = e.touches[0].clientX;
-        lastMouseY = e.touches[0].clientY;
-      } else if (e.touches.length === 2) {
+      if (e.touches.length === 2 && pinchStartDist !== null) {
+        e.preventDefault();
         const dx = e.touches[0].clientX - e.touches[1].clientX;
         const dy = e.touches[0].clientY - e.touches[1].clientY;
         const dist = Math.hypot(dx, dy);
-        if (lastTouchDist > 0) {
-          const delta = (dist - lastTouchDist) * 0.004;
-          const nextTarget = Math.max(0, Math.min(1, targetZoomRef.current + delta));
-          targetZoomRef.current = nextTarget;
-          setZoomPercent(Math.round(nextTarget * 100));
-        }
-        lastTouchDist = dist;
+        const diff = (dist - pinchStartDist) / 260;
+        targetZoomRef.current = Math.max(0, Math.min(1, pinchStartZoom + diff));
       }
     };
-
     const onTouchEnd = () => {
-      isDragging = false;
-      lastTouchDist = 0;
+      pinchStartDist = null;
     };
 
-    canvas.addEventListener('mousedown', onMouseDown);
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-    canvas.addEventListener('wheel', onWheel, { passive: false });
-    canvas.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
-    window.addEventListener('touchend', onTouchEnd);
+    const dom = renderer.domElement;
+    dom.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    dom.addEventListener('wheel', onWheel, { passive: false });
+    dom.addEventListener('touchstart', onTouchStart, { passive: true });
+    dom.addEventListener('touchmove', onTouchMove, { passive: false });
+    dom.addEventListener('touchend', onTouchEnd);
 
-    // 3D Projection Helper around target focal point
-    const project3D = (
-      wx: number,
-      wy: number,
-      wz: number,
-      focusX: number,
-      focusY: number,
-      focusZ: number,
-      cosX: number,
-      sinX: number,
-      cosY: number,
-      sinY: number,
-      cameraDist: number,
-      fov: number,
-      cx: number,
-      cy: number
+    const resizeObserver = new ResizeObserver(() => {
+      const w = container.clientWidth || 800;
+      const h = Math.max(1, container.clientHeight || 600);
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      galaxy.starMaterial.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
+    });
+    resizeObserver.observe(container);
+
+    // Helper for crisp direct-DOM label projection (zero React re-renders per frame)
+    const projVec = new THREE.Vector3();
+    const orionWorld = new THREE.Vector3();
+    const updateLabelDOM = (
+      key: string,
+      worldPos: THREE.Vector3,
+      opacity: number,
+      w: number,
+      h: number,
+      yOffset = -10
     ) => {
-      const rx = wx - focusX;
-      const ry = wy - focusY;
-      const rz = wz - focusZ;
-
-      // Rotate around Y
-      const x1 = rx * cosY - rz * sinY;
-      const z1 = rx * sinY + rz * cosY;
-
-      // Rotate around X (tilt)
-      const y2 = ry * cosX - z1 * sinX;
-      const z2 = ry * sinX + z1 * cosX;
-
-      const depth = cameraDist + z2;
-      if (depth <= 15) return null;
-
-      const scale = fov / depth;
-      return {
-        sx: cx + x1 * scale,
-        sy: cy + y2 * scale,
-        scale,
-        depth,
-      };
+      const el = labelRefs.current[key];
+      if (!el) return;
+      if (opacity < 0.04) {
+        el.style.opacity = '0';
+        return;
+      }
+      projVec.copy(worldPos).project(camera);
+      if (projVec.z < -1 || projVec.z > 1) {
+        el.style.opacity = '0';
+        return;
+      }
+      const x = (projVec.x * 0.5 + 0.5) * w;
+      const y = (-projVec.y * 0.5 + 0.5) * h + yOffset;
+      el.style.opacity = opacity.toFixed(3);
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
     };
 
-    let frame = 0;
+    const clock = new THREE.Clock();
+    let elapsed = 0;
+    let rafId = 0;
+    const lookTarget = new THREE.Vector3();
 
-    const render = () => {
-      frame++;
+    const animate = () => {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (!reducedMotion) elapsed += dt;
 
-      // Smoothly interpolate currentZoom toward targetZoom
-      currentZoomRef.current += (targetZoomRef.current - currentZoomRef.current) * 0.075;
-      const zoom = currentZoomRef.current; // 0.0 (Galaxy) -> 1.0 (Solar System)
+      // Smooth zoom & camera orbit inertia
+      currentZoom += (targetZoomRef.current - currentZoom) * Math.min(1, dt * 6.5);
+      const roundedPct = Math.round(currentZoom * 100);
+      if (roundedPct !== lastUiZoomPct) {
+        lastUiZoomPct = roundedPct;
+        setZoomPercent(roundedPct);
+      }
 
-      // Smooth transition weights
-      // galaxyFade: 1.0 at zoom=0, fades smoothly to 0.18 at zoom=1 so background Milky Way band remains visible
-      const galaxyAlpha = Math.max(0.14, 1 - Math.pow(zoom, 1.35) * 0.85);
-      // solarAlpha: starts appearing around zoom=0.25, reaches 1.0 by zoom=0.65
-      const solarAlpha = Math.max(0, Math.min(1, (zoom - 0.22) / 0.48));
+      if (!isDragging && !reducedMotion) {
+        targetYaw += dt * (currentZoom < 0.45 ? 0.022 : 0.015);
+      }
+      yaw += (targetYaw - yaw) * Math.min(1, dt * 6.0);
+      pitch += (targetPitch - pitch) * Math.min(1, dt * 6.0);
 
-      ctx.clearRect(0, 0, width, height);
+      // Cross-fade curve between Milky Way Galaxy & Solar System
+      const galaxyOpacity = 1 - smoothstep(0.24, 0.56, currentZoom);
+      const solarOpacity = smoothstep(0.28, 0.62, currentZoom);
 
-      // Deep space background gradient
-      const bgGrad = ctx.createRadialGradient(
-        width * 0.5,
-        height * 0.5,
-        10,
-        width * 0.5,
-        height * 0.5,
-        Math.max(width, height) * 0.75
+      galaxy.setOpacity(galaxyOpacity);
+      galaxy.update(elapsed);
+
+      // Gentle scale surge while diving into Orion Spur
+      const diveT = smoothstep(0, 0.55, currentZoom);
+      const galaxyScale = 1 + diveT * 2.1;
+      galaxy.group.scale.setScalar(galaxyScale);
+      orionWorld.copy(galaxy.orionLocalPos).applyMatrix4(galaxy.group.matrixWorld);
+
+      // Solar system visibility & alpha
+      solarGroup.visible = solarOpacity > 0.01;
+      const solarScale = 0.35 + smoothstep(0.28, 0.85, currentZoom) * 0.65;
+      solarGroup.scale.setScalar(solarScale);
+
+      sunMat.uniforms.uTime.value = elapsed;
+      sunMat.uniforms.uOpacity.value = solarOpacity;
+      coronaMat.uniforms.uTime.value = elapsed;
+      coronaMat.uniforms.uOpacity.value = solarOpacity;
+      sunFlareMat.opacity = 0.9 * solarOpacity;
+      sunLight.intensity = 2.9 * solarOpacity;
+      asteroidMat.opacity = 0.82 * solarOpacity;
+      kuiperMat.opacity = 0.34 * solarOpacity;
+      asteroidBelt.rotation.y = elapsed * 0.022;
+      kuiperPoints.rotation.y = elapsed * 0.006;
+
+      // Update planets along elliptical orbits
+      const planetWorldPositions: Record<string, THREE.Vector3> = {};
+      for (const p of planets) {
+        if (!reducedMotion) {
+          p.angle += p.spec.speed * dt;
+          p.mesh.rotation.y += p.spec.spinSpeed * dt;
+          if (p.cloudMesh) p.cloudMesh.rotation.y += p.spec.spinSpeed * 1.18 * dt;
+          if (p.moonPivot && p.spec.moon) p.moonPivot.rotation.y += p.spec.moon.speed * dt;
+        }
+        const a = p.spec.orbitRadius;
+        const b = a * Math.sqrt(1 - p.spec.eccentricity * p.spec.eccentricity);
+        const c = a * p.spec.eccentricity;
+        const px = Math.cos(p.angle) * a - c;
+        const pz = Math.sin(p.angle) * b;
+        p.planetGroup.position.set(px, 0, pz);
+        if (p.moonPivot) p.moonPivot.position.set(px, 0, pz);
+
+        p.mat.opacity = solarOpacity;
+        if (p.cloudMat) p.cloudMat.opacity = 0.72 * solarOpacity;
+        if (p.atmoMat) p.atmoMat.uniforms.uOpacity.value = solarOpacity;
+        if (p.ringMat) p.ringMat.opacity = (p.spec.ring?.kind === 'saturn' ? 0.92 : 0.65) * solarOpacity;
+        if (p.moonMat) p.moonMat.opacity = solarOpacity;
+        (p.orbitLine.material as THREE.LineBasicMaterial).opacity = 0.17 * solarOpacity;
+
+        const wp = new THREE.Vector3();
+        p.planetGroup.getWorldPosition(wp);
+        planetWorldPositions[p.spec.id] = wp;
+      }
+
+      // Compute camera distance & look-at target smoothly across the full zoom spectrum
+      const galaxyDist = THREE.MathUtils.lerp(56, 20, diveT);
+      const solarZoomT = smoothstep(0.42, 1.0, currentZoom);
+      const solarDist = THREE.MathUtils.lerp(72, 26, solarZoomT);
+      const camDist = THREE.MathUtils.lerp(galaxyDist, solarDist, smoothstep(0.25, 0.55, currentZoom));
+
+      // Focus moves from Galactic Core toward Orion Spur, then cleanly centers on the Sun
+      if (currentZoom < 0.45) {
+        lookTarget.copy(orionWorld).multiplyScalar(diveT * 0.42);
+      } else {
+        lookTarget.set(0, 0, 0);
+      }
+
+      const effPitch = THREE.MathUtils.lerp(pitch, Math.max(0.32, pitch * 0.86), solarZoomT);
+      camera.position.set(
+        lookTarget.x + camDist * Math.cos(effPitch) * Math.sin(yaw),
+        lookTarget.y + camDist * Math.sin(effPitch),
+        lookTarget.z + camDist * Math.cos(effPitch) * Math.cos(yaw)
       );
-      bgGrad.addColorStop(0, '#090d1f');
-      bgGrad.addColorStop(0.55, '#050814');
-      bgGrad.addColorStop(1, '#02040a');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, width, height);
+      camera.lookAt(lookTarget);
 
-      // Render distant background stars
-      for (let i = 0; i < bgStars.length; i++) {
-        const st = bgStars[i];
-        const twinkle = 0.65 + 0.35 * Math.sin(frame * st.twinkleSpeed + i);
-        ctx.fillStyle = st.color;
-        ctx.globalAlpha = st.alpha * twinkle;
-        ctx.beginPath();
-        ctx.arc(st.u * width, st.v * height, st.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
+      // Slow parallax rotation on far background starfield
+      deepStars.points.rotation.y = elapsed * 0.0025;
 
-      const cx = width * 0.5;
-      const cy = height * 0.5;
+      renderer.render(scene, camera);
 
-      // Update slow majestic rotation of the Milky Way & Solar System locus
-      solarSystemGalacticAngle += solarSystemAngularSpeed;
-      const solGalX = Math.cos(solarSystemGalacticAngle) * solarSystemGalacticRadius;
-      const solGalY = 0;
-      const solGalZ = Math.sin(solarSystemGalacticAngle) * solarSystemGalacticRadius;
-
-      // Interpolate camera focal point from Galactic Center (0,0,0) to Solar System Locus (solGalX, solGalY, solGalZ)
-      // Smoothstep easing for focus interpolation
-      const focusT = Math.min(1, zoom / 0.55);
-      const smoothFocus = focusT * focusT * (3 - 2 * focusT);
-      const focusX = solGalX * smoothFocus;
-      const focusY = solGalY * smoothFocus;
-      const focusZ = solGalZ * smoothFocus;
-
-      // Camera distance for Galaxy layer shrinks as we zoom into the Orion Spur
-      const galaxyCamDist = 680 - zoom * 560; // 680 -> 120
-      const fov = Math.min(width, height) * 0.85;
-
-      const cosX = Math.cos(camRotX);
-      const sinX = Math.sin(camRotX);
-      const cosY = Math.cos(camRotY);
-      const sinY = Math.sin(camRotY);
-
-      // -----------------------------------------------------------------
-      // LAYER A: MILKY WAY GALACTIC CORE, NEBULA DUST & SPIRAL ARMS
-      // -----------------------------------------------------------------
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-
-      // 1. Central Supermassive Core Glow (Sagittarius A* & Galactic Bulge)
-      const coreProj = project3D(
-        0,
-        0,
-        0,
-        focusX,
-        focusY,
-        focusZ,
-        cosX,
-        sinX,
-        cosY,
-        sinY,
-        galaxyCamDist,
-        fov,
-        cx,
-        cy
-      );
-      if (coreProj) {
-        const coreRad = Math.max(12, 135 * coreProj.scale);
-        const coreGrad = ctx.createRadialGradient(
-          coreProj.sx,
-          coreProj.sy,
-          coreRad * 0.04,
-          coreProj.sx,
-          coreProj.sy,
-          coreRad
-        );
-        coreGrad.addColorStop(0, `rgba(255, 251, 235, ${0.92 * galaxyAlpha})`);
-        coreGrad.addColorStop(0.18, `rgba(253, 224, 71, ${0.55 * galaxyAlpha})`);
-        coreGrad.addColorStop(0.45, `rgba(245, 158, 11, ${0.24 * galaxyAlpha})`);
-        coreGrad.addColorStop(0.75, `rgba(147, 51, 234, ${0.09 * galaxyAlpha})`);
-        coreGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
-        ctx.fillStyle = coreGrad;
-        ctx.beginPath();
-        ctx.arc(coreProj.sx, coreProj.sy, coreRad, 0, Math.PI * 2);
-        ctx.fill();
+      // Update crisp DOM labels directly
+      const w = container.clientWidth || 800;
+      const h = container.clientHeight || 600;
+      const gLabelAlpha = galaxyOpacity * 0.92;
+      for (const gl of GALAXY_LABELS) {
+        const local = gl.id === 'orion' ? galaxy.orionLocalPos : gl.localPos;
+        const wp = local.clone().applyMatrix4(galaxy.group.matrixWorld);
+        updateLabelDOM(`gal-${gl.id}`, wp, gLabelAlpha, w, h, gl.id === 'orion' ? -18 : -12);
       }
 
-      // 2. Volumetric Cosmic Dust & Nebula Clouds (غبارهای کیهانی)
-      for (let i = 0; i < dustClouds.length; i++) {
-        const dc = dustClouds[i];
-        dc.angle += dc.angularSpeed;
-        dc.x = Math.cos(dc.angle) * dc.dist;
-        dc.z = Math.sin(dc.angle) * dc.dist;
-
-        const p = project3D(
-          dc.x,
-          dc.y,
-          dc.z,
-          focusX,
-          focusY,
-          focusZ,
-          cosX,
-          sinX,
-          cosY,
-          sinY,
-          galaxyCamDist,
-          fov,
-          cx,
-          cy
-        );
-        if (!p) continue;
-
-        const r = dc.radius * p.scale;
-        if (r < 2 || p.sx < -r || p.sx > width + r || p.sy < -r || p.sy > height + r) continue;
-
-        ctx.globalAlpha = dc.alpha * galaxyAlpha;
-        const grad = ctx.createRadialGradient(p.sx, p.sy, r * 0.05, p.sx, p.sy, r);
-        grad.addColorStop(0, dc.colorInner);
-        grad.addColorStop(1, dc.colorOuter);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
-        ctx.fill();
+      const sLabelAlpha = smoothstep(0.46, 0.72, currentZoom) * 0.88;
+      updateLabelDOM('sun', new THREE.Vector3(0, sunRadius * solarScale + 1.1, 0), sLabelAlpha, w, h, -8);
+      for (const p of planets) {
+        const wp = planetWorldPositions[p.spec.id];
+        wp.y += (p.spec.radius + 0.55) * solarScale;
+        updateLabelDOM(`pl-${p.spec.id}`, wp, sLabelAlpha, w, h, -8);
       }
 
-      // 3. Spiral Arm & Bulge Stars
-      for (let i = 0; i < galaxyStars.length; i++) {
-        const st = galaxyStars[i];
-        st.angle += st.angularSpeed;
-        if (st.isCore && i < 350) {
-          st.x = Math.cos(st.angle) * st.radius * 1.35;
-          st.z = Math.sin(st.angle) * st.radius;
-        } else {
-          st.x = Math.cos(st.angle) * st.radius;
-          st.z = Math.sin(st.angle) * st.radius;
-        }
-
-        const p = project3D(
-          st.x,
-          st.y,
-          st.z,
-          focusX,
-          focusY,
-          focusZ,
-          cosX,
-          sinX,
-          cosY,
-          sinY,
-          galaxyCamDist,
-          fov,
-          cx,
-          cy
-        );
-        if (!p) continue;
-        if (p.sx < -10 || p.sx > width + 10 || p.sy < -10 || p.sy > height + 10) continue;
-
-        const twinkle = 0.72 + 0.28 * Math.sin(frame * 0.03 + st.twinkleOffset);
-        const starRadius = Math.max(0.55, Math.min(4.2, st.size * p.scale * 1.15));
-
-        ctx.globalAlpha = st.alpha * twinkle * galaxyAlpha;
-        ctx.fillStyle = st.color;
-        ctx.beginPath();
-        ctx.arc(p.sx, p.sy, starRadius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.restore();
-
-      // 4. Solar System Beacon Marker in the Orion Arm (Visible when zoomed out in Galaxy view)
-      if (zoom < 0.52) {
-        const solBeaconProj = project3D(
-          solGalX,
-          solGalY,
-          solGalZ,
-          focusX,
-          focusY,
-          focusZ,
-          cosX,
-          sinX,
-          cosY,
-          sinY,
-          galaxyCamDist,
-          fov,
-          cx,
-          cy
-        );
-        if (solBeaconProj) {
-          const beaconAlpha = Math.max(0, 1 - zoom / 0.48);
-          const pulse = 1 + 0.25 * Math.sin(frame * 0.06);
-          ctx.save();
-          ctx.globalAlpha = beaconAlpha;
-
-          // Outer target ring
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.arc(solBeaconProj.sx, solBeaconProj.sy, 11 * pulse, 0, Math.PI * 2);
-          ctx.stroke();
-
-          // Inner sun dot
-          ctx.fillStyle = '#fde047';
-          ctx.beginPath();
-          ctx.arc(solBeaconProj.sx, solBeaconProj.sy, 3.5, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Label
-          ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
-          ctx.fillStyle = '#e0f2fe';
-          ctx.fillText(
-            isEn ? '⦿ Solar System (Scroll to Zoom)' : '⦿ منظومه شمسی (اسکرول جهت زوم)',
-            solBeaconProj.sx + 15,
-            solBeaconProj.sy + 4
-          );
-          ctx.restore();
-        }
-      }
-
-      // -----------------------------------------------------------------
-      // LAYER B: THE SOLAR SYSTEM (Revealed as you scroll/zoom in)
-      // -----------------------------------------------------------------
-      if (solarAlpha > 0.01) {
-        ctx.save();
-        ctx.globalAlpha = solarAlpha;
-
-        // Camera distance in Solar System local space: starts far (1350) and zooms close (390)
-        const localZoomNorm = Math.max(0, Math.min(1, (zoom - 0.22) / 0.78));
-        const solarCamDist = 1150 - localZoomNorm * 770; // 1150 -> 380
-
-        // 1. Draw 3D Planetary Orbit Rings
-        for (let i = 0; i < SOLAR_PLANETS.length; i++) {
-          const planet = SOLAR_PLANETS[i];
-          ctx.beginPath();
-          const steps = 90;
-          let started = false;
-          for (let s = 0; s <= steps; s++) {
-            const ang = (s / steps) * Math.PI * 2;
-            const ox = Math.cos(ang) * planet.orbitRadius;
-            const oz = Math.sin(ang) * planet.orbitRadius;
-            const op = project3D(ox, 0, oz, 0, 0, 0, cosX, sinX, cosY, sinY, solarCamDist, fov, cx, cy);
-            if (op) {
-              if (!started) {
-                ctx.moveTo(op.sx, op.sy);
-                started = true;
-              } else {
-                ctx.lineTo(op.sx, op.sy);
-              }
-            }
-          }
-          ctx.strokeStyle = planet.id === 'earth'
-            ? `rgba(56, 189, 248, ${0.32 * solarAlpha})`
-            : `rgba(148, 163, 184, ${0.18 * solarAlpha})`;
-          ctx.lineWidth = planet.id === 'earth' ? 1.3 : 1;
-          ctx.stroke();
-        }
-
-        // 2. Draw Main Asteroid Belt (between Mars & Jupiter)
-        for (let i = 0; i < asteroids.length; i++) {
-          const ast = asteroids[i];
-          ast.angle += ast.speed * 0.25;
-          const ax = Math.cos(ast.angle) * ast.radius;
-          const az = Math.sin(ast.angle) * ast.radius;
-          const ap = project3D(ax, ast.y, az, 0, 0, 0, cosX, sinX, cosY, sinY, solarCamDist, fov, cx, cy);
-          if (!ap) continue;
-          ctx.fillStyle = `rgba(203, 213, 225, ${ast.alpha * solarAlpha})`;
-          ctx.beginPath();
-          ctx.arc(ap.sx, ap.sy, Math.max(0.6, ast.size * ap.scale), 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // 3. Collect Sun & 8 Planets with depth sorting so planets behind the Sun render accurately
-        interface RenderBody {
-          type: 'sun' | 'planet';
-          planet?: PlanetDef;
-          planetIdx?: number;
-          wx: number;
-          wy: number;
-          wz: number;
-          sx: number;
-          sy: number;
-          scale: number;
-          depth: number;
-        }
-
-        const bodies: RenderBody[] = [];
-
-        const sunProj = project3D(0, 0, 0, 0, 0, 0, cosX, sinX, cosY, sinY, solarCamDist, fov, cx, cy);
-        if (sunProj) {
-          bodies.push({
-            type: 'sun',
-            wx: 0,
-            wy: 0,
-            wz: 0,
-            sx: sunProj.sx,
-            sy: sunProj.sy,
-            scale: sunProj.scale,
-            depth: sunProj.depth,
-          });
-        }
-
-        for (let i = 0; i < SOLAR_PLANETS.length; i++) {
-          const pl = SOLAR_PLANETS[i];
-          planetAngles[i] += pl.speed * 0.45;
-          const px = Math.cos(planetAngles[i]) * pl.orbitRadius;
-          const pz = Math.sin(planetAngles[i]) * pl.orbitRadius;
-          const pp = project3D(px, 0, pz, 0, 0, 0, cosX, sinX, cosY, sinY, solarCamDist, fov, cx, cy);
-          if (pp) {
-            bodies.push({
-              type: 'planet',
-              planet: pl,
-              planetIdx: i,
-              wx: px,
-              wy: 0,
-              wz: pz,
-              sx: pp.sx,
-              sy: pp.sy,
-              scale: pp.scale,
-              depth: pp.depth,
-            });
-          }
-        }
-
-        // Sort far-to-near (largest depth first)
-        bodies.sort((a, b) => b.depth - a.depth);
-
-        earthMoonAngle += 0.04;
-
-        for (const body of bodies) {
-          if (body.type === 'sun') {
-            const sunR = Math.max(8, 22 * body.scale);
-            // Solar corona glow
-            const corona = ctx.createRadialGradient(
-              body.sx,
-              body.sy,
-              sunR * 0.2,
-              body.sx,
-              body.sy,
-              sunR * 3.6
-            );
-            corona.addColorStop(0, `rgba(255, 251, 235, ${solarAlpha})`);
-            corona.addColorStop(0.25, `rgba(253, 224, 71, ${0.85 * solarAlpha})`);
-            corona.addColorStop(0.55, `rgba(249, 115, 22, ${0.35 * solarAlpha})`);
-            corona.addColorStop(1, 'rgba(234, 88, 12, 0)');
-            ctx.fillStyle = corona;
-            ctx.beginPath();
-            ctx.arc(body.sx, body.sy, sunR * 3.6, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Sun photosphere core
-            ctx.fillStyle = '#fef08a';
-            ctx.beginPath();
-            ctx.arc(body.sx, body.sy, sunR, 0, Math.PI * 2);
-            ctx.fill();
-
-            if (localZoomNorm > 0.25) {
-              ctx.font = 'bold 11px ui-sans-serif, system-ui, sans-serif';
-              ctx.fillStyle = `rgba(254, 240, 138, ${solarAlpha})`;
-              ctx.fillText(isEn ? '☀ Sun (Sol)' : '☀ خورشید', body.sx + sunR + 6, body.sy + 4);
-            }
-          } else if (body.planet) {
-            const pl = body.planet;
-            const pr = Math.max(2.2, pl.size * body.scale * 1.35);
-
-            // Planet atmospheric halo
-            const halo = ctx.createRadialGradient(body.sx, body.sy, pr * 0.2, body.sx, body.sy, pr * 2.6);
-            halo.addColorStop(0, pl.glowColor);
-            halo.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = halo;
-            ctx.beginPath();
-            ctx.arc(body.sx, body.sy, pr * 2.6, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Saturn / Uranus 3D Rings
-            if (pl.hasRings && pl.ringColor) {
-              ctx.beginPath();
-              const ringSteps = 48;
-              const innerRing = pl.size * 1.7;
-              const outerRing = pl.size * 2.75;
-              const avgRing = (innerRing + outerRing) * 0.5;
-              let rStarted = false;
-              for (let s = 0; s <= ringSteps; s++) {
-                const a = (s / ringSteps) * Math.PI * 2;
-                const rx = body.wx + Math.cos(a) * avgRing;
-                const ry = body.wy + Math.sin(a) * avgRing * 0.22;
-                const rz = body.wz + Math.sin(a) * avgRing;
-                const rp = project3D(rx, ry, rz, 0, 0, 0, cosX, sinX, cosY, sinY, solarCamDist, fov, cx, cy);
-                if (rp) {
-                  if (!rStarted) {
-                    ctx.moveTo(rp.sx, rp.sy);
-                    rStarted = true;
-                  } else {
-                    ctx.lineTo(rp.sx, rp.sy);
-                  }
-                }
-              }
-              ctx.strokeStyle = pl.ringColor;
-              ctx.lineWidth = Math.max(1.5, 3.2 * body.scale);
-              ctx.stroke();
-            }
-
-            // Planet sphere
-            ctx.fillStyle = pl.color;
-            ctx.beginPath();
-            ctx.arc(body.sx, body.sy, pr, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Earth's orbiting Moon
-            if (pl.hasMoon) {
-              const moonDist = 11;
-              const mx = body.wx + Math.cos(earthMoonAngle) * moonDist;
-              const mz = body.wz + Math.sin(earthMoonAngle) * moonDist;
-              const mp = project3D(mx, 0, mz, 0, 0, 0, cosX, sinX, cosY, sinY, solarCamDist, fov, cx, cy);
-              if (mp) {
-                ctx.fillStyle = '#e2e8f0';
-                ctx.beginPath();
-                ctx.arc(mp.sx, mp.sy, Math.max(1.2, 1.6 * mp.scale), 0, Math.PI * 2);
-                ctx.fill();
-              }
-            }
-
-            // Planet Name Label
-            if (localZoomNorm > 0.18) {
-              ctx.font = '600 10.5px ui-sans-serif, system-ui, sans-serif';
-              ctx.fillStyle = `rgba(241, 245, 249, ${Math.min(1, solarAlpha * 1.15)})`;
-              const label = isEn ? pl.nameEn : pl.nameFa;
-              ctx.fillText(label, body.sx + pr + 5, body.sy + 3.5);
-            }
-          }
-        }
-
-        ctx.restore();
-      }
-
-      animId = requestAnimationFrame(render);
+      rafId = requestAnimationFrame(animate);
     };
 
-    animId = requestAnimationFrame(render);
+    rafId = requestAnimationFrame(animate);
 
     return () => {
-      cancelAnimationFrame(animId);
+      cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
-      canvas.removeEventListener('mousedown', onMouseDown);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-      canvas.removeEventListener('wheel', onWheel);
-      canvas.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
-    };
-  }, [isEn]);
+      dom.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      dom.removeEventListener('wheel', onWheel);
+      dom.removeEventListener('touchstart', onTouchStart);
+      dom.removeEventListener('touchmove', onTouchMove);
+      dom.removeEventListener('touchend', onTouchEnd);
 
-  const isSolarSystemView = zoomPercent >= 45;
+      deepStars.dispose();
+      galaxy.dispose();
+      textures.dispose();
+      sharedGeos.forEach((g) => g.dispose());
+      sharedMats.forEach((m) => m.dispose());
+      renderer.dispose();
+    };
+  }, [theme]);
+
+  const palette = getGalaxyPalette(theme);
+  const isSolarSystemView = zoomPercent >= 46;
 
   return (
     <div
-      ref={containerRef}
-      className="relative w-full h-full bg-slate-950 overflow-hidden select-none"
+      className="relative w-full h-full overflow-hidden select-none"
+      style={{
+        background: `radial-gradient(ellipse at 50% 42%, ${palette.bgBottom} 0%, ${palette.bgTop} 72%, #010206 100%)`,
+      }}
     >
-      {/* Interactive 3D Canvas */}
-      <canvas
-        ref={canvasRef}
-        className="w-full h-full block cursor-grab active:cursor-grabbing"
+      {/* WebGL Scene Container */}
+      <div
+        ref={containerRef}
+        className="w-full h-full cursor-grab active:cursor-grabbing touch-none"
       />
 
-      {/* Top Overlay: Cosmic Telemetry Header */}
-      <div className="absolute top-6 left-6 right-6 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
-        <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-950/75 border border-white/10 backdrop-blur-md shadow-xl">
-          <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300">
-            {isSolarSystemView ? <Sun className="w-4 h-4 animate-spin" style={{ animationDuration: '18s' }} /> : <Sparkles className="w-4 h-4" />}
+      {webglError && (
+        <div className="absolute inset-0 flex items-center justify-center bg-slate-950/90 text-slate-300 text-sm px-6 text-center">
+          {isEn
+            ? '3D WebGL view is unavailable in this browser.'
+            : 'نمایش سه‌بعدی WebGL در این مرورگر در دسترس نیست.'}
+        </div>
+      )}
+
+      {/* Projected Minimal Astronomical Labels (zero React re-renders per frame) */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {GALAXY_LABELS.map((gl) => (
+          <div
+            key={gl.id}
+            ref={(el) => {
+              labelRefs.current[`gal-${gl.id}`] = el;
+            }}
+            style={{ opacity: 0, willChange: 'transform, opacity' }}
+            className="absolute top-0 left-0 flex items-center gap-1.5 whitespace-nowrap"
+          >
+            {gl.id === 'orion' && (
+              <span className="h-2 w-2 rounded-full bg-sky-300 shadow-[0_0_8px_#7dd3fc]" />
+            )}
+            <span
+              className={`text-[11px] tracking-wide drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)] ${
+                gl.isPrimary ? 'text-slate-100 font-semibold' : 'text-slate-300/75 font-medium'
+              }`}
+            >
+              {isEn ? gl.en : gl.fa}
+            </span>
           </div>
-          <div>
-            <div className="text-xs font-bold text-white flex items-center gap-2">
-              <span>
-                {isSolarSystemView
-                  ? (isEn ? 'Solar System — Orion Arm Sector' : 'منظومه شمسی — بازوی شکارچی کهکشان راه شیری')
-                  : (isEn ? 'Milky Way Galaxy — Deep Space Simulation' : 'کهکشان راه شیری — شبیه‌ساز سه‌بعدی و غبارهای کیهانی')}
-              </span>
-            </div>
-            <div className="text-[11px] text-slate-400 font-mono">
-              {isSolarSystemView
-                ? (isEn
-                    ? 'Sol + 8 Planetary Orbits + Main Asteroid Belt'
-                    : 'خورشید + ۸ مدار سیاره‌ای + کمربند سیارک‌ها (اسکرول به پایین جهت بازگشت به کهکشان)')
-                : (isEn
-                    ? 'Scroll mouse wheel to zoom from Milky Way into the Solar System'
-                    : 'با اسکرول ماوس زوم کنید تا از کهکشان راه شیری وارد منظومه شمسی شوید')}
-            </div>
-          </div>
+        ))}
+
+        <div
+          ref={(el) => {
+            labelRefs.current.sun = el;
+          }}
+          style={{ opacity: 0, willChange: 'transform, opacity' }}
+          className="absolute top-0 left-0 whitespace-nowrap text-[11px] font-semibold text-amber-200 tracking-wide drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)]"
+        >
+          {isEn ? 'Sun' : 'خورشید'}
         </div>
 
-        {/* Scale Indicator */}
-        <div className="px-3.5 py-2 rounded-xl bg-slate-950/75 border border-white/10 backdrop-blur-md text-xs font-mono text-cyan-300 flex items-center gap-2">
-          <Compass className="w-4 h-4 text-cyan-400" />
-          <span>
-            {zoomPercent < 25
-              ? (isEn ? 'Scale: 100,000 Light-Years' : 'مقیاس: ۱۰۰,۰۰۰ سال نوری')
-              : zoomPercent < 55
-              ? (isEn ? 'Scale: Orion-Cygnus Spur (26,000 LY)' : 'مقیاس: بازوی شکارچی (۲۶,۰۰۰ سال نوری)')
-              : (isEn ? 'Scale: Inner & Outer Solar System (30 AU)' : 'مقیاس: منظومه شمسی (۳۰ واحد نجومی)')}
-          </span>
+        {SOLAR_PLANETS.map((pl) => (
+          <div
+            key={pl.id}
+            ref={(el) => {
+              labelRefs.current[`pl-${pl.id}`] = el;
+            }}
+            style={{ opacity: 0, willChange: 'transform, opacity' }}
+            className="absolute top-0 left-0 whitespace-nowrap text-[10.5px] font-medium text-slate-200/90 tracking-wide drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)]"
+          >
+            {isEn ? pl.nameEn : pl.nameFa}
+          </div>
+        ))}
+      </div>
+
+      {/* Top Overlay: Clean Unboxed Title & Scale Readout */}
+      <div className="pointer-events-none absolute top-6 left-6 right-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-md">
+          <div className="flex items-center gap-2 text-white/95">
+            {isSolarSystemView ? (
+              <Sun className="w-4 h-4 text-amber-300" />
+            ) : (
+              <Sparkles className="w-4 h-4 text-sky-300" />
+            )}
+            <h2 className="text-sm font-semibold tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+              {isSolarSystemView
+                ? isEn
+                  ? 'Solar System · Orion Spur'
+                  : 'منظومه شمسی · بازوی شکارچی'
+                : isEn
+                ? 'Milky Way Galaxy'
+                : 'کهکشان راه شیری'}
+            </h2>
+          </div>
+          <p className="mt-1 text-[11.5px] text-slate-300/75 drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">
+            {isSolarSystemView
+              ? isEn
+                ? 'Drag to orbit · Scroll down to zoom out to the galaxy'
+                : 'بکشید برای چرخش · اسکرول به پایین برای بازگشت به کهکشان'
+              : isEn
+              ? 'Drag to orbit · Scroll in to dive into the Solar System'
+              : 'بکشید برای چرخش · اسکرول کنید تا وارد منظومه شمسی شوید'}
+          </p>
+        </div>
+
+        <div className="text-[11px] font-mono text-slate-200/80 tracking-wide drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
+          {zoomPercent < 28
+            ? isEn
+              ? '100,000 LY'
+              : '۱۰۰,۰۰۰ سال نوری'
+            : zoomPercent < 52
+            ? isEn
+              ? '26,000 LY · Orion Arm'
+              : '۲۶,۰۰۰ سال نوری · بازوی شکارچی'
+            : isEn
+            ? '30 AU · Solar System'
+            : '۳۰ واحد نجومی · منظومه شمسی'}
         </div>
       </div>
 
-      {/* Bottom Interactive Zoom & Navigation Bar */}
+      {/* Bottom Minimal Interactive Scale Bar */}
       <div className="absolute bottom-6 left-6 right-6 flex flex-wrap items-center justify-between gap-3">
-        {/* Quick Scale Switcher Buttons */}
-        <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-950/80 border border-white/10 backdrop-blur-md shadow-xl">
+        <div className="flex items-center gap-1 p-1 rounded-full bg-slate-950/55 border border-white/10 backdrop-blur-md">
           <button
             type="button"
             onClick={() => handleSetZoomTarget(0)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-medium transition cursor-pointer ${
               !isSolarSystemView
-                ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow'
-                : 'text-slate-300 hover:text-white hover:bg-white/5'
+                ? 'bg-white/15 text-white'
+                : 'text-slate-300/80 hover:text-white'
             }`}
           >
             <Orbit className="w-3.5 h-3.5" />
-            <span>{isEn ? 'Milky Way Galaxy' : 'نمای کل کهکشان راه شیری'}</span>
+            <span>{isEn ? 'Milky Way' : 'راه شیری'}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => handleSetZoomTarget(0.88)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+            onClick={() => handleSetZoomTarget(0.84)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-medium transition cursor-pointer ${
               isSolarSystemView
-                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow'
-                : 'text-slate-300 hover:text-white hover:bg-white/5'
+                ? 'bg-amber-400/20 text-amber-200'
+                : 'text-slate-300/80 hover:text-white'
             }`}
           >
             <Sun className="w-3.5 h-3.5" />
-            <span>{isEn ? 'Zoom to Solar System' : 'ورود به منظومه شمسی'}</span>
+            <span>{isEn ? 'Solar System' : 'منظومه شمسی'}</span>
           </button>
         </div>
 
-        {/* Interactive Scroll Zoom Slider & Controls */}
-        <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-slate-950/80 border border-white/10 backdrop-blur-md shadow-xl">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/55 border border-white/10 backdrop-blur-md">
           <button
             type="button"
             onClick={() => handleSetZoomTarget(targetZoomRef.current - 0.18)}
-            title={isEn ? 'Zoom Out to Galaxy' : 'زوم به بیرون (کهکشان)'}
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition cursor-pointer"
+            title={isEn ? 'Zoom Out' : 'دورنمایی'}
+            className="p-1 text-slate-300/80 hover:text-white transition cursor-pointer"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
 
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono text-slate-400">
-              {isEn ? 'Zoom:' : 'زوم:'}
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={zoomPercent}
-              onChange={(e) => handleSetZoomTarget(Number(e.target.value) / 100)}
-              className="w-28 sm:w-36 accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
-            />
-            <span className="text-[11px] font-mono text-cyan-300 w-9 text-right">
-              {zoomPercent}%
-            </span>
-          </div>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={zoomPercent}
+            onChange={(e) => handleSetZoomTarget(Number(e.target.value) / 100)}
+            className="w-24 sm:w-32 accent-sky-300 cursor-pointer h-1 bg-white/15 rounded-full"
+          />
+
+          <span className="text-[11px] font-mono text-slate-200/90 w-8 text-right">
+            {zoomPercent}%
+          </span>
 
           <button
             type="button"
             onClick={() => handleSetZoomTarget(targetZoomRef.current + 0.18)}
-            title={isEn ? 'Zoom In to Solar System' : 'زوم به داخل (منظومه شمسی)'}
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition cursor-pointer"
+            title={isEn ? 'Zoom In' : 'نزدیک‌نمایی'}
+            className="p-1 text-slate-300/80 hover:text-white transition cursor-pointer"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
 
           <button
             type="button"
-            onClick={() => resetRotationRef.current?.()}
+            onClick={() => resetViewRef.current?.()}
             title={isEn ? 'Reset View' : 'بازنشانی نما'}
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white transition cursor-pointer border-l border-white/10 pl-2"
+            className="p-1 pl-2 border-l border-white/10 text-slate-300/75 hover:text-white transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>

@@ -3,9 +3,9 @@ export type Language = 'en' | 'fa';
 export const translations = {
   en: {
     // Brand & Identity
-    app_title: 'NetTopology',
-    app_edition: 'NOC Pro',
-    app_subtitle: 'Enterprise High-Density Network Telemetry • Matrix Spatial Edition',
+    app_title: 'BasePanel',
+    app_edition: 'Enterprise',
+    app_subtitle: 'Enterprise Control & Operations Platform',
     app_version_tooltip: 'View version history and release notes',
 
     // Status Badges
@@ -25,7 +25,7 @@ export const translations = {
     theme_light: 'Clear Light (Light)',
     theme_google_dark: 'Google Dark',
     theme_family_google: 'Google Material Suite',
-    theme_family_cyber: 'NetTopology Cyber Suite',
+    theme_family_cyber: 'BasePanel Cyber Suite',
     theme_family_select: 'Design System & Theme Family',
 
     // Language
@@ -39,7 +39,7 @@ export const translations = {
     profile_menu_title: 'Profile & Settings',
     profile_admin_name: 'Network Administrator',
     profile_admin_role: 'L3 Specialist / System Admin',
-    profile_admin_email: 'admin@nettopology.internal',
+    profile_admin_email: 'admin@basepanel.internal',
     profile_language_title: 'Interface Language',
     profile_theme_title: 'Color Palette & Theme',
     profile_active_session: 'Active Session',
@@ -56,7 +56,7 @@ export const translations = {
     update_btn_view_release: 'View Release Notes & Update',
     update_btn_perform_update: 'Update Panel to Latest Version',
     update_status_checking: 'Checking release server for updates...',
-    update_status_latest: 'NetTopology is up to date (v{version})',
+    update_status_latest: 'BasePanel is up to date (v{version})',
     update_status_updating: 'Updating panel to v{version}... Please wait',
     update_status_success: 'Panel updated successfully to v{version}! Reloading...',
     update_status_error: 'Failed to update: {error}',
@@ -733,9 +733,9 @@ export const translations = {
   },
   fa: {
     // Brand & Identity
-    app_title: 'NetTopology',
-    app_edition: 'NOC Pro',
-    app_subtitle: 'سامانه مانیتورینگ متراکم تجهیزات شبکه سازمانی • Matrix Spatial Edition',
+    app_title: 'BasePanel',
+    app_edition: 'Enterprise',
+    app_subtitle: 'پلتفرم یکپارچه کنترل، مدیریت و امنیت سازمانی',
     app_version_tooltip: 'مشاهده تاریخچه نسخه‌ها و یادداشت‌های انتشار',
 
     // Status Badges
@@ -755,7 +755,7 @@ export const translations = {
     theme_light: 'شفاف روشن (Light)',
     theme_google_dark: 'گوگل دارک',
     theme_family_google: 'سبک متریال گوگل (Google Material)',
-    theme_family_cyber: 'سبک سایبرپانک شبکه (NetTopology Cyber)',
+    theme_family_cyber: 'سبک سایبرپانک (BasePanel Cyber)',
     theme_family_select: 'خانواده و سبک بصری تم‌ها',
 
     // Language
@@ -769,7 +769,7 @@ export const translations = {
     profile_menu_title: 'پروفایل و تنظیمات',
     profile_admin_name: 'مدیر ارشد شبکه',
     profile_admin_role: 'متخصص لایه ۳ و مدیر سیستم',
-    profile_admin_email: 'admin@nettopology.internal',
+    profile_admin_email: 'admin@basepanel.internal',
     profile_language_title: 'زبان رابط کاربری',
     profile_theme_title: 'تم و پالت رنگی',
     profile_active_session: 'نشست فعال',

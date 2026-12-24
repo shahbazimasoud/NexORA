@@ -179,7 +179,7 @@ export function executeNodeHttpRequest(
     const hasAccept = Object.keys(options.headers || {}).some((k) => k.toLowerCase() === 'accept');
     const reqHeaders: Record<string, string> = {
       ...(hasAccept ? {} : { Accept: 'application/json, text/plain, */*' }),
-      'User-Agent': 'NetTopology-API-Connector/2.0',
+      'User-Agent': 'BasePanel-API-Connector/2.0',
       Connection: 'close',
       ...options.headers,
     };
@@ -607,7 +607,7 @@ export function classifyTransportException(
   }
   if (isTimeout || isUnreach) {
     const lanHintEn = isPrivateTarget
-      ? ' Note: Private LAN targets require the NetTopology backend to reside on the internal network.'
+      ? ' Note: Private LAN targets require the BasePanel backend to reside on the internal network.'
       : '';
     const lanHintFa = isPrivateTarget
       ? ' نکته: دسترسی به آی‌پی‌های شبکه داخلی نیازمند اجرای سرور پنل در همان شبکه است.'

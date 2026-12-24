@@ -3,18 +3,8 @@ import {
   BackupMetadata,
   BackupScope,
   BackupAuditEntry,
-  Device,
-  TopologyData,
-  DeviceGroup,
-  LocalUser,
-  LocalGroup,
-  ActiveDirectoryConfig,
-  AccessPolicy,
-  ConfigTemplate
 } from '../types';
 import {
-  loadDeviceGroups,
-  saveDeviceGroups,
   loadActiveDirectoryConfig,
   saveActiveDirectoryConfig,
   loadAccessPolicies,
@@ -22,13 +12,9 @@ import {
   loadLocalUsers,
   saveLocalUsers,
   loadLocalGroups,
-  saveLocalGroups
+  saveLocalGroups,
 } from './settingsStorage';
 import {
-  fetchDevices,
-  fetchTopology,
-  fetchTemplates,
-  fetchRemoteServers,
   exportDatabaseBackupApi,
   restoreDatabaseBackupApi,
   fetchDrSnapshotApi,
@@ -48,12 +34,8 @@ import {
 import { APP_VERSION } from '../appVersion';
 
 const STORAGE_KEYS = {
-  SAFETY_SNAPSHOT: 'nettopology_safety_snapshot_v1',
-  AUDIT_LOGS: 'nettopology_backup_audit_logs_v1',
-  CUSTOM_MAPS: 'nettopology_custom_maps_v2',
-  NODE_POSITIONS: 'net_topology_node_positions',
-  VIEWPORT: 'net_topology_viewport',
-  HIERARCHY: 'nettopology_physical_hierarchy_v2'
+  SAFETY_SNAPSHOT: 'basepanel_safety_snapshot_v1',
+  AUDIT_LOGS: 'basepanel_backup_audit_logs_v1',
 };
 
 // ==========================================
@@ -67,8 +49,7 @@ export async function calculateSha256(text: string): Promise<string> {
     const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
-  } catch (e) {
-    // Fallback simple checksum
+  } catch {
     let hash = 0;
     for (let i = 0; i < text.length; i++) {
       hash = (hash << 5) - hash + text.charCodeAt(i);
@@ -78,7 +59,6 @@ export async function calculateSha256(text: string): Promise<string> {
   }
 }
 
-// AES-GCM 256-bit Encryption using Web Crypto API
 export async function encryptData(
   plainText: string,
   passphrase: string
@@ -87,7 +67,6 @@ export async function encryptData(
   const salt = window.crypto.getRandomValues(new Uint8Array(16));
   const iv = window.crypto.getRandomValues(new Uint8Array(12));
 
-  // Derive PBKDF2 key from passphrase
   const keyMaterial = await window.crypto.subtle.importKey(
     'raw',
     enc.encode(passphrase),
@@ -101,7 +80,7 @@ export async function encryptData(
       name: 'PBKDF2',
       salt,
       iterations: 100000,
-      hash: 'SHA-256'
+      hash: 'SHA-256',
     },
     keyMaterial,
     { name: 'AES-GCM', length: 256 },
@@ -115,7 +94,6 @@ export async function encryptData(
     enc.encode(plainText)
   );
 
-  // Convert array buffer to base64
   const byteArray = new Uint8Array(encryptedBuffer);
   let binaryString = '';
   for (let i = 0; i < byteArray.byteLength; i++) {
@@ -133,7 +111,6 @@ export async function encryptData(
   return { encryptedBase64, saltHex, ivHex };
 }
 
-// AES-GCM Decryption
 export async function decryptData(
   encryptedBase64: string,
   saltHex: string,
@@ -143,7 +120,6 @@ export async function decryptData(
   const enc = new TextEncoder();
   const dec = new TextDecoder();
 
-  // Convert hex salt and iv back to Uint8Array
   const salt = new Uint8Array(
     saltHex.match(/.{1,2}/g)!.map((byte) => parseInt(byte, 16))
   );
@@ -151,7 +127,6 @@ export async function decryptData(
     ivHex.match(/.{1,2}/g)!.map((byte) => parseInt(byte, 16))
   );
 
-  // Convert base64 to Uint8Array
   const binaryString = window.atob(encryptedBase64);
   const encryptedBytes = new Uint8Array(binaryString.length);
   for (let i = 0; i < binaryString.length; i++) {
@@ -171,7 +146,7 @@ export async function decryptData(
       name: 'PBKDF2',
       salt,
       iterations: 100000,
-      hash: 'SHA-256'
+      hash: 'SHA-256',
     },
     keyMaterial,
     { name: 'AES-GCM', length: 256 },
@@ -200,10 +175,10 @@ export async function collectBackupPackage(options: {
   createdRole?: string;
   customNote?: string;
 }): Promise<NetworkBackupPackage> {
-  const scope: BackupScope = options.scope || 'full';
+  const scope: BackupScope = options.scope === 'security_rbac' ? 'security_rbac' : 'full';
   const sanitize = !!options.sanitizeSecrets;
 
-  // 1. Attempt authoritative server-side DR export first
+  // 1. Authoritative server-side DR export
   try {
     const apiRes = await exportDatabaseBackupApi({
       scope,
@@ -220,167 +195,67 @@ export async function collectBackupPackage(options: {
     console.warn('Direct server DR export notice, assembling via local fallback:', apiErr);
   }
 
-  // 2. Client-side Fallback Data Collection
-  let devices: Device[] = [];
-  let topologyData: TopologyData | undefined;
-  let templates: ConfigTemplate[] = [];
-  let remoteServers: any[] = [];
-
-  try {
-    const devRes = await fetchDevices();
-    devices = devRes.devices || [];
-  } catch (e) {
-    console.warn('Could not fetch devices from API during backup:', e);
-  }
-
-  try {
-    topologyData = await fetchTopology();
-  } catch (e) {
-    console.warn('Could not fetch topology from API during backup:', e);
-  }
-
-  try {
-    const tmplRes = await fetchTemplates();
-    templates = tmplRes.templates || [];
-  } catch (e) {
-    console.warn('Could not fetch templates from API during backup:', e);
-  }
-
-  try {
-    const srvRes = await fetchRemoteServers();
-    remoteServers = srvRes.servers || [];
-  } catch (e) {
-    console.warn('Could not fetch remote servers from API during backup:', e);
-  }
-
-  // Client-side Custom Maps & Layouts
-  let customMaps: any[] = [];
-  try {
-    const rawMaps = localStorage.getItem(STORAGE_KEYS.CUSTOM_MAPS);
-    if (rawMaps) customMaps = JSON.parse(rawMaps);
-  } catch (e) {}
-
-  let nodePositions: Record<string, { x: number; y: number }> | undefined;
-  try {
-    const rawPos = localStorage.getItem(STORAGE_KEYS.NODE_POSITIONS);
-    if (rawPos) nodePositions = JSON.parse(rawPos);
-  } catch (e) {}
-
-  let viewport: { zoom: number; pan: { x: number; y: number } } | undefined;
-  try {
-    const rawVp = localStorage.getItem(STORAGE_KEYS.VIEWPORT);
-    if (rawVp) viewport = JSON.parse(rawVp);
-  } catch (e) {}
-
-  let physicalHierarchy: any | undefined;
-  try {
-    const rawHier = localStorage.getItem(STORAGE_KEYS.HIERARCHY);
-    if (rawHier) physicalHierarchy = JSON.parse(rawHier);
-  } catch (e) {}
-
-  // Settings & Identity
-  const deviceGroups = loadDeviceGroups();
+  // 2. Client-side BasePanel fallback (Users, Groups, AD/LDAP, RBAC policies)
   const localUsers = loadLocalUsers();
   const localGroups = loadLocalGroups();
   let activeDirectory = loadActiveDirectoryConfig();
   const accessPolicies = loadAccessPolicies();
 
-  // 2. Apply Sanitization if requested
   if (sanitize) {
-    // Sanitize Active Directory
     activeDirectory = {
       ...activeDirectory,
-      bindPassword: '••••••••••••'
+      bindPassword: '••••••••••••',
     };
-
-    // Sanitize Devices passwords
-    devices = devices.map((d) => ({
-      ...d,
-      ssh_password: d.ssh_password ? '••••••••' : undefined,
-      enable_password: d.enable_password ? '••••••••' : undefined,
-      snmp_community: d.snmp_community ? '••••' : undefined
-    }));
-
-    // Sanitize Local Users passwords
-    // Keep user profiles but clear password hashes
   }
 
-  // 3. Assemble Package Content based on scope
-  const isFull = scope === 'full';
-  const isDevTopo = scope === 'devices_topology';
-  const isSecRbac = scope === 'security_rbac';
-  const isServersOnly = scope === 'servers_only';
-  const isTmplOnly = scope === 'templates_only';
-
-  const rawPayload: Record<string, any> = {};
-
-  if (isFull || isDevTopo) {
-    rawPayload.devices = devices;
-    rawPayload.topologyData = topologyData;
-    rawPayload.customMaps = customMaps;
-    rawPayload.nodePositions = nodePositions;
-    rawPayload.viewport = viewport;
-    rawPayload.physicalHierarchy = physicalHierarchy;
-  }
-
-  if (isFull || isServersOnly) {
-    rawPayload.remote_servers = remoteServers;
-  }
-
-  if (isFull || isSecRbac) {
-    rawPayload.deviceGroups = deviceGroups;
-    rawPayload.localUsers = localUsers;
-    rawPayload.localGroups = localGroups;
-    rawPayload.activeDirectory = activeDirectory;
-    rawPayload.accessPolicies = accessPolicies;
-  }
-
-  if (isFull || isTmplOnly) {
-    rawPayload.templates = templates;
-  }
+  const rawPayload: Record<string, any> = {
+    users: localUsers,
+    user_groups: localGroups,
+    ad_config: activeDirectory,
+    access_policies: accessPolicies,
+  };
 
   const payloadString = JSON.stringify(rawPayload);
   const checksum = await calculateSha256(payloadString);
 
-  const scopeLabels: Record<BackupScope, string> = {
-    full: 'جامع و کامل (Disaster Recovery Full Package)',
-    devices_topology: 'نقشه‌ها و موجودی تجهیزات (Devices & Topology Maps)',
-    security_rbac: 'هویت، امنیت و سطوح دسترسی (Identity & Access Control)',
-    servers_only: 'ناوگان سرورها و دسته‌بندی‌ها (Server Fleet & Categories)',
-    templates_only: 'الگوهای پیکربندی شبکه (Configuration Templates)'
-  };
+  const scopeLabel =
+    scope === 'security_rbac'
+      ? 'هویت، امنیت و سطوح دسترسی (Identity & Access Control)'
+      : 'جامع و کامل BasePanel (Full DR Package)';
 
   const metadata: BackupMetadata = {
-    version: '2.0',
+    version: '2.0-dr',
     appVersion: APP_VERSION,
     timestamp: new Date().toISOString(),
     createdAt: new Date().toLocaleString('fa-IR'),
-    createdBy: options.createdBy || 'کاربر مدیر سامانه (Admin)',
+    createdBy: options.createdBy || 'Admin',
     createdRole: options.createdRole || 'Super Administrator',
     scope,
-    scopeLabel: scopeLabels[scope],
+    scopeLabel,
     isEncrypted: !!options.passphrase,
     isSanitized: sanitize,
     checksumSha256: checksum,
+    customNote: options.customNote || '',
     counts: {
-      servers: rawPayload.remote_servers ? rawPayload.remote_servers.length : 0,
-      devices: rawPayload.devices ? rawPayload.devices.length : 0,
-      customMaps: rawPayload.customMaps ? rawPayload.customMaps.length : 0,
-      deviceGroups: rawPayload.deviceGroups ? rawPayload.deviceGroups.length : 0,
-      localUsers: rawPayload.localUsers ? rawPayload.localUsers.length : 0,
-      localGroups: rawPayload.localGroups ? rawPayload.localGroups.length : 0,
-      accessPolicies: rawPayload.accessPolicies ? rawPayload.accessPolicies.length : 0,
-      templates: rawPayload.templates ? rawPayload.templates.length : 0,
-      hasActiveDirectory: !!rawPayload.activeDirectory,
-      hasCustomHierarchy: !!rawPayload.physicalHierarchy
+      devices: 0,
+      customMaps: 0,
+      deviceGroups: 0,
+      localUsers: localUsers.length,
+      localGroups: localGroups.length,
+      users: localUsers.length,
+      userGroups: localGroups.length,
+      accessPolicies: accessPolicies.length,
+      auditReports: 0,
+      templates: 0,
+      hasActiveDirectory: !!activeDirectory,
+      hasCustomHierarchy: false,
     },
     environment: {
       hostname: window.location.hostname,
-      userAgent: navigator.userAgent.substring(0, 80)
-    }
+      userAgent: navigator.userAgent.substring(0, 80),
+    },
   };
 
-  // 4. Encrypt if passphrase provided
   if (options.passphrase && options.passphrase.trim().length > 0) {
     const { encryptedBase64, saltHex, ivHex } = await encryptData(
       payloadString,
@@ -388,30 +263,29 @@ export async function collectBackupPackage(options: {
     );
 
     return {
-      format: 'nettopology-backup-v1',
+      format: 'basepanel-backup-v2',
       metadata,
       encryptedData: encryptedBase64,
       salt: saltHex,
-      iv: ivHex
+      iv: ivHex,
     };
   }
 
-  // Unencrypted package
   return {
-    format: 'nettopology-backup-v1',
+    format: 'basepanel-backup-v2',
     metadata,
-    ...rawPayload
+    ...rawPayload,
   };
 }
 
 export function downloadBackupPackage(pkg: NetworkBackupPackage, customName?: string) {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const ext = pkg.metadata.isEncrypted ? 'enc.json' : 'json';
-  const defaultName = `nettopology-backup-${pkg.metadata.scope}-${timestamp}.${ext}`;
+  const defaultName = `basepanel-backup-${pkg.metadata.scope}-${timestamp}.${ext}`;
   const fileName = customName || defaultName;
 
   const jsonBlob = new Blob([JSON.stringify(pkg, null, 2)], {
-    type: 'application/json'
+    type: 'application/json',
   });
   const url = URL.createObjectURL(jsonBlob);
   const a = document.createElement('a');
@@ -445,7 +319,9 @@ export async function inspectBackupFile(
 
     const isSupportedFormat =
       parsed &&
-      (parsed.format === 'nettopology-backup-v1' ||
+      (parsed.format === 'basepanel-backup-v1' ||
+        parsed.format === 'basepanel-backup-v2' ||
+        parsed.format === 'nettopology-backup-v1' ||
         parsed.format === 'nettopology-backup-v2' ||
         (parsed.metadata && typeof parsed.metadata === 'object'));
 
@@ -456,14 +332,13 @@ export async function inspectBackupFile(
         needsPassphrase: false,
         checksumMatched: false,
         error: isEn
-          ? 'Invalid file format. Only valid NetTopology backup packages are supported.'
-          : 'فرمت فایل معتبر نیست. تنها فایل‌های معتبر تولید شده توسط سامانه NetTopology پشتیبانی می‌شوند.'
+          ? 'Invalid file format. Only valid BasePanel backup packages are supported.'
+          : 'فرمت فایل معتبر نیست. تنها فایل‌های معتبر تولید شده توسط سامانه BasePanel پشتیبانی می‌شوند.',
       };
     }
 
     const metadata: BackupMetadata = parsed.metadata;
 
-    // Check if encrypted
     if (metadata.isEncrypted || parsed.encryptedData) {
       if (!passphrase) {
         return {
@@ -471,11 +346,10 @@ export async function inspectBackupFile(
           isEncrypted: true,
           needsPassphrase: true,
           metadata,
-          checksumMatched: false
+          checksumMatched: false,
         };
       }
 
-      // Try decrypting
       try {
         const decryptedJson = await decryptData(
           parsed.encryptedData,
@@ -484,8 +358,6 @@ export async function inspectBackupFile(
           passphrase
         );
         const unpacked = JSON.parse(decryptedJson);
-
-        // Verify SHA-256
         const recomputedHash = await calculateSha256(decryptedJson);
         const checksumMatched = recomputedHash === metadata.checksumSha256;
 
@@ -495,9 +367,9 @@ export async function inspectBackupFile(
           needsPassphrase: false,
           metadata,
           unpackedData: unpacked,
-          checksumMatched
+          checksumMatched,
         };
-      } catch (e) {
+      } catch {
         return {
           valid: false,
           isEncrypted: true,
@@ -505,12 +377,11 @@ export async function inspectBackupFile(
           checksumMatched: false,
           error: isEn
             ? 'Incorrect passphrase or corrupted backup package.'
-            : 'رمز عبور وارد شده جهت رمزگشایی فایل بکاپ نادرست است یا محتوا مخدوش شده است.'
+            : 'رمز عبور وارد شده جهت رمزگشایی فایل بکاپ نادرست است یا محتوا مخدوش شده است.',
         };
       }
     }
 
-    // Unencrypted package verification: support parsed.data or direct payload
     let dataPayload: any;
     if (parsed.data && typeof parsed.data === 'object') {
       dataPayload = parsed.data;
@@ -528,7 +399,7 @@ export async function inspectBackupFile(
       needsPassphrase: false,
       metadata,
       unpackedData: dataPayload,
-      checksumMatched
+      checksumMatched,
     };
   } catch (err: any) {
     return {
@@ -538,7 +409,7 @@ export async function inspectBackupFile(
       checksumMatched: false,
       error: isEn
         ? `Failed to parse JSON file: ${err.message}`
-        : `فایل JSON خوانده نشد: ${err.message}`
+        : `فایل JSON خوانده نشد: ${err.message}`,
     };
   }
 }
@@ -553,7 +424,7 @@ export async function createLocalSafetySnapshot(): Promise<void> {
       scope: 'full',
       createdBy: 'Auto-Safety Snapshot System',
       createdRole: 'Disaster Recovery Guard',
-      customNote: 'Safety Point before restore'
+      customNote: 'Safety Point before restore',
     });
     localStorage.setItem(STORAGE_KEYS.SAFETY_SNAPSHOT, JSON.stringify(snapshot));
   } catch (e) {
@@ -565,7 +436,7 @@ export function getSafetySnapshot(): NetworkBackupPackage | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.SAFETY_SNAPSHOT);
     if (raw) return JSON.parse(raw);
-  } catch (e) {}
+  } catch {}
   return null;
 }
 
@@ -582,105 +453,54 @@ export async function executeRestore(
   mode: 'overwrite' | 'merge' = 'overwrite',
   isEn: boolean = false
 ): Promise<{ success: boolean; message: string; details: string }> {
-  // 1. Create safety snapshot first!
   await createLocalSafetySnapshot();
 
-  const actualData = (unpackedPayload && unpackedPayload.data && typeof unpackedPayload.data === 'object')
-    ? unpackedPayload.data
-    : (unpackedPayload || {});
+  const actualData =
+    unpackedPayload && unpackedPayload.data && typeof unpackedPayload.data === 'object'
+      ? unpackedPayload.data
+      : unpackedPayload || {};
 
-  // 2. Restore Client-side components in localStorage
-  if (actualData.customMaps && Array.isArray(actualData.customMaps)) {
+  const usersList = actualData.users || actualData.localUsers;
+  if (Array.isArray(usersList)) {
     if (mode === 'overwrite') {
-      localStorage.setItem(
-        STORAGE_KEYS.CUSTOM_MAPS,
-        JSON.stringify(actualData.customMaps)
-      );
-    } else {
-      try {
-        const existing = JSON.parse(
-          localStorage.getItem(STORAGE_KEYS.CUSTOM_MAPS) || '[]'
-        );
-        const existingIds = new Set(existing.map((m: any) => m.id));
-        const toAdd = actualData.customMaps.filter((m: any) => !existingIds.has(m.id));
-        localStorage.setItem(
-          STORAGE_KEYS.CUSTOM_MAPS,
-          JSON.stringify([...existing, ...toAdd])
-        );
-      } catch (e) {}
-    }
-  }
-
-  if (actualData.nodePositions) {
-    localStorage.setItem(
-      STORAGE_KEYS.NODE_POSITIONS,
-      JSON.stringify(actualData.nodePositions)
-    );
-  }
-
-  if (actualData.viewport) {
-    localStorage.setItem(
-      STORAGE_KEYS.VIEWPORT,
-      JSON.stringify(actualData.viewport)
-    );
-  }
-
-  if (actualData.physicalHierarchy) {
-    localStorage.setItem(
-      STORAGE_KEYS.HIERARCHY,
-      JSON.stringify(actualData.physicalHierarchy)
-    );
-  }
-
-  if (actualData.deviceGroups && Array.isArray(actualData.deviceGroups)) {
-    if (mode === 'overwrite') {
-      saveDeviceGroups(actualData.deviceGroups);
-    } else {
-      const existing = loadDeviceGroups();
-      const existingIds = new Set(existing.map((g) => g.id));
-      const toAdd = actualData.deviceGroups.filter((g: any) => !existingIds.has(g.id));
-      saveDeviceGroups([...existing, ...toAdd]);
-    }
-  }
-
-  if (actualData.localUsers && Array.isArray(actualData.localUsers)) {
-    if (mode === 'overwrite') {
-      saveLocalUsers(actualData.localUsers);
+      saveLocalUsers(usersList);
     } else {
       const existing = loadLocalUsers();
       const existingIds = new Set(existing.map((u) => u.id));
-      const toAdd = actualData.localUsers.filter((u: any) => !existingIds.has(u.id));
+      const toAdd = usersList.filter((u: any) => !existingIds.has(u.id));
       saveLocalUsers([...existing, ...toAdd]);
     }
   }
 
-  if (actualData.localGroups && Array.isArray(actualData.localGroups)) {
+  const groupsList = actualData.user_groups || actualData.localGroups;
+  if (Array.isArray(groupsList)) {
     if (mode === 'overwrite') {
-      saveLocalGroups(actualData.localGroups);
+      saveLocalGroups(groupsList);
     } else {
       const existing = loadLocalGroups();
       const existingIds = new Set(existing.map((g) => g.id));
-      const toAdd = actualData.localGroups.filter((g: any) => !existingIds.has(g.id));
+      const toAdd = groupsList.filter((g: any) => !existingIds.has(g.id));
       saveLocalGroups([...existing, ...toAdd]);
     }
   }
 
-  if (actualData.activeDirectory && typeof actualData.activeDirectory === 'object') {
-    saveActiveDirectoryConfig(actualData.activeDirectory, { replaceSyncedObjects: true });
+  const adCfg = actualData.ad_config || actualData.activeDirectory;
+  if (adCfg && typeof adCfg === 'object') {
+    saveActiveDirectoryConfig(adCfg, { replaceSyncedObjects: true });
   }
 
-  if (actualData.accessPolicies && Array.isArray(actualData.accessPolicies)) {
+  const policiesList = actualData.access_policies || actualData.accessPolicies;
+  if (Array.isArray(policiesList)) {
     if (mode === 'overwrite') {
-      saveAccessPolicies(actualData.accessPolicies);
+      saveAccessPolicies(policiesList);
     } else {
       const existing = loadAccessPolicies();
       const existingIds = new Set(existing.map((p) => p.id));
-      const toAdd = actualData.accessPolicies.filter((p: any) => !existingIds.has(p.id));
+      const toAdd = policiesList.filter((p: any) => !existingIds.has(p.id));
       saveAccessPolicies([...existing, ...toAdd]);
     }
   }
 
-  // 3. Authoritative Server DR Restore Call
   let serverResult: any = null;
   try {
     serverResult = await restoreDatabaseBackupApi({
@@ -693,7 +513,9 @@ export async function executeRestore(
 
   const durationText = serverResult?.durationMs ? ` (${serverResult.durationMs}ms)` : '';
   const snapshotText = serverResult?.snapshotId
-    ? (isEn ? ` | Restore Point: ${serverResult.snapshotId}` : ` | نقطه بازیابی: ${serverResult.snapshotId}`)
+    ? isEn
+      ? ` | Restore Point: ${serverResult.snapshotId}`
+      : ` | نقطه بازیابی: ${serverResult.snapshotId}`
     : '';
 
   const defaultDetails = isEn
@@ -701,17 +523,17 @@ export async function executeRestore(
     : 'نقطه بازیابی ایمن (Safety Rollback Snapshot) در سرور ایجاد شد.';
 
   const defaultMsg = isEn
-    ? (mode === 'overwrite'
-        ? 'Database, devices, maps, and policies were fully restored and overwritten successfully.'
-        : 'Backup package data was successfully merged into the current system.')
-    : (mode === 'overwrite'
-        ? 'پایگاه داده و نقشه‌ها با موفقیت به طور کامل جایگزین و بازیابی شدند.'
-        : 'داده‌ها و نقشه‌های پشتیبان با موفقیت با سیستم فعلی ادغام گردیدند.');
+    ? mode === 'overwrite'
+      ? 'BasePanel database, users, groups, settings, and RBAC policies were fully restored.'
+      : 'Backup package data was successfully merged into BasePanel.'
+    : mode === 'overwrite'
+    ? 'اطلاعات BasePanel شامل کاربران، گروه‌ها، تنظیمات و پالیسی‌ها با موفقیت بازیابی شدند.'
+    : 'داده‌های پشتیبان با موفقیت با اطلاعات فعلی BasePanel ادغام گردیدند.';
 
   return {
     success: true,
-    message: isEn ? (serverResult?.message_en || defaultMsg) : (serverResult?.message || defaultMsg),
-    details: (serverResult?.details || defaultDetails) + durationText + snapshotText
+    message: isEn ? serverResult?.message_en || defaultMsg : serverResult?.message || defaultMsg,
+    details: (serverResult?.details || defaultDetails) + durationText + snapshotText,
   };
 }
 
@@ -734,32 +556,18 @@ export {
 };
 
 // ==========================================
-// Audit Logging
+// Audit Logging (No fake/mock seed entries)
 // ==========================================
 
 export function loadBackupAuditLogs(): BackupAuditEntry[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.AUDIT_LOGS);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {}
-
-  // Initial seed logs
-  return [
-    {
-      id: 'log-seed-1',
-      timestamp: '2026-09-09 14:30:00',
-      action: 'export',
-      username: 'admin',
-      role: 'Super Administrator',
-      fileName: 'nettopology-backup-full-20260909.json',
-      fileSizeKb: 142.5,
-      scope: 'Full Disaster Recovery Package',
-      itemCount: 8,
-      status: 'success',
-      details: 'تهیه موفقیت‌آمیز بکاپ جامع از تمام دیوایس‌ها، نقشه‌ها و پالیسی‌های دسترسی',
-      checksum: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
     }
-  ];
+  } catch {}
+  return [];
 }
 
 export function logBackupAudit(entry: Omit<BackupAuditEntry, 'id' | 'timestamp'>): void {
@@ -768,9 +576,9 @@ export function logBackupAudit(entry: Omit<BackupAuditEntry, 'id' | 'timestamp'>
     const newEntry: BackupAuditEntry = {
       ...entry,
       id: `audit-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      timestamp: new Date().toLocaleString('fa-IR')
+      timestamp: new Date().toLocaleString('fa-IR'),
     };
-    const updated = [newEntry, ...logs].slice(0, 50); // Keep last 50 entries
+    const updated = [newEntry, ...logs].slice(0, 50);
     localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(updated));
   } catch (e) {
     console.error('Failed to log backup audit:', e);

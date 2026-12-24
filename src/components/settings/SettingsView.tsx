@@ -79,7 +79,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   useEffect(() => {
     syncLocalGroupsFromDatabase().then((dbGroups) => {
-      if (Array.isArray(dbGroups) && dbGroups.length > 0) setLocalGroups(dbGroups);
+      if (Array.isArray(dbGroups)) setLocalGroups(dbGroups);
     }).catch(() => {});
 
     syncLocalUsersFromDatabase().then((dbUsers) => {
@@ -91,7 +91,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }).catch(() => {});
 
     syncAccessPoliciesFromDatabase().then((dbPolicies) => {
-      if (Array.isArray(dbPolicies) && dbPolicies.length > 0) setPolicies(dbPolicies);
+      if (Array.isArray(dbPolicies)) setPolicies(dbPolicies);
     }).catch(() => {});
 
     const handleAdConfigChanged = (e: any) => {
@@ -140,7 +140,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     saveLocalGroups(newGroups);
   };
 
-  const activePolicy = policies.find((p) => p.id === simulatedRoleId) || policies[0];
+  const activePolicy = policies.find((p) => p.id === simulatedRoleId) || policies[0] || effectivePolicy;
 
   const subMenuMeta = {
     users: {
@@ -241,7 +241,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <span className={`text-[10px] font-black block leading-none mb-0.5 ${isLightMode ? 'text-black' : 'text-slate-400'}`}>
               {isEn ? 'Active Simulated Role:' : 'نقش شبیه‌سازی‌شده فعال:'}
             </span>
-            <span className={`font-black text-xs block ${isLightMode ? 'text-black' : 'text-white'}`}>{activePolicy?.name}</span>
+            <span className={`font-black text-xs block ${isLightMode ? 'text-black' : 'text-white'}`}>
+              {activePolicy?.name || (isEn ? 'Super Administrator' : 'مدیر ارشد سیستم')}
+            </span>
           </div>
         </div>
       </div>
@@ -349,8 +351,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {activeTab === 'rbac' && (
           <AccessControlTab
             policies={policies}
-            groups={[]}
-            devices={[]}
             adConfig={adConfig}
             onSavePolicies={handleSavePolicies}
             activeSimulatedPolicyId={simulatedRoleId}
@@ -367,7 +367,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             activePolicy={activePolicy}
             allPolicies={policies}
             onSelectSimulatedPolicy={handleSelectSimulatedPolicy}
-            devices={[]}
             onRefreshData={onRefreshAllData}
             isLightMode={isLightMode}
           />

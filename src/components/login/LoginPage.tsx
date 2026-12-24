@@ -40,6 +40,7 @@ interface LoginPageProps {
   currentTheme?: GlobeThemeType;
   onThemeChange?: (theme: GlobeThemeType) => void;
   initialSettings?: PanelGeneralSettings;
+  isSettingsLoading?: boolean;
 }
 
 const THEME_OPTIONS: { id: GlobeThemeType; name: string; nameFa: string; color: string; isLight?: boolean }[] = [
@@ -57,16 +58,25 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   currentTheme: propTheme,
   onThemeChange,
   initialSettings: propSettings,
+  isSettingsLoading = false,
 }) => {
   const { isEn, language, setLanguage, isRtl } = useLanguage();
   const { login } = useAuth();
-  const [generalSettings, setGeneralSettings] = useState<PanelGeneralSettings>(() => propSettings || loadGeneralSettings());
+  const [eventOverride, setEventOverride] = useState<{
+    settings: PanelGeneralSettings;
+    baseProp: PanelGeneralSettings | undefined;
+  } | null>(null);
+  const propSettingsRef = useRef<PanelGeneralSettings | undefined>(propSettings);
+  propSettingsRef.current = propSettings;
 
-  useEffect(() => {
-    if (propSettings) {
-      setGeneralSettings(propSettings);
-    }
-  }, [propSettings]);
+  // Derive synchronously on render so the showcase never paints a stale default animation for one frame
+  const generalSettings: PanelGeneralSettings =
+    eventOverride && eventOverride.baseProp === propSettings
+      ? eventOverride.settings
+      : propSettings || loadGeneralSettings();
+
+  const [showcaseImageLoaded, setShowcaseImageLoaded] = useState(false);
+  const [showcaseImageError, setShowcaseImageError] = useState(false);
 
   // Local or propagated theme state (respect user preference if customized, fallback to system default)
   const [theme, setTheme] = useState<GlobeThemeType>(() => {
@@ -126,11 +136,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
     const handleSettingsChange = (e: Event) => {
       const customEvt = e as CustomEvent<{ settings?: PanelGeneralSettings }>;
-      if (customEvt.detail?.settings) {
-        setGeneralSettings(customEvt.detail.settings);
-      } else {
-        setGeneralSettings(loadGeneralSettings());
-      }
+      const next = customEvt.detail?.settings || loadGeneralSettings();
+      setEventOverride({ settings: next, baseProp: propSettingsRef.current });
     };
     window.addEventListener('nettopology_general_settings_changed', handleSettingsChange);
     return () => window.removeEventListener('nettopology_general_settings_changed', handleSettingsChange);
@@ -174,6 +181,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     generalSettings?.loginUploadedImages,
     randomSeed,
   ]);
+
+  useEffect(() => {
+    setShowcaseImageLoaded(false);
+    setShowcaseImageError(false);
+  }, [activeShowcaseImage?.dataUrl]);
 
   const allowedAuth = generalSettings?.allowedAuthMethods || 'both';
 
@@ -659,7 +671,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               ) : (
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 flex items-center justify-center font-bold text-white shadow-[0_0_15px_rgba(99,102,241,0.5)] text-xs font-mono border border-white/20">
                   {(() => {
-                    const title = (generalSettings.panelTitle || 'NetTopology').trim();
+                    const title = (generalSettings.panelTitle || 'BasePanel').trim();
                     const words = title.split(/\s+/).filter(Boolean);
                     return (words.length >= 2 ? (words[0][0] + words[1][0]) : title.slice(0, 2)).toUpperCase();
                   })()}
@@ -672,11 +684,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       isLight ? 'text-slate-900' : 'text-white'
                     }`}
                   >
-                    {generalSettings.panelTitle || 'NetTopology'}
+                    {generalSettings.panelTitle || 'BasePanel'}
                   </span>
                 </div>
                 <p className={`text-[10px] font-sans ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                  {generalSettings.panelSubtitle || (isEn ? 'Enterprise Operations Center' : 'مرکز عملیات و امنیت شبکه')}
+                  {generalSettings.panelSubtitle || (isEn ? 'Enterprise Control & Management Panel' : 'سامانه یکپارچه کنترل و مدیریت سازمانی')}
                 </p>
               </div>
             </div>
@@ -1471,13 +1483,37 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       {/* Animation section preserves authentic dark cyber aesthetic */}
       {/* ------------------------------------------------------------- */}
       <div className="flex-1 h-full relative overflow-hidden hidden md:block bg-slate-950 login-showcase-panel">
-        {(generalSettings?.loginVisualMode || 'animation') === 'image' ? (
-          activeShowcaseImage ? (
+        {isSettingsLoading ? (
+          <div className="relative w-full h-full bg-slate-950 overflow-hidden flex items-center justify-center">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.08)_0%,rgba(2,6,23,1)_72%)]" />
+            <div className="relative flex flex-col items-center gap-3">
+              <div className="w-7 h-7 rounded-full border-2 border-white/10 border-t-sky-300/80 animate-spin" />
+              <span className="text-[11px] font-medium tracking-wide text-slate-400">
+                {isEn ? 'Loading visual...' : 'در حال بارگذاری نما...'}
+              </span>
+            </div>
+          </div>
+        ) : (generalSettings?.loginVisualMode || 'animation') === 'image' ? (
+          activeShowcaseImage && !showcaseImageError ? (
             <div className="relative w-full h-full bg-slate-950 overflow-hidden login-showcase-image-wrap">
+              {!showcaseImageLoaded && (
+                <div className="absolute inset-0 flex items-center justify-center bg-slate-950 z-10">
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="w-7 h-7 rounded-full border-2 border-white/10 border-t-sky-300/80 animate-spin" />
+                    <span className="text-[11px] font-medium tracking-wide text-slate-400">
+                      {isEn ? 'Loading image...' : 'در حال بارگذاری تصویر...'}
+                    </span>
+                  </div>
+                </div>
+              )}
               <img
                 src={activeShowcaseImage.dataUrl}
                 alt={activeShowcaseImage.name || 'Login Showcase'}
-                className="w-full h-full object-cover object-center select-none"
+                onLoad={() => setShowcaseImageLoaded(true)}
+                onError={() => setShowcaseImageError(true)}
+                className={`w-full h-full object-cover object-center select-none transition-opacity duration-300 ${
+                  showcaseImageLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
                 draggable={false}
               />
               {!isLight && (
@@ -1486,11 +1522,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </div>
           ) : (
             <div className="relative w-full h-full bg-slate-950 overflow-hidden flex items-center justify-center">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,#1e1b4b_0%,#020617_100%)] opacity-80" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.08)_0%,rgba(2,6,23,1)_72%)]" />
               <div className="relative flex flex-col items-center gap-3">
-                <div className="w-8 h-8 rounded-full border-2 border-purple-500/30 border-t-purple-400 animate-spin" />
-                <span className="text-[11px] font-mono text-purple-300/80">
-                  {isEn ? 'Loading visual showcase...' : 'در حال بارگذاری تصویر انتخابی...'}
+                {!showcaseImageError ? (
+                  <div className="w-7 h-7 rounded-full border-2 border-white/10 border-t-sky-300/80 animate-spin" />
+                ) : (
+                  <AlertTriangle className="w-6 h-6 text-slate-400" />
+                )}
+                <span className="text-[11px] font-medium tracking-wide text-slate-400">
+                  {showcaseImageError
+                    ? isEn
+                      ? 'Unable to load image'
+                      : 'خطا در بارگذاری تصویر'
+                    : isEn
+                    ? 'Loading image...'
+                    : 'در حال بارگذاری تصویر...'}
                 </span>
               </div>
             </div>

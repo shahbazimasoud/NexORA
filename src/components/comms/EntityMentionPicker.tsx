@@ -256,8 +256,8 @@ export const EntityMentionPickerPopover: React.FC<EntityMentionPickerProps> = ({
               onChange={(e) => setManualSearch(e.target.value)}
               placeholder={
                 isEn
-                  ? 'Search user, device, IP, or port (e.g. Gi1/0/1)...'
-                  : 'جستجوی کاربر، تجهیز، IP یا پورت (مثلاً Gi1/0/1)...'
+                  ? 'Search user, group, or entity...'
+                  : 'جستجوی کاربر، گروه یا موجودیت...'
               }
               className={`w-full ps-8 pe-2.5 py-1.5 rounded-lg border text-xs outline-none ${
                 isLightMode
@@ -282,7 +282,7 @@ export const EntityMentionPickerPopover: React.FC<EntityMentionPickerProps> = ({
             <span>
               {isEn
                 ? 'Searching people & authorized entities...'
-                : 'در حال جستجوی افراد و تجهیزات مجاز...'}
+                : 'در حال جستجوی افراد و موارد مجاز...'}
             </span>
           </div>
         ) : searchError ? (
@@ -290,8 +290,8 @@ export const EntityMentionPickerPopover: React.FC<EntityMentionPickerProps> = ({
         ) : results.length === 0 ? (
           <div className="px-3 py-4 text-center text-[11px] text-slate-400">
             {isEn
-              ? 'No matching users, devices, servers, or ports found.'
-              : 'کاربر، تجهیز، سرور یا پورتی با این عبارت یافت نشد.'}
+              ? 'No matching users or entities found.'
+              : 'کاربر یا موردی با این عبارت یافت نشد.'}
           </div>
         ) : (
           results.map((cand, idx) => {

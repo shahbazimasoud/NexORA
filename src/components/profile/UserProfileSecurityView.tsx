@@ -649,7 +649,7 @@ export const UserProfileSecurityView: React.FC<UserProfileSecurityViewProps> = (
 
   const handleDownloadBackupCodes = () => {
     const content = [
-      `NetTopology Recovery Backup Codes (${profile?.username || user?.username || 'user'})`,
+      `BasePanel Recovery Backup Codes (${profile?.username || user?.username || 'user'})`,
       `Generated: ${new Date().toISOString()}`,
       `Each code can be used ONCE if your Authenticator app is unavailable.`,
       '',
@@ -659,7 +659,7 @@ export const UserProfileSecurityView: React.FC<UserProfileSecurityViewProps> = (
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `nettopology-2fa-backup-codes-${profile?.username || 'account'}.txt`;
+    a.download = `basepanel-2fa-backup-codes-${profile?.username || 'account'}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };

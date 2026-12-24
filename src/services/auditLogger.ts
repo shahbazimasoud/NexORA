@@ -38,12 +38,8 @@ export function getCurrentActor(): AuditActor {
   // 1. Check if an active policy simulation is explicitly active
   try {
     const roleId = localStorage.getItem('nettopology_simulated_role_v1');
-    if (roleId === 'policy-noc-readonly') {
-      return { username: 's.karimi', role: 'NOC Operator (کارشناس پایش)', ipAddress: '192.168.10.82' };
-    } else if (roleId === 'policy-helpdesk-l2') {
-      return { username: 'a.rezaei', role: 'Helpdesk Specialist (پشتیبانی فنی)', ipAddress: '192.168.10.65' };
-    } else if (roleId === 'policy-field-tech') {
-      return { username: 'field_tech', role: 'Field Technician (تکنسین میدانی)', ipAddress: '192.168.10.110' };
+    if (roleId === 'policy-auditor') {
+      return { username: 'auditor', role: 'Read-Only Auditor (ناظر و ممیز)', ipAddress: '127.0.0.1' };
     }
   } catch (e) {
     // ignore
@@ -107,189 +103,7 @@ export function getCurrentActor(): AuditActor {
   };
 }
 
-// ==========================================
-// Pre-seeded Realistic Audit History (Empty - strictly authentic live telemetry)
-// ==========================================
-
 const SEED_PORTAL_LOGS: PortalAuditLogEntry[] = [];
-/*
-  {
-    id: 'log-portal-101',
-    timestamp: new Date(Date.now() - 1000 * 60 * 18).toISOString(),
-    category: 'backup_recovery',
-    action: 'BACKUP_EXPORT_ENCRYPTED',
-    title: 'استخراج پکیج پشتیبان جامع با رمزنگاری AES-GCM',
-    title_en: 'Full Disaster Recovery Package Exported with 256-bit AES-GCM',
-    actor: { username: 'admin', role: 'Super Administrator', ipAddress: '192.168.10.45' },
-    target: {
-      type: 'backup',
-      name: 'nettopology_backup_full_2026-09-10.ntpkg',
-      metadata: {
-        scope: 'full',
-        isEncrypted: true,
-        isSanitized: true,
-        checksum: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-        deviceCount: 14,
-        mapsCount: 3
-      }
-    },
-    severity: 'notice',
-    status: 'success',
-    details: 'پکیج کامل پشتیبان شبکه شامل ۱۲ تجهیز، ۳ نقشه توپولوژی و کاربران محلی با موفقیت رمزنگاری و استخراج شد.',
-    details_en: 'Full DR backup package containing 12 devices, 3 topology maps, and local RBAC policies exported with AES-GCM encryption.',
-  },
-  {
-    id: 'log-portal-102',
-    timestamp: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-    category: 'device_inventory',
-    action: 'DEVICE_DELETED',
-    title: 'حذف تجهیز قدیمی شبکه و مستندسازی محل استقرار',
-    title_en: 'Decommissioned Legacy Device with Full Location Metadata',
-    actor: { username: 'admin', role: 'Super Administrator', ipAddress: '192.168.10.45' },
-    target: {
-      type: 'device',
-      id: 'dev-old-sw-08',
-      name: 'Edge-Switch-B02-Legacy',
-      ip: '192.168.40.250',
-      model: 'Cisco Catalyst 2960-24TT-L',
-      vendor: 'cisco',
-      location: 'ساختمان انبار مرکزی > طبقه همکف > اتاق سوئیچ C > رک Rack-C04',
-      portsCount: 24,
-      metadata: {
-        mac: '00:26:98:B4:12:00',
-        role: 'Access Switch',
-        lastUptime: '142 days, 6 hours',
-        decommissionReason: 'جایگزینی با سوئیچ ۱۰ گیگابیت جدید سری ۹۳۰۰',
-      }
-    },
-    severity: 'warning',
-    status: 'success',
-    details: 'تجهیز Edge-Switch-B02-Legacy با آدرس 192.168.40.250 و ۲۴ پورت فیزیکی از رک Rack-C04 واقع در ساختمان انبار مرکزی حذف و از دیتابیس خارج گردید.',
-    details_en: 'Device Edge-Switch-B02-Legacy (192.168.40.250, 24 ports) stationed at Building Warehouse > Ground Floor > Rack-C04 was decommissioned and removed.',
-  },
-  {
-    id: 'log-portal-103',
-    timestamp: new Date(Date.now() - 1000 * 60 * 110).toISOString(),
-    category: 'user_management',
-    action: 'USER_CREATED',
-    title: 'ایجاد کاربر محلی جدید با تخصیص به گروه پشتیبانی',
-    title_en: 'New Local User Created & Assigned to Helpdesk Group',
-    actor: { username: 'admin', role: 'Super Administrator', ipAddress: '192.168.10.45' },
-    target: {
-      type: 'user',
-      id: 'usr-helpdesk-02',
-      name: 'پویا اکبری (p.akbari)',
-      metadata: {
-        username: 'p.akbari',
-        email: 'p.akbari@corp.internal',
-        assignedGroups: ['تیم هلپ‌دسک و پشتیبانی کاربر (Helpdesk Operators)'],
-        mustChangePassword: true,
-      }
-    },
-    severity: 'info',
-    status: 'success',
-    details: 'کاربر محلی جدید با نام کاربری p.akbari جهت پشتیبانی پورت‌های طبقات ایجاد و به گروه Helpdesk Operators متصل شد.',
-    details_en: 'New local user account p.akbari was provisioned and assigned to Helpdesk Operators security group.',
-  },
-  {
-    id: 'log-portal-104',
-    timestamp: new Date(Date.now() - 1000 * 60 * 180).toISOString(),
-    category: 'rbac_policy',
-    action: 'POLICY_PERMISSIONS_MODIFIED',
-    title: 'تغییر و سخت‌سازی سطوح دسترسی گروه پشتیبانی فنی',
-    title_en: 'Hardened RBAC Capabilities for Helpdesk Operator Policy',
-    actor: { username: 'admin', role: 'Super Administrator', ipAddress: '192.168.10.45' },
-    target: {
-      type: 'policy',
-      id: 'policy-helpdesk-l2',
-      name: 'پشتیبانی فنی لایه ۲ (Helpdesk L2 / NOC Technician)',
-      metadata: {
-        policyId: 'policy-helpdesk-l2',
-        updatedRules: ['canExportBackup: false', 'canImportBackup: false', 'canWriteMemory: false', 'canChangeVlan: true'],
-      }
-    },
-    severity: 'warning',
-    status: 'success',
-    details: 'دسترسی استخراج و بازیابی فایل‌های پشتیبان برای گروه Helpdesk L2 مسدود شد و تنها مجوز تنظیم پورت و ویلن فعال باقی ماند.',
-    details_en: 'Backup export & import privileges revoked for Helpdesk L2 policy; port configuration rights restricted to assigned VLAN boundaries.',
-  },
-  {
-    id: 'log-portal-105',
-    timestamp: new Date(Date.now() - 1000 * 60 * 240).toISOString(),
-    category: 'device_inventory',
-    action: 'DEVICE_ADDED',
-    title: 'ثبت و راه‌اندازی تجهیز سوئیچ اگریگیشن جدید',
-    title_en: 'New Aggregation Switch Commissioned into Inventory',
-    actor: { username: 'admin', role: 'Super Administrator', ipAddress: '192.168.10.45' },
-    target: {
-      type: 'device',
-      id: 'dev-agg-sw-02',
-      name: 'SW-DIST-B01-FL2',
-      ip: '192.168.10.15',
-      model: 'Cisco Catalyst 3850-24XS-E',
-      vendor: 'cisco',
-      location: 'ساختمان شماره ۱ > طبقه ۲ > اتاق سرور مرکزی > رک Rack-A02',
-      portsCount: 24,
-      metadata: {
-        role: 'Distribution Switch',
-        mac: '00:3A:98:C1:F2:10',
-        sshEnabled: true,
-        sshPort: 22,
-      }
-    },
-    severity: 'info',
-    status: 'success',
-    details: 'سوئیچ توزیع لایه ۳ با ۲۴ پورت ۱۰G و آدرس 192.168.10.15 در رک Rack-A02 اتاق سرور مرکزی مستقر و به نقشه متصل شد.',
-    details_en: 'New Layer-3 Distribution Switch with 24x 10G SFP+ ports registered in Rack-A02 at Main Server Room.',
-  },
-  {
-    id: 'log-portal-106',
-    timestamp: new Date(Date.now() - 1000 * 60 * 320).toISOString(),
-    category: 'port_interface',
-    action: 'PORT_SHUTDOWN',
-    title: 'خاموش‌سازی امن پورت مشکوک اینترفیس Gi0/14',
-    title_en: 'Security Shutdown Triggered on Interface GigabitEthernet0/14',
-    actor: { username: 'admin', role: 'Super Administrator', ipAddress: '192.168.10.45' },
-    target: {
-      type: 'port',
-      name: 'SW-CORE-01 / Gi0/14',
-      location: 'ساختمان شماره ۱ > طبقه ۲ > اتاق سرور مرکزی > رک Rack-A01',
-      metadata: {
-        portName: 'GigabitEthernet0/14',
-        previousState: 'up',
-        newState: 'shutdown (disabled)',
-        reason: 'نقض پروتکل پورت سکیوریتی (Unregistered MAC Detected)',
-      }
-    },
-    severity: 'warning',
-    status: 'success',
-    details: 'اینترفیس Gi0/14 روی سوئیچ Core به دلیل گزارش تخلف مک‌آدرس ناشناس به حالت shutdown تغییر یافت.',
-    details_en: 'Interface GigabitEthernet0/14 administratively disabled due to MAC violation notice on access segment.',
-  },
-  {
-    id: 'log-portal-107',
-    timestamp: new Date(Date.now() - 1000 * 60 * 480).toISOString(),
-    category: 'backup_recovery',
-    action: 'BACKUP_RESTORE_MERGE',
-    title: 'بازیابی افزایشی و همگام‌سازی الگوهای پیکربندی',
-    title_en: 'Incremental Configuration Templates Restoration',
-    actor: { username: 'admin', role: 'Super Administrator', ipAddress: '192.168.10.45' },
-    target: {
-      type: 'backup',
-      name: 'nettopology_templates_golden_v2.ntpkg',
-      metadata: {
-        strategy: 'incremental_merge',
-        itemsRestored: 6,
-        snapshotId: 'snap-pre-restore-107',
-      }
-    },
-    severity: 'notice',
-    status: 'success',
-    details: 'بازیابی افزایشی ۶ الگوی استاندارد پیکربندی سیسکو و میکروتیک بدون بازنویسی سایر تنظیمات انجام شد.',
-    details_en: 'Restored 6 configuration templates incrementally with pre-flight safety snapshot captured.',
-  }
-];
-*/
 
 // ==========================================
 // Storage & Access API (PostgreSQL-Authoritative with Resilient Local Cache)
@@ -800,7 +614,7 @@ export function exportPortalLogsAsCsv(): void {
   ]);
 
   const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-  downloadBlob(csvContent, `nettopology_portal_audit_logs_${formatDateForFile(new Date())}.csv`, 'text/csv;charset=utf-8;');
+  downloadBlob(csvContent, `basepanel_portal_audit_logs_${formatDateForFile(new Date())}.csv`, 'text/csv;charset=utf-8;');
 }
 
 export function exportCommandLogsAsCsv(): void {
@@ -824,7 +638,7 @@ export function exportCommandLogsAsCsv(): void {
   ]);
 
   const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-  downloadBlob(csvContent, `nettopology_device_command_logs_${formatDateForFile(new Date())}.csv`, 'text/csv;charset=utf-8;');
+  downloadBlob(csvContent, `basepanel_device_command_logs_${formatDateForFile(new Date())}.csv`, 'text/csv;charset=utf-8;');
 }
 
 export function exportServerCommandLogsAsCsv(): void {
@@ -857,7 +671,7 @@ export function exportServerCommandLogsAsCsv(): void {
   ]);
 
   const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-  downloadBlob(csvContent, `nettopology_server_command_logs_${formatDateForFile(new Date())}.csv`, 'text/csv;charset=utf-8;');
+  downloadBlob(csvContent, `basepanel_server_command_logs_${formatDateForFile(new Date())}.csv`, 'text/csv;charset=utf-8;');
 }
 
 export function exportLoginReportsAsCsv(events: UserLoginAuditEvent[]): void {
@@ -901,7 +715,7 @@ export function exportLoginReportsAsCsv(events: UserLoginAuditEvent[]): void {
   const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
   downloadBlob(
     csvContent,
-    `nettopology_user_login_reports_${formatDateForFile(new Date())}.csv`,
+    `basepanel_user_login_reports_${formatDateForFile(new Date())}.csv`,
     'text/csv;charset=utf-8;'
   );
 }
@@ -943,7 +757,7 @@ export function exportAuthBlocklistAsCsv(entries: AuthBlocklistEntry[]): void {
   const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
   downloadBlob(
     csvContent,
-    `nettopology_blocked_users_ips_${formatDateForFile(new Date())}.csv`,
+    `basepanel_blocked_users_ips_${formatDateForFile(new Date())}.csv`,
     'text/csv;charset=utf-8;'
   );
 }
@@ -953,7 +767,7 @@ export function exportAllLogsAsJson(loginEvents: UserLoginAuditEvent[] = []): vo
   const commandLogs = loadDeviceCommandLogs();
   const serverLogs = loadLocalServerCommandLogs();
   const exportPayload = {
-    system: 'NetTopology Enterprise Audit & Activity Log Engine',
+    system: 'BasePanel Enterprise Audit & Activity Log Engine',
     exportedAt: new Date().toISOString(),
     exportedBy: getCurrentActor(),
     summary: {
@@ -969,7 +783,7 @@ export function exportAllLogsAsJson(loginEvents: UserLoginAuditEvent[] = []): vo
   };
 
   const jsonStr = JSON.stringify(exportPayload, null, 2);
-  downloadBlob(jsonStr, `nettopology_audit_full_export_${formatDateForFile(new Date())}.json`, 'application/json');
+  downloadBlob(jsonStr, `basepanel_audit_full_export_${formatDateForFile(new Date())}.json`, 'application/json');
 }
 
 export function clearPortalLogs(): void {

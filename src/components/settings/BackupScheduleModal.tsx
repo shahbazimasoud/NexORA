@@ -276,14 +276,14 @@ export const BackupScheduleModal: React.FC<BackupScheduleModalProps> = ({
                   infoWhyEn="Displayed in backup archives, audit logs, and schedule overviews."
                   infoWhyFa="در تاریخچه آرشیوها، لاگ‌های ممیزی و جدول زمانبندی نمایش داده می‌شود."
                   infoExampleEn="Daily Midnight Full DR Backup"
-                  infoExampleFa="بکاپ جامع شبانه سرورها و دیتابیس"
+                  infoExampleFa="بکاپ جامع روزانه کاربران و تنظیمات BasePanel"
                 />
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={isEn ? 'e.g. Daily Core Network Backup' : 'مثال: بکاپ جامع روزانه سرورها و شبکه'}
+                placeholder={isEn ? 'e.g. Daily BasePanel Backup' : 'مثال: بکاپ جامع روزانه BasePanel'}
                 required
                 className={`w-full px-3.5 py-2 rounded-xl text-xs border focus:outline-none focus:ring-1 focus:ring-cyan-500 ${
                   isLightMode
@@ -335,7 +335,7 @@ export const BackupScheduleModal: React.FC<BackupScheduleModalProps> = ({
                 infoWhyEn="Ensures RPO (Recovery Point Objective) requirements are met automatically."
                 infoWhyFa="تضمین دستیابی به اهداف زمان بازیابی (RPO) بدون نیاز به مداخله دستی کاربر."
                 infoExampleEn="Daily at 02:00 (low traffic hours)"
-                infoExampleFa="روزانه در ساعت ۰۲:۰۰ بامداد (ساعات کم‌ترافیک شبکه)"
+                infoExampleFa="روزانه در ساعت ۰۲:۰۰ بامداد"
               />
             </div>
 
@@ -450,32 +450,14 @@ export const BackupScheduleModal: React.FC<BackupScheduleModalProps> = ({
                 {
                   id: 'full',
                   title: isEn ? 'Full Disaster Recovery' : 'پکیج جامع فاجعه (Full DR)',
-                  desc: isEn ? 'All servers, devices, placements, custom maps, hierarchy, RBAC, users & settings' : 'تمام سرورها، تجهیزات، جانمایی‌ها، نقشه‌ها، سلسله‌مراتب، پالیسی‌ها و کاربران',
+                  desc: isEn ? 'All users, groups, RBAC policies, AD/LDAP config, settings, audit logs, email reports & comms' : 'تمام کاربران، گروه‌ها، پالیسی‌های RBAC، تنظیمات AD/LDAP، تنظیمات پنل، لاگ‌ها، گزارش ایمیل و مرکز پیام',
                   icon: Database
-                },
-                {
-                  id: 'servers_only',
-                  title: isEn ? 'Server Fleet & Categories' : 'ناوگان سرورها و دسته‌بندی‌ها',
-                  desc: isEn ? 'Linux/Windows servers, roles, hardware specs, ports & categories' : 'سرورهای لینوکس و ویندوز، دسته‌بندی‌ها، مشخصات سخت‌افزاری و پورت‌ها',
-                  icon: Server
-                },
-                {
-                  id: 'devices_topology',
-                  title: isEn ? 'Devices & Topology Maps' : 'نقشه‌ها و موجودی تجهیزات',
-                  desc: isEn ? 'Switch inventory, ports, links, coordinates & custom maps' : 'اطلاعات دیوایس‌ها، پورت‌ها، لینک‌ها و نقشه‌های شماتیک',
-                  icon: Layers
                 },
                 {
                   id: 'security_rbac',
                   title: isEn ? 'Identity & Access Control' : 'هویت، امنیت و سطوح دسترسی',
-                  desc: isEn ? 'Local users, groups, AD config & multi-vendor RBAC policies' : 'کاربران، گروه‌های امنیتی، کانفیگ AD و پالیسی‌های دسترسی',
+                  desc: isEn ? 'Local users, groups, AD/LDAP config, RBAC policies & blocked access list' : 'کاربران، گروه‌های امنیتی، کانفیگ AD/LDAP، پالیسی‌های RBAC و فهرست مسدودسازی',
                   icon: Shield
-                },
-                {
-                  id: 'templates_only',
-                  title: isEn ? 'Configuration Templates' : 'الگوها و تمپلیت‌های کانفیگ',
-                  desc: isEn ? 'CLI templates, automation scripts & variables' : 'الگوهای دستوری سیسکو، میکروتیک و اسکریپت‌های شبکه',
-                  icon: FileText
                 }
               ].map((s) => (
                 <button
@@ -539,8 +521,8 @@ export const BackupScheduleModal: React.FC<BackupScheduleModalProps> = ({
                 </div>
                 <div className="text-[10px] text-slate-400">
                   {isEn
-                    ? 'Strips AD bind password, SSH credentials, and SNMP strings from saved backup.'
-                    : 'حذف رمزهای عبور اکتیو دایرکتوری، SSH و SNMP قبل از ذخیره‌سازی.'}
+                    ? 'Strips AD/LDAP bind passwords and sensitive integration secrets from saved backup.'
+                    : 'حذف رمزهای عبور اکتیو دایرکتوری و کلیدهای حساس سامانه قبل از ذخیره‌سازی.'}
                 </div>
               </div>
             </label>

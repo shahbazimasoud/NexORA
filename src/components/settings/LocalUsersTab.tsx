@@ -207,7 +207,7 @@ export const LocalUsersTab: React.FC<LocalUsersTabProps> = ({
       id: editingUser.id || `user-${Date.now()}`,
       username: usernameTrimmed,
       fullName: editingUser.fullName.trim(),
-      email: editingUser.email?.trim() || `${usernameTrimmed}@nettopology.local`,
+      email: editingUser.email?.trim() || `${usernameTrimmed}@basepanel.local`,
       status: editingUser.status || 'active',
       role: editingUser.role || 'Operator',
       groupIds: editingUser.groupIds || [],

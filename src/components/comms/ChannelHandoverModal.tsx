@@ -195,13 +195,13 @@ export const ChannelHandoverModal: React.FC<ChannelHandoverModalProps> = ({
               title={isEn ? 'RBAC-Filtered Handover Export' : 'گزارش‌گیری امن مطابق RBAC'}
               whatIsIt={
                 isEn
-                  ? 'Compiles participants, permitted device/server references, ChatOps probes, scrubbed snippets, and approval tickets into a Markdown or JSON report.'
-                  : 'خلاصه مشارکت‌کنندگان، تجهیزات مجاز، تست‌های شبکه، اسنیپت‌های پاکسازی‌شده و تیکت‌های تایید را در قالب Markdown یا JSON استخراج می‌کند.'
+                  ? 'Compiles participants, thread references, diagnostic probes, scrubbed snippets, and approval tickets into a Markdown or JSON report.'
+                  : 'خلاصه مشارکت‌کنندگان، ارجاعات کانال، بررسی‌ها، اسنیپت‌های پاکسازی‌شده و تیکت‌های تایید را در قالب Markdown یا JSON استخراج می‌کند.'
               }
               whyNeeded={
                 isEn
-                  ? 'Accelerates SOC/NOC shift transitions while strictly excluding any restricted devices, servers, approvals, or secrets outside the caller RBAC policy.'
-                  : 'تحویل شیفت مهندسان شبکه را تسریع کرده و همزمان از نشت اطلاعات تجهیزات یا تیکت‌های خارج از سطح دسترسی کاربر جلوگیری می‌کند.'
+                  ? 'Accelerates shift transitions while strictly excluding any restricted entities, approvals, or secrets outside the caller RBAC policy.'
+                  : 'تحویل شیفت تیم را تسریع کرده و همزمان از نشت اطلاعات یا تیکت‌های خارج از سطح دسترسی کاربر جلوگیری می‌کند.'
               }
               practicalExample={
                 isEn
@@ -361,8 +361,8 @@ export const ChannelHandoverModal: React.FC<ChannelHandoverModalProps> = ({
                   <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
                   <span>
                     {isEn
-                      ? 'Zero-Leak RBAC Projection active: Restricted devices, servers, approvals, and scrubbed secrets are excluded.'
-                      : 'فیلتر امنیتی Zero-Leak فعال است: تجهیزات، سرورها و تیکت‌های خارج از دسترسی و اسرار پاکسازی‌شده در این گزارش افشا نمی‌شوند.'}
+                      ? 'Zero-Leak RBAC Projection active: Restricted entities, approvals, and scrubbed secrets are excluded.'
+                      : 'فیلتر امنیتی Zero-Leak فعال است: موجودیت‌ها و تیکت‌های خارج از دسترسی و اسرار پاکسازی‌شده در این گزارش افشا نمی‌شوند.'}
                   </span>
                 </div>
                 {handover.stats.restrictedItemsRedactedCount > 0 && (

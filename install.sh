@@ -2,12 +2,17 @@
 set -euo pipefail
 
 # ==============================================================================
-# BasePanel v1.0.0 Interactive Enterprise Installer
+# NEXORA Interactive Enterprise Installer (based on BasePanel v1.4.2)
 # Repository: https://github.com/shahbazimasoud/NexORA.git
 # ==============================================================================
 
-PANEL_VERSION="1.0.0"
-REPO_URL="${NEXORA_REPO_URL:-${BASEPANEL_REPO_URL:-https://github.com/shahbazimasoud/NexORA.git}}"
+PANEL_VERSION="1.4.2"
+if [ -f "./package.json" ]; then
+  DETECTED_VER="$(node -p "require('./package.json').version" 2>/dev/null || true)"
+  [ -n "${DETECTED_VER}" ] && PANEL_VERSION="${DETECTED_VER}"
+fi
+REPO_URL="${BASEPANEL_REPO_URL:-https://github.com/shahbazimasoud/NexORA.git}"
+REPO_BRANCH="${BASEPANEL_BRANCH:-main}"
 SERVICE_NAME="basepanel"
 DEFAULT_INSTALL_DIR="${BASEPANEL_DIR:-/opt/basepanel}"
 
@@ -115,6 +120,7 @@ prompt_read() {
 # ------------------------------------------------------------------------------
 GRUB_POSTRM_ORIG="/etc/kernel/postrm.d/zz-update-grub"
 GRUB_POSTRM_BACKUP="/root/.basepanel-zz-update-grub.bak"
+UNLOCKED_SYSDIRS=()
 
 restore_grub_postrm() {
   if [ -f "$GRUB_POSTRM_BACKUP" ] && [ ! -e "$GRUB_POSTRM_ORIG" ]; then
@@ -123,21 +129,31 @@ restore_grub_postrm() {
   fi
 }
 
+restore_sysdir_immutable() {
+  if [ "${#UNLOCKED_SYSDIRS[@]}" -gt 0 ] && command -v chattr >/dev/null 2>&1; then
+    local dir
+    for dir in "${UNLOCKED_SYSDIRS[@]}"; do
+      chattr +i "$dir" 2>/dev/null || true
+      log_info "Restored immutable flag (+i) on ${dir}."
+    done
+    UNLOCKED_SYSDIRS=()
+  fi
+}
+
 cleanup_apt_timers() {
+  restore_sysdir_immutable
   restore_grub_postrm
   systemctl start apt-daily.timer 2>/dev/null || true
   systemctl start apt-daily-upgrade.timer 2>/dev/null || true
 }
 trap cleanup_apt_timers EXIT INT TERM
 
-# Run apt/dpkg with a sanitized root environment (prevents polluted EUID/SUDO vars
-# from causing "grub-mkconfig: You must run this as root" inside postrm hooks)
+# Run apt/dpkg with clean root environment variables
 run_clean_root_apt() {
-  env -i \
+  env \
     HOME=/root \
     USER=root \
     LOGNAME=root \
-    EUID=0 \
     PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
     TERM="${TERM:-xterm}" \
     LANG="${LANG:-C.UTF-8}" \
@@ -192,21 +208,67 @@ safe_apt_install() {
   fi
 
   wait_for_dpkg_lock
-  local retries=2
+  local retries=3
   local count=0
   local apt_log="/tmp/basepanel_apt.log"
   local running_kernel
   running_kernel="$(uname -r 2>/dev/null || true)"
   local grub_bypass_attempted=false
+  local fix_broken_attempted=false
 
-  while true; do
-    if run_clean_root_apt apt-get install -y \
+  apt_run_with_flags() {
+    run_clean_root_apt apt-get "$@" \
+      -y \
       --no-install-recommends \
       -o Dpkg::Options::="--force-confdef" \
-      -o Dpkg::Options::="--force-confold" \
-      "${missing[@]}" 2>&1 | tee "$apt_log"; then
+      -o Dpkg::Options::="--force-confold"
+  }
+
+  while true; do
+    if apt_run_with_flags install "${missing[@]}" 2>&1 | tee "$apt_log"; then
       rm -f "$apt_log"
       return 0
+    fi
+
+    # Handle unmet dependencies left behind by an interrupted apt/dpkg run
+    if [ "$fix_broken_attempted" = "false" ] \
+      && grep -qE "Unmet dependencies|fix-broken install" "$apt_log" 2>/dev/null; then
+      fix_broken_attempted=true
+      log_warning "Detected unmet package dependencies; running 'apt-get install -f' to repair..."
+      run_clean_root_apt dpkg --configure -a >/dev/null 2>&1 || true
+      if ! apt_run_with_flags install -f 2>&1 | tee "$apt_log"; then
+        if [ "$grub_bypass_attempted" = "false" ] \
+          && grep -qE "zz-update-grub|grub-mkconfig: You must run this as root" "$apt_log" 2>/dev/null \
+          && [ -f "$GRUB_POSTRM_ORIG" ] \
+          && is_root; then
+          if [ -n "$running_kernel" ] && grep -q "Removing linux-image-${running_kernel}" "$apt_log" 2>/dev/null; then
+            log_error "Refusing to bypass grub postrm for the currently running kernel (${running_kernel})."
+            rm -f "$apt_log"
+            return 1
+          fi
+          grub_bypass_attempted=true
+          log_warning "Temporarily bypassing ${GRUB_POSTRM_ORIG} so 'apt-get install -f' can finish..."
+          mv -f "$GRUB_POSTRM_ORIG" "$GRUB_POSTRM_BACKUP"
+          run_clean_root_apt dpkg --configure -a >/dev/null 2>&1 || true
+          apt_run_with_flags install -f 2>&1 | tee "$apt_log" || true
+          restore_grub_postrm
+          run_clean_root_apt update-grub >/dev/null 2>&1 || true
+        fi
+      fi
+      # Recompute remaining missing packages after fix-broken
+      local still_missing=()
+      for pkg in "${missing[@]}"; do
+        if ! is_pkg_installed "$pkg"; then
+          still_missing+=("$pkg")
+        fi
+      done
+      if [ "${#still_missing[@]}" -eq 0 ]; then
+        log_success "All required packages are now installed after repairing dependencies."
+        rm -f "$apt_log"
+        return 0
+      fi
+      missing=("${still_missing[@]}")
+      continue
     fi
 
     # If a pre-existing NON-RUNNING kernel removal is stuck specifically on
@@ -228,11 +290,8 @@ safe_apt_install() {
       mv -f "$GRUB_POSTRM_ORIG" "$GRUB_POSTRM_BACKUP"
 
       run_clean_root_apt dpkg --configure -a >/dev/null 2>&1 || true
-      if run_clean_root_apt apt-get install -y \
-        --no-install-recommends \
-        -o Dpkg::Options::="--force-confdef" \
-        -o Dpkg::Options::="--force-confold" \
-        "${missing[@]}" 2>&1 | tee "$apt_log"; then
+      apt_run_with_flags install -f >/dev/null 2>&1 || true
+      if apt_run_with_flags install "${missing[@]}" 2>&1 | tee "$apt_log"; then
         restore_grub_postrm
         log_info "Running update-grub best-effort after restoring postrm hook..."
         run_clean_root_apt update-grub >/dev/null 2>&1 || log_warning "update-grub reported a notice; BasePanel packages installed successfully."
@@ -241,6 +300,91 @@ safe_apt_install() {
       fi
 
       restore_grub_postrm
+      continue
+    fi
+
+    # Fail fast with actionable diagnostics when the OS blocks writes to /usr/bin or /usr/sbin
+    if grep -qE "Operation not permitted" "$apt_log" 2>/dev/null \
+      && grep -qE "/usr/(s?bin|lib)" "$apt_log" 2>/dev/null; then
+      log_error "The OS blocked dpkg from writing to /usr/bin or /usr/sbin (Operation not permitted)."
+      echo -e "${YELLOW}This is a server-level OS restriction (NOT a GitHub token or BasePanel license check).${NC}"
+
+      local lsattr_bin=""
+      if command -v lsattr >/dev/null 2>&1; then
+        lsattr_bin="$(command -v lsattr)"
+      elif [ -x /usr/bin/lsattr ]; then
+        lsattr_bin="/usr/bin/lsattr"
+      fi
+
+      local immutable_dirs=()
+      if [ -n "$lsattr_bin" ]; then
+        log_info "Directory attributes:"
+        "$lsattr_bin" -d /usr/bin /usr/sbin /usr/local/bin 2>&1 || true
+        while IFS= read -r imm_dir; do
+          [ -n "$imm_dir" ] && immutable_dirs+=("$imm_dir")
+        done < <("$lsattr_bin" -d /usr/bin /usr/sbin /usr/local/bin 2>/dev/null | awk '$1 ~ /i/ {print $2}')
+      else
+        log_warning "lsattr command is not available on this server."
+      fi
+
+      log_info "id binary & root mount check:"
+      ls -la /usr/bin/id 2>&1 || true
+      mount | grep -E ' on / | on /usr ' 2>&1 || true
+
+      if [ "${#immutable_dirs[@]}" -gt 0 ] && command -v chattr >/dev/null 2>&1; then
+        local do_unlock="n"
+        if [ "${ALLOW_UNLOCK_SYSDIRS:-false}" = "true" ]; then
+          do_unlock="y"
+        elif has_usable_tty || [ -t 0 ]; then
+          echo ""
+          log_warning "Detected immutable flag (+i) on: ${immutable_dirs[*]}"
+          prompt_read "${BOLD}Temporarily unlock (+i -> -i), install packages, and restore +i afterwards? (y/N): ${NC}" UNLOCK_CONFIRM "n"
+          case "$(printf '%s' "$UNLOCK_CONFIRM" | tr '[:upper:]' '[:lower:]')" in
+            y|yes) do_unlock="y" ;;
+            *)     do_unlock="n" ;;
+          esac
+        fi
+
+        if [ "$do_unlock" = "y" ]; then
+          local unlocked_any=false
+          local d
+          for d in "${immutable_dirs[@]}"; do
+            if chattr -i "$d" 2>/dev/null; then
+              UNLOCKED_SYSDIRS+=("$d")
+              unlocked_any=true
+              log_info "Temporarily removed immutable flag from ${d}."
+            else
+              log_error "Failed to remove immutable flag from ${d}."
+            fi
+          done
+
+          if [ "$unlocked_any" = "true" ]; then
+            local install_ok=false
+            run_clean_root_apt dpkg --configure -a >/dev/null 2>&1 || true
+            apt_run_with_flags install -f >/dev/null 2>&1 || true
+            if apt_run_with_flags install "${missing[@]}" 2>&1 | tee "$apt_log"; then
+              install_ok=true
+            fi
+            restore_sysdir_immutable
+            if [ "$install_ok" = "true" ]; then
+              rm -f "$apt_log"
+              return 0
+            fi
+          else
+            restore_sysdir_immutable
+          fi
+        else
+          echo -e "${YELLOW}To unlock manually (only if authorized on this server), run:${NC}"
+          echo -e "  chattr -i ${immutable_dirs[*]}"
+          echo -e "${YELLOW}Or re-run with:${NC}"
+          echo -e "  curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/NexORA/main/install.sh | sudo ALLOW_UNLOCK_SYSDIRS=true bash"
+        fi
+      else
+        echo -e "${YELLOW}If no 'i' flag is shown above, check AppArmor/SELinux/EDR/VPS hardening or run inside a clean Ubuntu container/VM.${NC}"
+      fi
+
+      rm -f "$apt_log"
+      return 2
     fi
 
     count=$((count + 1))
@@ -259,7 +403,7 @@ safe_apt_install() {
 # Detect Install Directory & Existing .env Defaults
 # ------------------------------------------------------------------------------
 SCRIPT_DIR="$(pwd)"
-if [ -f "${SCRIPT_DIR}/package.json" ] && grep -qiE '"name"\s*:\s*"(basepanel|nexora)"' "${SCRIPT_DIR}/package.json"; then
+if [ -f "${SCRIPT_DIR}/package.json" ] && grep -qiE '"name"\s*:\s*"basepanel"' "${SCRIPT_DIR}/package.json"; then
   INSTALL_DIR="$SCRIPT_DIR"
 else
   INSTALL_DIR="$DEFAULT_INSTALL_DIR"
@@ -437,12 +581,16 @@ if command -v apt-get >/dev/null 2>&1; then
 
   safe_apt_update
 
-  PKGS=(curl git ca-certificates gnupg openssl postgresql postgresql-contrib postgresql-client)
+  PKGS=(curl git ca-certificates gnupg openssl ssl-cert postgresql-client-common postgresql-common postgresql postgresql-contrib postgresql-client)
   if [ "$USE_SSL" = "true" ]; then
     PKGS+=(nginx)
   fi
 
-  if ! safe_apt_install "${PKGS[@]}"; then
+  apt_rc=0
+  safe_apt_install "${PKGS[@]}" || apt_rc=$?
+  if [ "$apt_rc" -eq 2 ]; then
+    exit 1
+  elif [ "$apt_rc" -ne 0 ]; then
     log_error "Could not install required packages via apt-get."
     echo -e "${YELLOW}Fix any broken system packages (e.g. linux-image-*) and re-run install.sh as root.${NC}"
     exit 1
@@ -489,27 +637,20 @@ log_success "Node.js $(node -v) ready."
 # ------------------------------------------------------------------------------
 log_step "Fetching NEXORA repository (${REPO_URL}) into ${INSTALL_DIR}..."
 if [ -d "${INSTALL_DIR}/.git" ]; then
-  git -C "${INSTALL_DIR}" remote set-url origin "${REPO_URL}" || true
-  git -C "${INSTALL_DIR}" fetch --force origin main
-  LOCAL_HEAD="$(git -C "${INSTALL_DIR}" rev-parse HEAD 2>/dev/null || echo "")"
-  REMOTE_HEAD="$(git -C "${INSTALL_DIR}" rev-parse FETCH_HEAD 2>/dev/null || echo "")"
-  DB_STORE_BAK=""
-  if [ -f "${INSTALL_DIR}/backend/database_store.json" ]; then
-    DB_STORE_BAK="/tmp/nexora_database_store.json.bak"
-    cp -f "${INSTALL_DIR}/backend/database_store.json" "${DB_STORE_BAK}"
-  fi
-  if [ -n "${REMOTE_HEAD}" ]; then
-    git -C "${INSTALL_DIR}" branch -f main FETCH_HEAD >/dev/null 2>&1 || true
+  git -C "${INSTALL_DIR}" remote set-url origin "${REPO_URL}" 2>/dev/null || true
+  if git -C "${INSTALL_DIR}" fetch --force origin "${REPO_BRANCH}"; then
+    # Backup runtime .env and database_store.json before hard sync
+    if [ -f "${INSTALL_DIR}/.env" ]; then cp -f "${INSTALL_DIR}/.env" "/tmp/.nexora_env.bak"; fi
+    if [ -f "${INSTALL_DIR}/backend/database_store.json" ]; then cp -f "${INSTALL_DIR}/backend/database_store.json" "/tmp/.nexora_db.bak"; fi
     git -C "${INSTALL_DIR}" reset --hard FETCH_HEAD
+    if [ -f "/tmp/.nexora_env.bak" ]; then mv -f "/tmp/.nexora_env.bak" "${INSTALL_DIR}/.env"; fi
+    if [ -f "/tmp/.nexora_db.bak" ]; then mv -f "/tmp/.nexora_db.bak" "${INSTALL_DIR}/backend/database_store.json"; fi
+  else
+    log_warning "Could not fetch origin/${REPO_BRANCH}; keeping existing files."
   fi
-  if [ -n "${DB_STORE_BAK}" ] && [ -f "${DB_STORE_BAK}" ]; then
-    mv -f "${DB_STORE_BAK}" "${INSTALL_DIR}/backend/database_store.json"
-  fi
-  log_success "Updated to commit: $(git -C "${INSTALL_DIR}" rev-parse --short HEAD)"
 else
   mkdir -p "$(dirname "${INSTALL_DIR}")"
-  git clone --branch main "${REPO_URL}" "${INSTALL_DIR}"
-  log_success "Cloned commit: $(git -C "${INSTALL_DIR}" rev-parse --short HEAD)"
+  git clone -b "${REPO_BRANCH}" "${REPO_URL}" "${INSTALL_DIR}"
 fi
 
 # ------------------------------------------------------------------------------
@@ -592,7 +733,8 @@ ADMIN_INITIAL_PASSWORD=${ADMIN_INITIAL_PASSWORD}
 JWT_SECRET=${JWT_SECRET}
 VAULT_SECRET=${VAULT_SECRET}
 
-GITHUB_REPO=shahbazimasoud/NexORA
+GITHUB_REPO=shahbazimasoud/BasePanel
+GITHUB_BRANCH=${REPO_BRANCH}
 GITHUB_TOKEN=
 EOF
 chmod 600 "${INSTALL_DIR}/.env"
@@ -634,7 +776,7 @@ EOF
 systemctl daemon-reload
 systemctl enable "${SERVICE_NAME}"
 systemctl restart "${SERVICE_NAME}"
-log_success "Service ${SERVICE_NAME} restarted with latest build."
+log_success "Service ${SERVICE_NAME} started/restarted."
 
 # ------------------------------------------------------------------------------
 # 11. Optional Nginx Reverse Proxy + Self-Signed HTTPS SSL
@@ -742,4 +884,6 @@ echo -e "  • ${BOLD}Admin Password:${NC}   ${YELLOW}${ADMIN_INITIAL_PASSWORD}$
 echo -e "  • ${BOLD}Install Path:${NC}     ${INSTALL_DIR}"
 echo -e "  • ${BOLD}Restart Command:${NC}  systemctl restart ${SERVICE_NAME}$([ "$USE_SSL" = "true" ] && echo " && systemctl restart nginx")"
 echo -e "  • ${BOLD}Logs Command:${NC}     journalctl -u ${SERVICE_NAME} -f"
+echo -e "  • ${BOLD}Uninstall Panel:${NC}  ${YELLOW}curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/NexORA/main/uninstall.sh | sudo bash${NC}"
+echo -e "  • ${BOLD}Uninstall (+DB):${NC}  ${YELLOW}curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/NexORA/main/uninstall.sh | sudo DROP_DB=true bash${NC}"
 echo -e "${GREEN}${BOLD}======================================================================${NC}\n"

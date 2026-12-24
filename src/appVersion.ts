@@ -1,3 +1,5 @@
+import { APP_VERSION as SOURCE_APP_VERSION } from './version';
+
 declare const __APP_VERSION__: string | undefined;
 
 export type VersionType = 'major' | 'minor' | 'patch';
@@ -14,5 +16,5 @@ export interface ReleaseNote {
 
 export const APP_VERSION: string =
   typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim()
-    ? __APP_VERSION__
-    : '1.0.0';
+    ? __APP_VERSION__.trim()
+    : SOURCE_APP_VERSION;

@@ -581,7 +581,7 @@ export const DatabaseStoragePoliciesSection: React.FC<DatabaseStoragePoliciesSec
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
-                isEn ? 'Search imagicle, assets, table...' : 'جستجو: imagicle، assets، نام جدول...'
+                isEn ? 'Search audit logs, sessions, comms, table...' : 'جستجو: لاگ‌ها، نشست‌ها، پیام‌ها، نام جدول...'
               }
               className={`w-full ${isEn ? 'pl-8 pr-3' : 'pr-8 pl-3'} py-1.5 rounded-lg border text-xs outline-none ${
                 isLightMode
@@ -595,10 +595,7 @@ export const DatabaseStoragePoliciesSection: React.FC<DatabaseStoragePoliciesSec
             {(
               [
                 { id: 'all', en: 'All', fa: 'همه' },
-                { id: 'voip_imagicle', en: 'Imagicle', fa: 'ایمجیکل' },
-                { id: 'assets_itsm', en: 'Assets', fa: 'دارایی‌ها' },
                 { id: 'audit_logs', en: 'Audit Logs', fa: 'لاگ‌ها' },
-                { id: 'helpdesk', en: 'HelpDesk', fa: 'هلپ‌دسک' },
                 { id: 'system_cache', en: 'Cache/Sessions', fa: 'کش و نشست' },
                 { id: 'comms', en: 'Comms', fa: 'پیام‌ها' },
                 ...(activeSubTab === 'tables'

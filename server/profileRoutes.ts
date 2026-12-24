@@ -75,7 +75,7 @@ async function authenticateProfileRequest(
       userId: userRecord?.id || payload.userId,
       username: userRecord?.username || payload.username,
       fullName: userRecord?.full_name || payload.fullName || payload.username,
-      email: userRecord?.email || payload.email || `${payload.username}@nettopology.internal`,
+      email: userRecord?.email || payload.email || `${payload.username}@basepanel.internal`,
       role: userRecord?.role || payload.role || 'Operator',
       userType: userRecord?.user_type || payload.userType || 'local',
     },

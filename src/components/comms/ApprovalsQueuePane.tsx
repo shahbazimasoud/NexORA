@@ -141,7 +141,7 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
   const [targets, setTargets] = useState<ApprovalTargetOption[]>([]);
   const [targetsLoading, setTargetsLoading] = useState(false);
 
-  const [reqTargetType, setReqTargetType] = useState<ApprovalTargetEntityType>('device');
+  const [reqTargetType, setReqTargetType] = useState<ApprovalTargetEntityType>('rbac');
   const [reqTargetId, setReqTargetId] = useState('');
   const [reqTargetCustomName, setReqTargetCustomName] = useState('');
   const [reqAction, setReqAction] = useState('');
@@ -345,7 +345,7 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
             : `مرحله فعلی تایید شد و درخواست به مرحله ${updated.currentStageOrder} از ${updated.totalStages} ارسال گردید.`
           : autoSucceeded
           ? isEn
-            ? 'Final approval granted and action auto-executed cleanly against the target device/server.'
+            ? 'Final approval granted and action auto-executed cleanly.'
             : 'تایید نهایی انجام شد و عملیات به‌صورت خودکار با موفقیت بر روی هدف اجرا گردید.'
           : autoFailed
           ? isEn
@@ -437,8 +437,8 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
         type: succeeded ? 'success' : 'error',
         text: succeeded
           ? isEn
-            ? 'Signed payload executed cleanly against target device/server.'
-            : 'دستور یا عملیات امضاشده با موفقیت روی سرور/تجهیز هدف اجرا شد.'
+            ? 'Signed payload executed cleanly against target resource.'
+            : 'عملیات امضاشده با موفقیت بر روی هدف اجرا شد.'
           : isEn
           ? `Execution finished with status "${updated.executionStatus || 'failed'}". Inspect output log below.`
           : `اجرای عملیات با وضعیت «${updated.executionStatus || 'ناموفق'}» پایان یافت؛ خروجی را بررسی کنید.`,
@@ -1327,15 +1327,15 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
                       <div className="text-[11px] opacity-85 mt-0.5">
                         {isAutoExecFailed
                           ? isEn
-                            ? 'Approval ticket and JIT window remain active. Inspect the error log below, check device reachability, then click "Retry Auto-Execute Now".'
-                            : 'تیکت تایید و پنجره زمانی JIT همچنان فعال است. خروجی خطای زیر را بررسی کرده، وضعیت اتصال به تجهیز را چک کنید و دکمه «تلاش مجدد اجرای خودکار» را بزنید.'
+                            ? 'Approval ticket and JIT window remain active. Inspect the error log below, check target availability, then click "Retry Auto-Execute Now".'
+                            : 'تیکت تایید و پنجره زمانی JIT همچنان فعال است. خروجی خطای زیر را بررسی کرده، وضعیت دسترسی به هدف را چک کنید و دکمه «تلاش مجدد اجرای خودکار» را بزنید.'
                           : selectedItem.executionMode === 'jit_session'
                           ? isEn
-                            ? `Session access stays open & reconnectable until timer expiry${selectedItem.activeGrant?.useCount ? ` · Uses recorded: ${selectedItem.activeGrant.useCount}` : ''}. Revoking immediately kills active SSH/RDP sessions.`
-                            : `دسترسی نشست تا پایان زمان اعتبار و در اتصال‌های مجدد فعال می‌ماند${selectedItem.activeGrant?.useCount ? ` · دفعات استفاده: ${selectedItem.activeGrant.useCount}` : ''}. لغو فوری تمام نشست‌های فعال را قطع می‌کند.`
+                            ? `Session access stays open & reconnectable until timer expiry${selectedItem.activeGrant?.useCount ? ` · Uses recorded: ${selectedItem.activeGrant.useCount}` : ''}. Revoking immediately locks the temporary grant.`
+                            : `دسترسی نشست تا پایان زمان اعتبار و در اتصال‌های مجدد فعال می‌ماند${selectedItem.activeGrant?.useCount ? ` · دفعات استفاده: ${selectedItem.activeGrant.useCount}` : ''}. لغو فوری مجوز، دسترسی‌های فعال را متوقف می‌کند.`
                           : isEn
-                          ? 'Use "Execute Approved Payload Now" below to trigger execution from the server, or repeat the action directly from the target device/server menu.'
-                          : 'می‌توانید از دکمه «اجرای فوری عملیات امضاشده» در پایین همین صفحه استفاده کنید یا عملیات را از منوی تجهیز تکرار نمایید.'}
+                          ? 'Use "Execute Approved Payload Now" below to trigger execution from the server.'
+                          : 'می‌توانید از دکمه «اجرای فوری عملیات امضاشده» در پایین همین صفحه استفاده کنید.'}
                       </div>
                     </div>
                   </div>
@@ -1838,18 +1838,15 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
                       }}
                       className={`w-full px-3 py-2 rounded-xl border text-xs outline-none ${inputCls}`}
                     >
-                      <option value="device">{isEn ? 'Network Device (Switch/Router)' : 'تجهیز شبکه (سوئیچ / روتر)'}</option>
-                      <option value="server">{isEn ? 'Remote Server (Linux / Windows)' : 'سرور ریموت (لینوکس / ویندوز)'}</option>
-                      <option value="bulk_config">{isEn ? 'Bulk Configuration Job' : 'پیکربندی گروهی تجهیزات'}</option>
-                      <option value="firewall">{isEn ? 'Firewall / ACL Policy Change' : 'تغییر فایروال / قوانین دسترسی'}</option>
-                      <option value="backup">{isEn ? 'Disaster Recovery / Restore' : 'بازیابی بکاپ / عملیات DR'}</option>
                       <option value="rbac">{isEn ? 'RBAC / Security Policy Change' : 'تغییر پالیسی امنیتی و دسترسی'}</option>
+                      <option value="backup">{isEn ? 'Disaster Recovery / Restore' : 'بازیابی بکاپ / عملیات DR'}</option>
+                      <option value="system">{isEn ? 'System / Panel Administration' : 'مدیریت سیستم و تنظیمات پنل'}</option>
                     </select>
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold mb-1.5">
-                      {isEn ? 'Target Asset' : 'تجهیز یا سرور مقصد'}
+                      {isEn ? 'Target Resource / Scope' : 'منبع یا بخش هدف'}
                     </label>
                     {filteredTargets.length > 0 ? (
                       <select
@@ -1860,8 +1857,8 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
                       >
                         <option value="">
                           {targetsLoading
-                            ? isEn ? 'Loading inventory...' : 'در حال دریافت موجودی...'
-                            : isEn ? '-- Select target --' : '-- انتخاب تجهیز --'}
+                            ? isEn ? 'Loading inventory...' : 'در حال دریافت لیست...'
+                            : isEn ? '-- Select target --' : '-- انتخاب مورد --'}
                         </option>
                         {filteredTargets.map((opt) => (
                           <option key={`${opt.entityType}-${opt.id}`} value={opt.id}>
@@ -1874,7 +1871,7 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
                         type="text"
                         value={reqTargetCustomName}
                         onChange={(e) => setReqTargetCustomName(e.target.value)}
-                        placeholder={isEn ? 'e.g. Core Cluster / Production DR' : 'مثلاً: پالیسی دسترسی یا سرویس هدف'}
+                        placeholder={isEn ? 'e.g. RBAC Policy / Backup Vault / System Settings' : 'مثلاً: پالیسی دسترسی یا مخزن پشتیبان'}
                         className={`w-full px-3 py-2 rounded-xl border text-xs outline-none ${inputCls}`}
                       />
                     )}
@@ -1892,8 +1889,8 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
                     onChange={(e) => setReqAction(e.target.value)}
                     placeholder={
                       isEn
-                        ? 'e.g. Apply Core BGP Peer Update / Restart Nginx Service'
-                        : 'مثلاً: اعمال تغییرات VLAN ترانک هسته / بازنشانی سرویس فایروال'
+                        ? 'e.g. Grant Temporary Admin Policy / Restore Production Backup'
+                        : 'مثلاً: اعطای دسترسی موقت ادمین / بازیابی فایل پشتیبان پنل'
                     }
                     className={`w-full px-3.5 py-2 rounded-xl border text-xs outline-none ${inputCls}`}
                   />
@@ -1960,7 +1957,7 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
                     value={reqCommands}
                     onChange={(e) => setReqCommands(e.target.value)}
                     dir="ltr"
-                    placeholder={'interface GigabitEthernet1/0/24\n switchport trunk allowed vlan add 120'}
+                    placeholder={'action: update_rbac_policy\ntarget: admin-policy'}
                     className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-mono outline-none ${inputCls}`}
                   />
                 </div>

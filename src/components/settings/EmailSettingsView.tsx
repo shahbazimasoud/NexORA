@@ -50,7 +50,7 @@ export const EmailSettingsView: React.FC<EmailSettingsViewProps> = ({
     smtp_pass: '',
     has_password: false,
     from_email: '',
-    from_name: 'NetTopology Alerts',
+    from_name: 'BasePanel Alerts',
     require_auth: true,
     reject_unauthorized: false,
     allow_self_signed: true,
@@ -657,15 +657,15 @@ export const EmailSettingsView: React.FC<EmailSettingsViewProps> = ({
                   <FieldInfoTooltip
                     title={isEn ? 'Sender Display Name' : 'نام نمایشی فرستنده'}
                     whatIsIt={isEn ? 'Friendly brand name shown next to the sender email address.' : 'نام دوستانه و عنوان برند که کنار آدرس ایمیل برای گیرنده درج می‌شود.'}
-                    whyIsItNeeded={isEn ? 'Ensures clear identification of automated network notifications.' : 'شناسایی شفاف مبدا هشدارهای شبکه در صندوق ورودی کاربر.'}
-                    practicalExample={isEn ? 'NetTopology Security Alerts' : 'سیستم مانیتورینگ نت‌توپولوژی'}
+                    whyIsItNeeded={isEn ? 'Ensures clear identification of automated system notifications.' : 'شناسایی شفاف مبدا هشدارهای سیستم در صندوق ورودی کاربر.'}
+                    practicalExample={isEn ? 'BasePanel Security Alerts' : 'سامانه هشدارهای BasePanel'}
                     isEn={isEn}
                     isLightMode={isLightMode}
                   />
                 </div>
                 <input
                   type="text"
-                  placeholder="e.g. NetTopology System Alerts"
+                  placeholder="e.g. BasePanel System Alerts"
                   value={formData.from_name || ''}
                   onChange={(e) => handleInputChange('from_name', e.target.value)}
                   className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none transition ${
@@ -800,7 +800,7 @@ export const EmailSettingsView: React.FC<EmailSettingsViewProps> = ({
               </label>
               <input
                 type="text"
-                placeholder={isEn ? '[NetTopology] Email Gateway Diagnostic Test' : '[NetTopology] تست اتصال سامانه ایمیل'}
+                placeholder={isEn ? '[BasePanel] Email Gateway Diagnostic Test' : '[BasePanel] تست اتصال سامانه ایمیل'}
                 value={testSubject}
                 onChange={(e) => setTestSubject(e.target.value)}
                 className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none transition ${
@@ -991,8 +991,8 @@ export const EmailSettingsView: React.FC<EmailSettingsViewProps> = ({
             </div>
             <p className="text-[11px] leading-relaxed text-slate-400">
               {isEn
-                ? 'Once configured, NetTopology utilizes this verified account to dispatch critical event alerts, configuration drift reports, and scheduled disaster recovery archive logs directly to administrators.'
-                : 'پس از تکمیل و تست این حساب، سامانه نت‌توپولوژی کلیه گزارش‌های تغییرات کانفیگ، رخدادهای قطعی پورت و لاگ‌های زمانبندی بکاپ را به صورت خودکار از طریق این اکانت ارسال خواهد کرد.'}
+                ? 'Once configured, BasePanel utilizes this verified account to dispatch critical event alerts, audit reports, and scheduled disaster recovery archive logs directly to administrators.'
+                : 'پس از تکمیل و تست این حساب، سامانه BasePanel کلیه گزارش‌های ممیزی، رخدادهای امنیتی و لاگ‌های زمانبندی بکاپ را به صورت خودکار از طریق این اکانت ارسال خواهد کرد.'}
             </p>
           </div>
         </div>

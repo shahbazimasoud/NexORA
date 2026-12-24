@@ -143,8 +143,8 @@ export const ComposerActionsMenu: React.FC<ComposerActionsMenuProps> = ({
                     }`}
                   >
                     {isEn
-                      ? 'People, devices, ports, or servers'
-                      : 'افراد، تجهیزات، پورت‌ها یا سرورها'}
+                      ? 'Team members and panel entities'
+                      : 'افراد و موجودیت‌های پنل'}
                   </div>
                 </div>
               </div>

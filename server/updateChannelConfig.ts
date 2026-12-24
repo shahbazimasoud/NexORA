@@ -12,7 +12,7 @@ import {
 // Default internal upstream coordinate (used ONLY when installer supplies a key without an explicit URL).
 // Never surfaced in UI, logs, API responses, or error messages.
 const DEFAULT_UPSTREAM_ORIGIN = Buffer.from(
-  'aHR0cHM6Ly9naXRodWIuY29tL3NoYWhiYXppbWFzb3VkL05ldC1NYW5hZ2VtZW50',
+  'aHR0cHM6Ly9naXRodWIuY29tL3NoYWhiYXppbWFzb3VkL0Jhc2VQYW5lbA==',
   'base64'
 ).toString('utf8');
 
@@ -104,7 +104,7 @@ export function sanitizeUpdateText(input: string, secrets: Array<string | null |
   out = out.replace(/github_pat_[A-Za-z0-9_]+/g, '[REDACTED]');
   out = out.replace(/gh[pousr]_[A-Za-z0-9_]+/g, '[REDACTED]');
   out = out.replace(/AUTHORIZATION:\s*(basic|bearer|token)\s+[A-Za-z0-9+/=_.-]+/gi, 'AUTHORIZATION: [REDACTED]');
-  out = out.replace(/shahbazimasoud\/Net-Management(\.git)?/gi, 'release-channel');
+  out = out.replace(/shahbazimasoud\/(Net-Management|BasePanel)(\.git)?/gi, 'release-channel');
   out = out.replace(/shahbazimasoud/gi, 'release-channel');
   out = out.replace(/\bGitHub\b/gi, 'Release Server');
   return out;
@@ -370,7 +370,7 @@ export async function verifyUpdateChannelCredentials(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   const authHeaders: Record<string, string> = {
-    'User-Agent': 'NetTopology-UpdateEngine/2.0',
+    'User-Agent': 'BasePanel-UpdateEngine/2.0',
     'Accept': 'application/vnd.github.v3+json',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     'Pragma': 'no-cache',
@@ -498,7 +498,14 @@ function readInstallerProvisionedKey(projectRoot: string): { token: string; rawU
  *   4. Unauthenticated default (works only if upstream is public)
  */
 export async function resolveActiveUpdateChannel(projectRoot: string): Promise<ResolvedUpdateChannel> {
-  const fallbackParsed = parseUpstreamUrl(DEFAULT_UPSTREAM_ORIGIN)!;
+  const envRepo = (process.env.GITHUB_REPO || '').trim();
+  const envBranchRaw = (process.env.GITHUB_BRANCH || '').trim();
+  const envBranch =
+    envBranchRaw && !envBranchRaw.startsWith('-') && !envBranchRaw.includes('..') && /^[A-Za-z0-9._/-]+$/.test(envBranchRaw)
+      ? envBranchRaw
+      : DEFAULT_BRANCH;
+  const fallbackParsed =
+    (envRepo ? parseUpstreamUrl(envRepo) : null) || parseUpstreamUrl(DEFAULT_UPSTREAM_ORIGIN)!;
 
   // 1. Check encrypted DB record
   try {
@@ -580,7 +587,7 @@ export async function resolveActiveUpdateChannel(projectRoot: string): Promise<R
       owner: fallbackParsed.owner,
       repo: fallbackParsed.repo,
       cleanHttpsUrl: fallbackParsed.cleanHttpsUrl,
-      branch: DEFAULT_BRANCH,
+      branch: fallbackParsed.branch || envBranch,
       token: legacyEnvToken,
       keyFingerprint: computeKeyFingerprint(legacyEnvToken),
       configuredAt: null,
@@ -597,7 +604,7 @@ export async function resolveActiveUpdateChannel(projectRoot: string): Promise<R
     owner: fallbackParsed.owner,
     repo: fallbackParsed.repo,
     cleanHttpsUrl: fallbackParsed.cleanHttpsUrl,
-    branch: DEFAULT_BRANCH,
+    branch: fallbackParsed.branch || envBranch,
     token: '',
     keyFingerprint: null,
     configuredAt: null,
@@ -793,13 +800,13 @@ export async function fetchRemoteReleaseMetadata(
   const ts = Date.now();
 
   const jsonHeaders: Record<string, string> = {
-    'User-Agent': 'NetTopology-UpdateEngine/2.0',
+    'User-Agent': 'BasePanel-UpdateEngine/2.0',
     'Accept': 'application/vnd.github.v3+json',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     'Pragma': 'no-cache',
   };
   const rawApiHeaders: Record<string, string> = {
-    'User-Agent': 'NetTopology-UpdateEngine/2.0',
+    'User-Agent': 'BasePanel-UpdateEngine/2.0',
     'Accept': 'application/vnd.github.v3.raw',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     'Pragma': 'no-cache',

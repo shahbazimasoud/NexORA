@@ -244,7 +244,7 @@ export async function sendTestEmail(options: {
     fatal: () => {},
   };
 
-  let panelTitle = 'NetTopology Pro';
+  let panelTitle = 'BasePanel';
   try {
     const { getGeneralSettings } = await import('./db');
     const generalSettings = await getGeneralSettings();
@@ -442,7 +442,7 @@ export async function sendTwoFactorAuthEmail(
 
   // Retrieve outgoing mail gateway settings & general panel settings
   let config: EmailConfig;
-  let panelTitle = 'NetTopology Pro';
+  let panelTitle = 'BasePanel';
   try {
     const { getEmailConfig, getGeneralSettings } = await import('./db');
     config = await getEmailConfig();
@@ -852,7 +852,7 @@ export async function sendCommsCategoryEmailBatch(
   }
 
   let config: EmailConfig;
-  let panelTitle = 'NetTopology Pro';
+  let panelTitle = 'BasePanel';
   let isEn = false;
 
   try {
