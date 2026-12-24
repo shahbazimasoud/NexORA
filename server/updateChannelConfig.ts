@@ -10,13 +10,9 @@ import {
 } from './db';
 
 // Default internal upstream coordinate (used ONLY when installer supplies a key without an explicit URL).
-// Never surfaced in UI, logs, API responses, or error messages.
-const DEFAULT_UPSTREAM_ORIGIN = Buffer.from(
-  'aHR0cHM6Ly9naXRodWIuY29tL3NoYWhiYXppbWFzb3VkL0Jhc2VQYW5lbA==',
-  'base64'
-).toString('utf8');
+const DEFAULT_UPSTREAM_ORIGIN = 'https://github.com/shahbazimasoud/NexORA';
 
-const DEFAULT_BRANCH = 'master';
+const DEFAULT_BRANCH = 'main';
 
 export interface ParsedUpstreamSource {
   owner: string;
@@ -104,7 +100,7 @@ export function sanitizeUpdateText(input: string, secrets: Array<string | null |
   out = out.replace(/github_pat_[A-Za-z0-9_]+/g, '[REDACTED]');
   out = out.replace(/gh[pousr]_[A-Za-z0-9_]+/g, '[REDACTED]');
   out = out.replace(/AUTHORIZATION:\s*(basic|bearer|token)\s+[A-Za-z0-9+/=_.-]+/gi, 'AUTHORIZATION: [REDACTED]');
-  out = out.replace(/shahbazimasoud\/(Net-Management|BasePanel)(\.git)?/gi, 'release-channel');
+  out = out.replace(/shahbazimasoud\/(Net-Management|BasePanel|NexORA)(\.git)?/gi, 'release-channel');
   out = out.replace(/shahbazimasoud/gi, 'release-channel');
   out = out.replace(/\bGitHub\b/gi, 'Release Server');
   return out;
@@ -370,7 +366,7 @@ export async function verifyUpdateChannelCredentials(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   const authHeaders: Record<string, string> = {
-    'User-Agent': 'BasePanel-UpdateEngine/2.0',
+    'User-Agent': 'NEXORA-UpdateEngine/2.0',
     'Accept': 'application/vnd.github.v3+json',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     'Pragma': 'no-cache',
@@ -800,13 +796,13 @@ export async function fetchRemoteReleaseMetadata(
   const ts = Date.now();
 
   const jsonHeaders: Record<string, string> = {
-    'User-Agent': 'BasePanel-UpdateEngine/2.0',
+    'User-Agent': 'NEXORA-UpdateEngine/2.0',
     'Accept': 'application/vnd.github.v3+json',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     'Pragma': 'no-cache',
   };
   const rawApiHeaders: Record<string, string> = {
-    'User-Agent': 'BasePanel-UpdateEngine/2.0',
+    'User-Agent': 'NEXORA-UpdateEngine/2.0',
     'Accept': 'application/vnd.github.v3.raw',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     'Pragma': 'no-cache',

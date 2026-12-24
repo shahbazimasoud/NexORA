@@ -54,6 +54,8 @@ import { patrolRouter } from './server/patrolRoutes';
 import { initPatrolTables } from './server/patrolDb';
 import { keyRouter } from './server/keyRoutes';
 import { initKeyTables } from './server/keyDb';
+import { emergencyRouter } from './server/emergencyRoutes';
+import { initEmergencyTables } from './server/emergencyDb';
 import { initServerTime } from './server/serverTimeManager';
 import {
   getUpdateChannelStatusDto,
@@ -86,12 +88,12 @@ function getPort(): number {
 
 const PORT = getPort();
 const HOST = process.env.HOST || '0.0.0.0';
-const GITHUB_REPO = process.env.GITHUB_REPO || 'shahbazimasoud/BasePanel';
+const GITHUB_REPO = process.env.GITHUB_REPO || 'shahbazimasoud/NexORA';
 const GITHUB_BRANCH_RAW = (process.env.GITHUB_BRANCH || '').trim();
 const GITHUB_BRANCH =
   GITHUB_BRANCH_RAW && !GITHUB_BRANCH_RAW.startsWith('-') && !GITHUB_BRANCH_RAW.includes('..') && /^[A-Za-z0-9._/-]+$/.test(GITHUB_BRANCH_RAW)
     ? GITHUB_BRANCH_RAW
-    : 'master';
+    : 'main';
 const GZIP_MIN_BYTES = 1024;
 
 function executeCommand(
@@ -181,7 +183,7 @@ async function startServer() {
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
       status: 'ok',
-      app: 'BasePanel',
+      app: 'NEXORA',
       version: APP_VERSION,
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
@@ -377,7 +379,7 @@ async function startServer() {
         ? ['-c', `http.extraheader=${buildGitAuthExtraHeader(channelToken)}`]
         : [];
 
-      logs.push(`Starting BasePanel update from branch ${targetBranch}...`);
+      logs.push(`Starting NEXORA update from branch ${targetBranch}...`);
       await executeCommand('git', [...gitPrefix, 'fetch', '--no-tags', targetUrl, targetBranch], projectRoot, 60000);
 
       await executeCommand('git', ['checkout', '--', 'backend/database_store.json'], projectRoot, 5000).catch(() => {});
@@ -448,6 +450,7 @@ async function startServer() {
   app.use('/api', movementRouter);
   app.use('/api', patrolRouter);
   app.use('/api', keyRouter);
+  app.use('/api', emergencyRouter);
   app.use('/api', apiRouter);
 
   // Unknown API route handler
@@ -519,6 +522,11 @@ async function startServer() {
     await initKeyTables();
   } catch (err) {
     console.warn('[KEY] Init tables warning:', (err as any)?.message || err);
+  }
+  try {
+    await initEmergencyTables();
+  } catch (err) {
+    console.warn('[EMG] Init tables warning:', (err as any)?.message || err);
   }
   try {
     await initServerTime();
