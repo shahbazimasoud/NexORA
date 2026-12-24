@@ -12,6 +12,8 @@ import {
 } from '../../services/patrolApi';
 import { PatAssignment, PatMetadata, PatRoute, PatSchedule } from '../../types/patrol';
 import { PatBadge, patInputClass, patPanelClass } from './PatShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDate } from '../../utils/dateLocale';
 
 interface Props {
   isLightMode: boolean;
@@ -112,7 +114,7 @@ export const PatPlanningPage: React.FC<Props> = ({ isLightMode, onStartedPatrol 
             {(meta?.users || []).map((u) => <option key={u.id} value={u.id}>{u.fullName}</option>)}
           </select>
           <input value={assignedTeam} onChange={(e) => setAssignedTeam(e.target.value)} placeholder={isEn ? 'Or team / shift name' : 'یا نام تیم / شیفت'} className={patInputClass(isLightMode)} />
-          <input type="date" value={scheduledDate} onChange={(e) => setScheduledDate(e.target.value)} className={patInputClass(isLightMode)} required />
+          <LocalizedDateInput isEn={isEn} value={scheduledDate} onChange={(v) => setScheduledDate(v)} className={patInputClass(isLightMode)} required />
           <div className="grid grid-cols-2 gap-2">
             <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={patInputClass(isLightMode)} required />
             <input type="time" value={expectedCompletionTime} onChange={(e) => setExpectedCompletionTime(e.target.value)} className={patInputClass(isLightMode)} required />
@@ -152,7 +154,7 @@ export const PatPlanningPage: React.FC<Props> = ({ isLightMode, onStartedPatrol 
                   <td className="p-2 font-mono font-bold">{s.referenceCode}</td>
                   <td className="p-2">{s.routeName}</td>
                   <td className="p-2">{s.assignedUserName || s.assignedTeam || '-'}</td>
-                  <td className="p-2 font-mono text-[11px]">{s.scheduledDate} {s.startTime}–{s.expectedCompletionTime}</td>
+                  <td className="p-2 font-mono text-[11px]">{formatPanelDate(s.scheduledDate, isEn)} {s.startTime}–{s.expectedCompletionTime}</td>
                   <td className="p-2"><PatBadge value={s.status} isEn={isEn} /></td>
                   <td className="p-2 text-end space-x-1 whitespace-nowrap">
                     {(s.status === 'assigned' || s.status === 'scheduled') && (

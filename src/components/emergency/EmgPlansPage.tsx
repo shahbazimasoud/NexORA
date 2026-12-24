@@ -10,6 +10,8 @@ import {
   emgPanelClass,
   EmgSafetyNotice,
 } from './EmgShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDate } from '../../utils/dateLocale';
 
 interface Props {
   isEn: boolean;
@@ -267,8 +269,8 @@ export const EmgPlansPage: React.FC<Props> = ({ isEn, isLightMode }) => {
                 <input className={emgInputClass(isLightMode)} placeholder={isEn ? 'Zones (comma-sep)' : 'زون‌ها (با ویرگول)'} value={planForm.zones} onChange={(e) => setPlanForm({ ...planForm, zones: e.target.value })} />
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <input type="date" className={emgInputClass(isLightMode)} value={planForm.effectiveDate} onChange={(e) => setPlanForm({ ...planForm, effectiveDate: e.target.value })} />
-                <input type="date" className={emgInputClass(isLightMode)} value={planForm.reviewDate} onChange={(e) => setPlanForm({ ...planForm, reviewDate: e.target.value })} />
+                <LocalizedDateInput isEn={isEn} className={emgInputClass(isLightMode)} placeholder={isEn ? 'Effective date' : 'تاریخ اجرا (شمسی)'} value={planForm.effectiveDate} onChange={(v) => setPlanForm({ ...planForm, effectiveDate: v })} />
+                <LocalizedDateInput isEn={isEn} className={emgInputClass(isLightMode)} placeholder={isEn ? 'Review date' : 'تاریخ بازنگری (شمسی)'} value={planForm.reviewDate} onChange={(v) => setPlanForm({ ...planForm, reviewDate: v })} />
               </div>
               <input className={emgInputClass(isLightMode)} placeholder={isEn ? 'Approval authority' : 'مرجع تایید'} value={planForm.approvalAuthority} onChange={(e) => setPlanForm({ ...planForm, approvalAuthority: e.target.value })} />
               <input className={emgInputClass(isLightMode)} placeholder={isEn ? 'Evacuation map reference' : 'مرجع نقشه تخلیه'} value={planForm.evacuationMapRef} onChange={(e) => setPlanForm({ ...planForm, evacuationMapRef: e.target.value })} />
@@ -306,7 +308,7 @@ export const EmgPlansPage: React.FC<Props> = ({ isEn, isLightMode }) => {
                 </div>
                 <div className="text-xs opacity-75">
                   {p.buildingName} • {isEn ? EMG_CATEGORY_LABELS[p.category]?.en : EMG_CATEGORY_LABELS[p.category]?.fa}
-                  {p.reviewDate ? ` • ${isEn ? 'Review' : 'بازنگری'}: ${p.reviewDate}` : ''}
+                  {p.reviewDate ? ` • ${isEn ? 'Review' : 'بازنگری'}: ${formatPanelDate(p.reviewDate, isEn)}` : ''}
                 </div>
                 <p className="text-xs whitespace-pre-wrap opacity-90">{p.instructions}</p>
                 <div className="flex flex-wrap gap-1.5 pt-1">

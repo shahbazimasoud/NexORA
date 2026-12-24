@@ -35,6 +35,7 @@ import {
   Ticket,
   PhoneCall,
 } from 'lucide-react';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 import {
   ExternalApiAuthType,
   ExternalApiErrorCategory,
@@ -395,18 +396,7 @@ function createEmptyDraft(provider: ExternalApiProvider = 'fortigate'): FormDraf
 
 function formatIsoTime(iso: string | null | undefined, isEn: boolean): string {
   if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  try {
-    return d.toLocaleString(isEn ? 'en-US' : 'fa-IR', {
-      month: 'short',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return d.toISOString().slice(0, 16).replace('T', ' ');
-  }
+  return formatPanelDateTime(iso, isEn, { fallback: '—' });
 }
 
 export const ApiIntegrationsTab: React.FC<ApiIntegrationsTabProps> = ({

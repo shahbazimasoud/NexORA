@@ -14,6 +14,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
+import { formatPanelTime } from '../utils/dateLocale';
 import { useUpdate } from '../context/UpdateContext';
 import { ProfileMenu, ThemeSwatchOption } from './header/ProfileMenu';
 import { useAuth } from '../context/AuthContext';
@@ -384,10 +385,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           </div>
                           <div className="text-[10px] opacity-60 mt-0.5 font-mono tabular-nums">
                             {item.senderName} ·{' '}
-                            {new Date(item.createdAt).toLocaleTimeString(isEn ? 'en-US' : 'fa-IR', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
+                            {formatPanelTime(item.createdAt, isEn)}
                           </div>
                         </div>
                         <button

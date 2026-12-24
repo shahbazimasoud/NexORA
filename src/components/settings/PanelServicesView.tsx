@@ -31,6 +31,7 @@ import {
   Info
 } from 'lucide-react';
 import { useLanguage } from '../../i18n';
+import { formatPanelTime } from '../../utils/dateLocale';
 import {
   fetchPanelServices,
   executePanelServiceAction,
@@ -93,7 +94,7 @@ export const PanelServicesView: React.FC<PanelServicesViewProps> = ({
       if (res.success) {
         setServices(res.services || []);
         setMetrics(res.metrics || null);
-        setLastUpdated(new Date().toLocaleTimeString(isEn ? 'en-US' : 'fa-IR'));
+        setLastUpdated(formatPanelTime(new Date(), isEn, { withSeconds: true }));
       } else if (!isSilent) {
         setActionFeedback({
           type: 'error',

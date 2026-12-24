@@ -26,6 +26,7 @@ import {
   Server,
   Clock,
 } from 'lucide-react';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 import type {
   DatabaseDatasetCategory,
   DatabaseDatasetPolicy,
@@ -290,19 +291,7 @@ export const DatabaseStoragePoliciesSection: React.FC<DatabaseStoragePoliciesSec
 
   const formatDateCompact = (iso?: string | null) => {
     if (!iso) return '—';
-    try {
-      const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return iso;
-      return d.toLocaleString(isEn ? 'en-US' : 'fa-IR', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return iso;
-    }
+    return formatPanelDateTime(iso, isEn, { fallback: iso });
   };
 
   const filteredDatasets = useMemo(() => {

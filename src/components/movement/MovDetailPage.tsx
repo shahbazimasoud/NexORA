@@ -13,6 +13,7 @@ import {
 } from '../../services/movementApi';
 import { MovApproval, MovCustodyTransfer, MovDiscrepancy, MovDiscrepancyType, MovEvent, MovItem, MovReceipt, MovRequest } from '../../types/movement';
 import { MovBadge, movInputClass, movPanelClass, MOV_TYPE_LABELS } from './MovShared';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 
 interface Props {
   isLightMode: boolean;
@@ -137,7 +138,7 @@ export const MovDetailPage: React.FC<Props> = ({ isLightMode, movementId, onBack
                 <span className="font-bold">{isEn ? ap.stageLabelEn : ap.stageLabelFa}</span>
                 <MovBadge value={ap.decision === 'approved' ? 'approved' : ap.decision === 'rejected' ? 'rejected' : 'pending_approval'} isEn={isEn} />
               </div>
-              <div className="text-[10px] opacity-65">{ap.approverName ? `${ap.approverName} · ${ap.decidedAt?.slice(0, 16)}` : ap.requiredRole}</div>
+              <div className="text-[10px] opacity-65">{ap.approverName ? `${ap.approverName} · ${ap.decidedAt ? formatPanelDateTime(ap.decidedAt, isEn) : '—'}` : ap.requiredRole}</div>
               {ap.decision === 'pending' && req.status === 'pending_approval' && (
                 <div className="flex gap-1.5 pt-1">
                   <button type="button" onClick={() => act(() => decideMovApproval(req.id, { approvalId: ap.id, decision: 'approved' }), isEn ? 'Stage approved.' : 'مرحله تایید شد.')} className="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 text-[10px] flex items-center gap-1 cursor-pointer"><Check className="w-3 h-3" /> {isEn ? 'Approve' : 'تایید'}</button>
@@ -215,7 +216,7 @@ export const MovDetailPage: React.FC<Props> = ({ isLightMode, movementId, onBack
               <div>
                 <span className="font-bold">{c.previousCustodianName}</span> → <span className="font-bold text-cyan-300">{c.newCustodianName}</span>
                 <span className="opacity-60 mx-2">· {c.stageLabel}</span>
-                <span className="opacity-50 font-mono text-[10px]">{new Date(c.handoverTime).toLocaleString()}</span>
+                <span className="opacity-50 font-mono text-[10px]">{formatPanelDateTime(c.handoverTime, isEn)}</span>
               </div>
               {c.acknowledged ? (
                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">{isEn ? 'Acknowledged' : 'تاییدشده'}</span>
@@ -253,7 +254,7 @@ export const MovDetailPage: React.FC<Props> = ({ isLightMode, movementId, onBack
         {events.map((ev) => (
           <div key={ev.id} className="text-[11px] flex justify-between gap-2 border-b border-white/5 py-1">
             <span><span className="font-mono text-violet-300">{ev.eventType}</span> — {ev.details}</span>
-            <span className="opacity-50 font-mono shrink-0">{new Date(ev.eventTime).toLocaleString()}</span>
+            <span className="opacity-50 font-mono shrink-0">{formatPanelDateTime(ev.eventTime, isEn)}</span>
           </div>
         ))}
       </div>

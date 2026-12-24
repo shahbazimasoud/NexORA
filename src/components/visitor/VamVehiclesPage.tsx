@@ -22,6 +22,7 @@ import {
 } from '../../services/visitorApi';
 import { VehicleFormModal } from './VamModals';
 import { vamInputClass, vamPanelClass } from './VamShared';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 
 export const VamVehiclesPage: React.FC<{
   mode: 'records' | 'history';
@@ -241,7 +242,7 @@ export const VamVehiclesPage: React.FC<{
                         )}
                       </td>
                       <td className="px-3 py-2.5 font-mono text-[11px] text-slate-400">
-                        {v.lastAccessAt ? new Date(v.lastAccessAt).toLocaleString() : '—'}
+                        {v.lastAccessAt ? formatPanelDateTime(v.lastAccessAt, isEn) : '—'}
                       </td>
                       <td className="px-3 py-2.5 text-end whitespace-nowrap space-x-1.5 space-x-reverse">
                         <button
@@ -303,7 +304,7 @@ export const VamVehiclesPage: React.FC<{
                 ) : (
                   events.map((ev) => (
                     <tr key={ev.id} className={isLightMode ? 'hover:bg-slate-50' : 'hover:bg-white/[0.03]'}>
-                      <td className="px-3 py-2.5 font-mono text-[11px]">{new Date(ev.createdAt).toLocaleString()}</td>
+                      <td className="px-3 py-2.5 font-mono text-[11px]">{formatPanelDateTime(ev.createdAt, isEn)}</td>
                       <td className="px-3 py-2.5">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                           ev.plateMismatch

@@ -27,6 +27,7 @@ import {
 import { unblockAuthTargetApi } from '../../services/api';
 import { ModalHeaderControls } from '../common/ModalHeaderControls';
 import { FieldInfoTooltip } from '../common/FieldInfoTooltip';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 
 export interface BlockedAccessManagementSectionProps {
   isLightMode?: boolean;
@@ -117,19 +118,8 @@ export const BlockedAccessManagementSection: React.FC<BlockedAccessManagementSec
   }, [entries, summary]);
 
   const formatExactDateTime = (iso?: string | null) => {
-    if (!iso) return isEn ? '—' : '—';
-    try {
-      return new Date(iso).toLocaleString(isEn ? 'en-US' : 'fa-IR', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      });
-    } catch {
-      return formatDateTime(iso);
-    }
+    if (!iso) return '—';
+    return formatPanelDateTime(iso, isEn, { withSeconds: true, fallback: formatDateTime(iso) });
   };
 
   const handleConfirmUnblock = async (e: React.FormEvent) => {

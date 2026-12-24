@@ -36,6 +36,8 @@ import {
   LogbookEntryModal,
   ShiftHandoverModal,
 } from './IncModals';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
 
 export const IncLogbookPage: React.FC<{
   mode: 'daily' | 'all';
@@ -245,7 +247,7 @@ export const IncLogbookPage: React.FC<{
               <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3" />
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={isEn ? 'Search logbook...' : 'جستجو در وقایع...'} className={`${inputCls} ps-9`} />
             </div>
-            <input type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className={inputCls} />
+            <LocalizedDateInput isEn={isEn} value={dateFilter} onChange={(v) => setDateFilter(v)} className={inputCls} />
             <select value={buildingId} onChange={(e) => setBuildingId(e.target.value)} className={inputCls}>
               <option value="all">{isEn ? 'All Buildings' : 'همه ساختمان‌ها'}</option>
               {(metadata?.buildings || []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -293,7 +295,7 @@ export const IncLogbookPage: React.FC<{
                     )}
                   </div>
                   <div className="font-mono text-[10px] text-slate-400 shrink-0">
-                    {entry.buildingName} · {entry.entryDate} {entry.entryTime} · {entry.registeredByName}
+                    {entry.buildingName} · {formatPanelDate(entry.entryDate, isEn)} {entry.entryTime} · {entry.registeredByName}
                   </div>
                 </div>
 
@@ -410,7 +412,7 @@ export const IncLogbookPage: React.FC<{
                     {ho.status === 'acknowledged' ? (isEn ? 'Acknowledged' : 'تاییدشده') : (isEn ? 'Pending Ack' : 'در انتظار تایید')}
                   </span>
                 </div>
-                <span className="font-mono text-[10px] text-slate-400">{ho.outgoingUserName} · {new Date(ho.handoverAt).toLocaleString()}</span>
+                <span className="font-mono text-[10px] text-slate-400">{ho.outgoingUserName} · {formatPanelDateTime(ho.handoverAt, isEn)}</span>
               </div>
 
               {ho.ongoingIssues && <div><span className="text-slate-400 font-semibold">{isEn ? 'Ongoing: ' : 'موضوعات جاری: '}</span>{ho.ongoingIssues}</div>}
@@ -436,7 +438,7 @@ export const IncLogbookPage: React.FC<{
               {ho.acks.length > 0 && (
                 <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-200">
                   {ho.acks.map((ack) => (
-                    <div key={ack.id}>{ack.acknowledgedByName} ({new Date(ack.acknowledgedAt).toLocaleString()}){ack.notes ? ` — ${ack.notes}` : ''}</div>
+                    <div key={ack.id}>{ack.acknowledgedByName} ({formatPanelDateTime(ack.acknowledgedAt, isEn)}){ack.notes ? ` — ${ack.notes}` : ''}</div>
                   ))}
                 </div>
               )}
@@ -483,7 +485,7 @@ export const IncLogbookPage: React.FC<{
                 <div key={h.id} className="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-1">
                   <div className="flex justify-between gap-2">
                     <span className="font-bold text-amber-300">{h.changeType}</span>
-                    <span className="font-mono text-[10px] text-slate-400">{h.actorName} · {new Date(h.createdAt).toLocaleString()}</span>
+                    <span className="font-mono text-[10px] text-slate-400">{h.actorName} · {formatPanelDateTime(h.createdAt, isEn)}</span>
                   </div>
                   {h.note && <div className="text-slate-300">{h.note}</div>}
                   {h.previousSnapshot && (

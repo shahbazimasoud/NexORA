@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { formatPanelDate, formatPanelTime } from '../../utils/dateLocale';
 import {
   MessageSquare,
   Hash,
@@ -307,14 +308,7 @@ const FloatingChatBox: React.FC<FloatingChatBoxProps> = ({
 
   const formatTime = (iso?: string | null) => {
     if (!iso) return '';
-    try {
-      return new Date(iso).toLocaleString(isEn ? 'en-US' : 'fa-IR', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return '';
-    }
+    return formatPanelTime(iso, isEn, { fallback: '' });
   };
 
   const handleSend = async (e?: React.FormEvent) => {
@@ -1983,14 +1977,7 @@ export const FooterTeamChatDock: React.FC<FooterTeamChatDockProps> = ({
 
   const formatListTime = (iso?: string | null) => {
     if (!iso) return '';
-    try {
-      return new Date(iso).toLocaleDateString(isEn ? 'en-US' : 'fa-IR', {
-        month: 'short',
-        day: 'numeric',
-      });
-    } catch {
-      return '';
-    }
+    return formatPanelDate(iso, isEn, '');
   };
 
   return (

@@ -11,6 +11,7 @@ import {
   emgPanelClass,
   EmgSafetyNotice,
 } from './EmgShared';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 
 interface Props {
   isEn: boolean;
@@ -381,7 +382,7 @@ export const EmgCommandPage: React.FC<Props> = ({ isEn, isLightMode }) => {
                       <div key={t.id} className="p-2 rounded-xl bg-slate-500/10">
                         <div className="flex justify-between opacity-65">
                           <span>{t.actorName} ({t.source})</span>
-                          <span>{new Date(t.createdAt).toLocaleString()}</span>
+                          <span>{formatPanelDateTime(t.createdAt, isEn)}</span>
                         </div>
                         <div className="mt-0.5">{t.message}</div>
                       </div>

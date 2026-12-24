@@ -36,6 +36,7 @@ import {
   updateIncidentApi,
 } from '../../services/incidentApi';
 import { incInputClass, SHIFT_LABELS, SOURCE_LABELS } from './IncShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
 
 function computeSuggestedPriority(meta: IncMetadata | null, severity: IncSeverity, impact: IncImpact): IncPriority {
   const rules = meta?.priorityRules || [];
@@ -264,7 +265,7 @@ export const IncidentFormModal: React.FC<{
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Incident Date *' : 'تاریخ وقوع *'}</label>
-              <input type="date" value={incidentDate} onChange={(e) => setIncidentDate(e.target.value)} className={inputCls} disabled={Boolean(incidentToEdit)} required />
+              <LocalizedDateInput isEn={isEn} value={incidentDate} onChange={(v) => setIncidentDate(v)} className={inputCls} disabled={Boolean(incidentToEdit)} required />
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Incident Time *' : 'ساعت وقوع *'}</label>
@@ -350,7 +351,7 @@ export const IncidentFormModal: React.FC<{
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Expected Resolution Date' : 'مهلت حل حادثه'}</label>
-              <input type="date" value={expectedResolutionDate} onChange={(e) => setExpectedResolutionDate(e.target.value)} className={inputCls} />
+              <LocalizedDateInput isEn={isEn} value={expectedResolutionDate} onChange={(v) => setExpectedResolutionDate(v)} className={inputCls} />
             </div>
           </div>
         </div>
@@ -450,7 +451,7 @@ export const IncidentAssignModal: React.FC<{
           </div>
           <div>
             <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Expected Resolution Date' : 'مهلت حل حادثه'}</label>
-            <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={inputCls} />
+            <LocalizedDateInput isEn={isEn} value={dueDate} onChange={(v) => setDueDate(v)} className={inputCls} />
           </div>
           <div>
             <label className="block text-[11px] font-semibold mb-1">
@@ -653,7 +654,7 @@ export const CorrectiveActionModal: React.FC<{
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Due Date' : 'مهلت انجام'}</label>
-              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={inputCls} />
+              <LocalizedDateInput isEn={isEn} value={dueDate} onChange={(v) => setDueDate(v)} className={inputCls} />
             </div>
           </div>
           <div>

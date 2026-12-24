@@ -28,6 +28,8 @@ import {
   updateVamPerson,
 } from '../../services/visitorApi';
 import { PERSON_CATEGORIES, vamInputClass } from './VamShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 
 // ------------------------------------------------------------------------------
 // Create / Edit Person Modal (with live duplicate search before create)
@@ -348,7 +350,7 @@ export const VisitRequestModal: React.FC<{
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Visit Date *' : 'تاریخ مراجعه *'}</label>
-              <input type="date" value={visitDate} onChange={(e) => setVisitDate(e.target.value)} className={inputCls} required />
+              <LocalizedDateInput isEn={isEn} value={visitDate} onChange={(v) => setVisitDate(v)} className={inputCls} required />
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Expected Arrival' : 'ساعت ورود'}</label>
@@ -424,7 +426,7 @@ export const AccessPassModal: React.FC<{
             {hostName && <div className="text-xs text-slate-400">{isEn ? 'Host' : 'میزبان'}: {hostName}</div>}
             <div className="text-xs text-slate-400">{isEn ? 'Building' : 'ساختمان'}: {pass.authorizedBuildingName}</div>
             <div className="text-[11px] font-mono text-slate-500">
-              {new Date(pass.validFrom).toLocaleString()} → {new Date(pass.validUntil).toLocaleString()}
+              {formatPanelDateTime(pass.validFrom, isEn)} → {formatPanelDateTime(pass.validUntil, isEn)}
             </div>
           </div>
           {pass.rawToken && (
@@ -571,12 +573,12 @@ export const RestrictionFormModal: React.FC<{
             )}
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Start Date *' : 'تاریخ شروع *'}</label>
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputCls} required />
+              <LocalizedDateInput isEn={isEn} value={startDate} onChange={(v) => setStartDate(v)} className={inputCls} required />
             </div>
             {restrictionType === 'temporary' && (
               <div>
                 <label className="block text-[11px] font-semibold mb-1">{isEn ? 'End Date *' : 'تاریخ پایان *'}</label>
-                <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputCls} required />
+                <LocalizedDateInput isEn={isEn} value={endDate} onChange={(v) => setEndDate(v)} className={inputCls} required />
               </div>
             )}
             <div className="sm:col-span-2">
@@ -679,11 +681,11 @@ export const ExceptionAuthModal: React.FC<{
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Valid From *' : 'شروع اعتبار *'}</label>
-              <input type="datetime-local" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} className={inputCls} required />
+              <LocalizedDateInput isEn={isEn} type="datetime-local" value={validFrom} onChange={(v) => setValidFrom(v)} className={inputCls} required />
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Valid Until *' : 'پایان اعتبار *'}</label>
-              <input type="datetime-local" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} className={inputCls} required />
+              <LocalizedDateInput isEn={isEn} type="datetime-local" value={validUntil} onChange={(v) => setValidUntil(v)} className={inputCls} required />
             </div>
           </div>
           <div>

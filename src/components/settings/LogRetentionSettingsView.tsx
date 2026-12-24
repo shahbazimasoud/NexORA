@@ -36,6 +36,7 @@ import {
 } from '../../services/api';
 import { FieldInfoTooltip } from '../common/FieldInfoTooltip';
 import { useLanguage } from '../../i18n';
+import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
 import { useAuth } from '../../context/AuthContext';
 import { isUserSuperAdmin } from '../../utils/rbac';
 import { APP_VERSION } from '../../appVersion';
@@ -260,19 +261,7 @@ export const LogRetentionSettingsView: React.FC<LogRetentionSettingsViewProps> =
   // Format Timestamps
   const formatTimestamp = (isoString?: string | null) => {
     if (!isoString) return isEn ? 'No records recorded' : 'هیچ رکوردی ثبت نشده است';
-    try {
-      const d = new Date(isoString);
-      if (isNaN(d.getTime())) return isoString;
-      return d.toLocaleString(isEn ? 'en-US' : 'fa-IR', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return isoString;
-    }
+    return formatPanelDateTime(isoString, isEn, { fallback: isoString });
   };
 
   return (
@@ -1065,7 +1054,7 @@ export const LogRetentionSettingsView: React.FC<LogRetentionSettingsViewProps> =
               <span>Srv Logs: {purgeResult.deletedServerLogs}</span>
               <span>Portal Logs: {purgeResult.deletedPortalLogs}</span>
               <span>Security Logs: {purgeResult.deletedAuditLogs}</span>
-              <span>Cutoff: {new Date(purgeResult.cutoffDate).toLocaleDateString()}</span>
+              <span>Cutoff: {formatPanelDate(purgeResult.cutoffDate, isEn)}</span>
             </div>
           </div>
         )}

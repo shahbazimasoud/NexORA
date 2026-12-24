@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { AuditReportScheduleConfig } from '../../types';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 
 export interface AuditEmailReportsListPanelProps {
   reportsList: AuditReportScheduleConfig[];
@@ -342,7 +343,7 @@ export const AuditEmailReportsListPanel: React.FC<AuditEmailReportsListPanelProp
                     </td>
                     <td className="px-3 py-3.5 whitespace-nowrap text-slate-400 font-mono text-[11px]">
                       {report.lastSentAt
-                        ? new Date(report.lastSentAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')
+                        ? formatPanelDateTime(report.lastSentAt, isEn)
                         : isEn
                         ? 'Never'
                         : 'ارسال نشده'}

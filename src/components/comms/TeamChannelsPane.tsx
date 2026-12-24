@@ -32,6 +32,7 @@ import {
   CommsSeverity,
 } from '../../types';
 import { useLanguage } from '../../i18n';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 import { useAuth } from '../../context/AuthContext';
 import { useModalDock } from '../../context/ModalDockContext';
 import { ModalHeaderControls } from '../common/ModalHeaderControls';
@@ -450,16 +451,7 @@ export const TeamChannelsPane: React.FC<TeamChannelsPaneProps> = ({
 
   const formatShortTime = (iso?: string | null) => {
     if (!iso) return '';
-    try {
-      return new Date(iso).toLocaleString(isEn ? 'en-US' : 'fa-IR', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return iso;
-    }
+    return formatPanelDateTime(iso, isEn, { fallback: iso });
   };
 
   const handleSendThreadMessage = async (e?: React.FormEvent) => {

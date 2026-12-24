@@ -3,6 +3,7 @@ import { BarChart3, RefreshCw } from 'lucide-react';
 import { useLanguage } from '../../i18n';
 import { fetchKeyReports } from '../../services/keyApi';
 import { keyInputClass, keyPanelClass } from './KeyShared';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 
 interface Props {
   isLightMode: boolean;
@@ -61,7 +62,7 @@ export const KeyReportsPage: React.FC<Props> = ({ isLightMode }) => {
                 <td className="p-2">{r.person}</td>
                 <td className="p-2">{r.scope}</td>
                 <td className="p-2 font-mono">{r.status}</td>
-                <td className="p-2 font-mono text-[10px]">{new Date(r.timestamp).toLocaleString()}</td>
+                <td className="p-2 font-mono text-[10px]">{formatPanelDateTime(r.timestamp, isEn)}</td>
               </tr>
             ))}
           </tbody>

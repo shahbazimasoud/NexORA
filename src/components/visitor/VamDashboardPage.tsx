@@ -15,6 +15,8 @@ import {
 import { VamDashboardSummary, VamMetadata } from '../../types/visitor';
 import { fetchVamDashboard, fetchVamMetadata } from '../../services/visitorApi';
 import { StatusBadge, vamInputClass, vamPanelClass } from './VamShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 
 export const VamDashboardPage: React.FC<{
   isEn: boolean;
@@ -95,8 +97,8 @@ export const VamDashboardPage: React.FC<{
 
       {/* Filters */}
       <div className={`p-4 rounded-2xl ${panelCls} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3`}>
-        <input type="date" value={filters.dateFrom} onChange={(e) => setFilters({ ...filters, dateFrom: e.target.value })} className={inputCls} />
-        <input type="date" value={filters.dateTo} onChange={(e) => setFilters({ ...filters, dateTo: e.target.value })} className={inputCls} />
+        <LocalizedDateInput isEn={isEn} value={filters.dateFrom} onChange={(v) => setFilters({ ...filters, dateFrom: v })} className={inputCls} placeholder={isEn ? 'From date' : 'از تاریخ'} />
+        <LocalizedDateInput isEn={isEn} value={filters.dateTo} onChange={(v) => setFilters({ ...filters, dateTo: v })} className={inputCls} placeholder={isEn ? 'To date' : 'تا تاریخ'} />
         <select value={filters.buildingId} onChange={(e) => setFilters({ ...filters, buildingId: e.target.value })} className={inputCls}>
           <option value="all">{isEn ? 'All Buildings' : 'همه ساختمان‌ها'}</option>
           {(metadata?.buildings || []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -205,7 +207,7 @@ export const VamDashboardPage: React.FC<{
                 <tr><td colSpan={5} className="p-6 text-center text-slate-400">{isEn ? 'No events yet.' : 'رویدادی ثبت نشده است.'}</td></tr>
               ) : (summary?.recentEvents || []).map((ev) => (
                 <tr key={ev.id}>
-                  <td className="px-3 py-2 font-mono text-[11px]">{new Date(ev.createdAt).toLocaleString()}</td>
+                  <td className="px-3 py-2 font-mono text-[11px]">{formatPanelDateTime(ev.createdAt, isEn)}</td>
                   <td className="px-3 py-2 font-mono text-[11px]">{ev.eventType}</td>
                   <td className="px-3 py-2">{ev.personName || '-'}</td>
                   <td className="px-3 py-2">{ev.buildingName || '-'}</td>

@@ -53,6 +53,7 @@ import {
   IncidentFormModal,
   IncidentStatusModal,
 } from './IncModals';
+import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
 
 type DetailTab = 'overview' | 'timeline' | 'investigation' | 'actions' | 'evidence' | 'related' | 'closure';
 
@@ -420,12 +421,12 @@ export const IncDetailPage: React.FC<{
                 { k: isEn ? 'Building' : 'ساختمان', v: incident.buildingName || '-' },
                 { k: isEn ? 'Floor / Location' : 'طبقه / موقعیت', v: incident.floorLocation || '-' },
                 { k: isEn ? 'Category' : 'دسته‌بندی', v: isEn ? (incident.categoryName || '-') : (incident.categoryNameFa || incident.categoryName || '-') },
-                { k: isEn ? 'Incident Date / Time' : 'زمان وقوع', v: `${incident.incidentDate} ${incident.incidentTime}` },
+                { k: isEn ? 'Incident Date / Time' : 'زمان وقوع', v: `${formatPanelDate(incident.incidentDate, isEn)} ${incident.incidentTime}` },
                 { k: isEn ? 'Impact' : 'میزان اثر', v: incident.impact },
                 { k: isEn ? 'Source' : 'منبع گزارش', v: SOURCE_LABELS[incident.source] ? (isEn ? SOURCE_LABELS[incident.source].en : SOURCE_LABELS[incident.source].fa) : incident.source },
                 { k: isEn ? 'Reporter' : 'گزارش‌دهنده', v: incident.reporterName || incident.createdByName || '-' },
                 { k: isEn ? 'Assigned To' : 'مسئول بررسی', v: incident.assignedToName || (isEn ? 'Unassigned' : 'ارجاع‌نشده') },
-                { k: isEn ? 'Expected Resolution' : 'مهلت حل', v: incident.expectedResolutionDate || '-' },
+                { k: isEn ? 'Expected Resolution' : 'مهلت حل', v: incident.expectedResolutionDate ? formatPanelDate(incident.expectedResolutionDate, isEn) : '-' },
                 { k: isEn ? 'Reopened Count' : 'تعداد بازگشایی', v: String(incident.reopenedCount || 0) },
               ].map((row) => (
                 <div key={row.k} className="flex justify-between gap-2 p-2.5 rounded-xl bg-white/[0.03] border border-white/10">
@@ -454,7 +455,7 @@ export const IncDetailPage: React.FC<{
                 </div>
                 <div className="text-[11px] text-slate-400 font-mono shrink-0 text-end">
                   <div>{ev.actorName}</div>
-                  <div>{new Date(ev.createdAt).toLocaleString()}</div>
+                  <div>{formatPanelDateTime(ev.createdAt, isEn)}</div>
                 </div>
               </div>
             ))}
@@ -500,7 +501,7 @@ export const IncDetailPage: React.FC<{
                       {entry.title && <span className="font-bold">{entry.title}</span>}
                       {entry.isConfidential && <Lock className="w-3.5 h-3.5 text-amber-400" />}
                     </div>
-                    <span className="font-mono text-[10px] text-slate-400">{entry.authorName} · {new Date(entry.createdAt).toLocaleString()}</span>
+                    <span className="font-mono text-[10px] text-slate-400">{entry.authorName} · {formatPanelDateTime(entry.createdAt, isEn)}</span>
                   </div>
                   <p className="whitespace-pre-wrap text-slate-200">
                     {entry.isRedacted ? (isEn ? '[Confidential investigation entry]' : '[گزارش بررسی محرمانه]') : entry.content}
@@ -534,7 +535,7 @@ export const IncDetailPage: React.FC<{
                     )}
                   </div>
                   <div className="text-[11px] text-slate-400 font-mono">
-                    {act.responsibleName || '-'} · {isEn ? 'Due:' : 'مهلت:'} {act.dueDate || '-'}
+                    {act.responsibleName || '-'} · {isEn ? 'Due:' : 'مهلت:'} {act.dueDate ? formatPanelDate(act.dueDate, isEn) : '-'}
                   </div>
                 </div>
                 {act.description && <p className="text-slate-300">{act.description}</p>}
@@ -698,7 +699,7 @@ export const IncDetailPage: React.FC<{
                 <div key={lb.id} className="p-3 rounded-xl bg-white/[0.03] border border-white/10 mb-2">
                   <div className="flex justify-between gap-2">
                     <span className="font-bold">{lb.referenceCode} — {lb.title}</span>
-                    <span className="font-mono text-[10px] text-slate-400">{lb.entryDate} {lb.entryTime}</span>
+                    <span className="font-mono text-[10px] text-slate-400">{formatPanelDate(lb.entryDate, isEn)} {lb.entryTime}</span>
                   </div>
                   <p className="text-slate-400 mt-1">{lb.description}</p>
                 </div>
@@ -741,7 +742,7 @@ export const IncDetailPage: React.FC<{
                   ) : assignments.map((a) => (
                     <div key={a.id} className="p-2.5 rounded-xl bg-white/[0.03] border border-white/10">
                       <div className="font-semibold">{a.previousAssigneeName || '-'} → {a.newAssigneeName || '-'}</div>
-                      <div className="text-[11px] text-slate-400">{a.assignedByName} · {new Date(a.createdAt).toLocaleString()}</div>
+                      <div className="text-[11px] text-slate-400">{a.assignedByName} · {formatPanelDateTime(a.createdAt, isEn)}</div>
                       {a.reason && <div className="text-slate-300 mt-1">{a.reason}</div>}
                     </div>
                   ))}
@@ -755,7 +756,7 @@ export const IncDetailPage: React.FC<{
                   ) : statusHistory.map((h) => (
                     <div key={h.id} className="p-2.5 rounded-xl bg-white/[0.03] border border-white/10">
                       <div className="font-semibold">{h.previousStatus || '-'} → {h.newStatus}</div>
-                      <div className="text-[11px] text-slate-400">{h.actorName} · {new Date(h.createdAt).toLocaleString()}</div>
+                      <div className="text-[11px] text-slate-400">{h.actorName} · {formatPanelDateTime(h.createdAt, isEn)}</div>
                       {h.reason && <div className="text-slate-300 mt-1">{h.reason}</div>}
                     </div>
                   ))}

@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { formatPanelTime } from '../../utils/dateLocale';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
 import {
   Settings,
   Sliders,
@@ -522,7 +524,7 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
 
       const data = await res.json();
       setHealthData(data);
-      setLastCheckTime(new Date().toLocaleTimeString(isEn ? 'en-US' : 'fa-IR'));
+      setLastCheckTime(formatPanelTime(new Date(), isEn, { withSeconds: true }));
     } catch (err: any) {
       setFetchError(err?.message || (isEn ? 'Connection failed' : 'خطا در ارتباط با سرور'));
     } finally {
@@ -4223,7 +4225,7 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
               {/* Date Input */}
               <div className="space-y-1.5">
                 <label className={`text-xs font-semibold flex items-center gap-1.5 ${isLightMode ? 'text-slate-700' : 'text-slate-300'}`}>
-                  <span>{isEn ? 'Target Date (YYYY-MM-DD)' : 'تاریخ مورد نظر (میلادی)'}</span>
+                  <span>{isEn ? 'Target Date (YYYY-MM-DD)' : 'تاریخ مورد نظر (شمسی)'}</span>
                   <FieldInfoTooltip
                     isEn={isEn}
                     isLightMode={isLightMode}
@@ -4233,14 +4235,14 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                     infoWhyEn="Allows correcting inaccurate system dates in isolated datacenters."
                     infoWhyFa="جهت اصلاح تاریخ اشتباه در دیتاسنترهای ایزوله و بدون دسترسی به اینترنت."
                     infoExampleEn="2026-10-09"
-                    infoExampleFa="2026-10-09"
+                    infoExampleFa="۱۴۰۵/۰۷/۱۷"
                   />
                 </label>
-                <input
-                  type="date"
+                <LocalizedDateInput
                   value={manualDateInput}
-                  onChange={(e) => setManualDateInput(e.target.value)}
+                  onChange={setManualDateInput}
                   required
+                  isEn={isEn}
                   className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border transition focus:outline-none focus:border-cyan-500 font-mono ${
                     isLightMode
                       ? 'bg-slate-50 border-slate-300 text-slate-900'

@@ -3,6 +3,8 @@ import { CalendarDays, Plus } from 'lucide-react';
 import { emergencyApi, EmgMetadata } from '../../services/emergencyApi';
 import { EmgDrill, EmgScenario } from '../../types/emergency';
 import { EmgBadge, EMG_CATEGORY_LABELS, emgInputClass, emgPanelClass } from './EmgShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 
 interface Props {
   isEn: boolean;
@@ -108,7 +110,7 @@ export const EmgDrillsPage: React.FC<Props> = ({ isEn, isLightMode }) => {
                 {scenarios.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </div>
-            <input required type="datetime-local" className={emgInputClass(isLightMode)} value={form.plannedStartAt} onChange={(e) => setForm({ ...form, plannedStartAt: e.target.value })} />
+            <LocalizedDateInput isEn={isEn} required type="datetime-local" className={emgInputClass(isLightMode)} value={form.plannedStartAt} onChange={(v) => setForm({ ...form, plannedStartAt: v })} />
             <input type="number" className={emgInputClass(isLightMode)} placeholder={isEn ? 'Expected participants' : 'تعداد شرکت‌کنندگان پیش‌بینی‌شده'} value={form.expectedParticipantsCount} onChange={(e) => setForm({ ...form, expectedParticipantsCount: e.target.value })} />
             <textarea rows={2} className={emgInputClass(isLightMode)} placeholder={isEn ? 'Objectives' : 'اهداف مانور'} value={form.objectives} onChange={(e) => setForm({ ...form, objectives: e.target.value })} />
             <button type="submit" className="w-full px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
@@ -130,7 +132,7 @@ export const EmgDrillsPage: React.FC<Props> = ({ isEn, isLightMode }) => {
                 <EmgBadge value={d.status} isEn={isEn} />
               </div>
               <div className="text-xs opacity-75">
-                {d.buildingName} • {new Date(d.plannedStartAt).toLocaleString()} • {isEn ? 'Expected' : 'شرکت‌کنندگان'}: {d.expectedParticipantsCount}
+                {d.buildingName} • {formatPanelDateTime(d.plannedStartAt, isEn)} • {isEn ? 'Expected' : 'شرکت‌کنندگان'}: {d.expectedParticipantsCount}
               </div>
               {canManage && (
                 <div className="flex flex-wrap gap-1.5">

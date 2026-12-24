@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { APP_VERSION, ReleaseNote } from '../../appVersion';
 import { useLanguage } from '../../i18n';
+import { formatPanelDateTime, formatPanelTime } from '../../utils/dateLocale';
 import { useUpdate } from '../../context/UpdateContext';
 import { useAuth } from '../../context/AuthContext';
 import { canUserCheckUpdate, canUserPerformUpdate } from '../../utils/rbac';
@@ -871,7 +872,7 @@ export const PanelUpdateSettingsView: React.FC<PanelUpdateSettingsViewProps> = (
                 ? 'bg-white border-emerald-300 text-emerald-800'
                 : 'bg-slate-900 border-emerald-500/30 text-emerald-300'
             }`}>
-              {isEn ? `Checked: ${new Date(lastCheckedAt).toLocaleTimeString()}` : `آخرین بررسی: ${new Date(lastCheckedAt).toLocaleTimeString('fa-IR')}`}
+              {isEn ? `Checked: ${formatPanelTime(lastCheckedAt, true, { withSeconds: true })}` : `آخرین بررسی: ${formatPanelTime(lastCheckedAt, false, { withSeconds: true })}`}
             </span>
           )}
         </div>
@@ -1064,9 +1065,9 @@ export const PanelUpdateSettingsView: React.FC<PanelUpdateSettingsViewProps> = (
                   </div>
                   <div className="font-mono truncate">
                     {channelStatus.verifiedAt
-                      ? new Date(channelStatus.verifiedAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')
+                      ? formatPanelDateTime(channelStatus.verifiedAt, isEn)
                       : channelStatus.configuredAt
-                      ? new Date(channelStatus.configuredAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')
+                      ? formatPanelDateTime(channelStatus.configuredAt, isEn)
                       : (isEn ? 'Active' : 'فعال')}
                   </div>
                 </div>

@@ -10,6 +10,8 @@ import {
 } from '../../services/parkingApi';
 import { PrkAssignment, PrkMetadata, PrkSpace } from '../../types/parking';
 import { PrkBadge, prkInputClass, prkPanelClass } from './PrkShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDate } from '../../utils/dateLocale';
 
 interface Props {
   isLightMode: boolean;
@@ -140,7 +142,7 @@ export const PrkAssignmentsPage: React.FC<Props> = ({ isLightMode }) => {
                 <td className="p-2 font-semibold">{a.personName}</td>
                 <td className="p-2 font-mono">{a.licensePlate || '-'}</td>
                 <td className="p-2">{a.allocationMethod === 'admin_direct' ? (isEn ? 'Admin Direct' : 'تخصیص مستقیم') : (isEn ? 'Employee Request' : 'درخواست کارمند')}</td>
-                <td className="p-2 font-mono text-[11px]">{a.startDate} → {a.endDate || '∞'}</td>
+                <td className="p-2 font-mono text-[11px]">{formatPanelDate(a.startDate, isEn)} → {a.endDate ? formatPanelDate(a.endDate, isEn) : '∞'}</td>
                 <td className="p-2"><PrkBadge value={a.status} isEn={isEn} /></td>
                 <td className="p-2 text-end">
                   {canManage && (
@@ -194,11 +196,11 @@ export const PrkAssignmentsPage: React.FC<Props> = ({ isLightMode }) => {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-[11px] font-semibold block mb-1">{isEn ? 'Start Date' : 'تاریخ شروع'}</label>
-                  <input type="date" required value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} className={prkInputClass(isLightMode)} />
+                  <LocalizedDateInput isEn={isEn} required value={form.startDate} onChange={(v) => setForm({ ...form, startDate: v })} className={prkInputClass(isLightMode)} />
                 </div>
                 <div>
                   <label className="text-[11px] font-semibold block mb-1">{isEn ? 'End Date (Optional)' : 'تاریخ پایان (موقت)'}</label>
-                  <input type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} className={prkInputClass(isLightMode)} />
+                  <LocalizedDateInput isEn={isEn} value={form.endDate} onChange={(v) => setForm({ ...form, endDate: v })} className={prkInputClass(isLightMode)} />
                 </div>
               </div>
               {canManage && (

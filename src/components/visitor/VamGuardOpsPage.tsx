@@ -35,6 +35,7 @@ import {
 } from '../../services/visitorApi';
 import { AccessPassModal, PersonFormModal, VisitRequestModal } from './VamModals';
 import { StatusBadge, vamInputClass, vamPanelClass } from './VamShared';
+import { formatPanelDateTime, formatPanelTime } from '../../utils/dateLocale';
 
 const EVENT_TYPE_LABELS: Record<string, { fa: string; en: string }> = {
   visitor_entry: { fa: 'ورود مراجع', en: 'Visitor Entry' },
@@ -447,7 +448,7 @@ export const VamGuardOpsPage: React.FC<{
                     return (
                       <tr key={ev.id} className={isLightMode ? 'hover:bg-slate-50' : 'hover:bg-white/[0.03]'}>
                         <td className="px-3 py-2.5 font-mono text-[11px] whitespace-nowrap">
-                          {new Date(ev.createdAt).toLocaleString()}
+                          {formatPanelDateTime(ev.createdAt, isEn)}
                         </td>
                         <td className="px-3 py-2.5 whitespace-nowrap">
                           <span className="font-semibold">{isEn ? label.en : label.fa}</span>
@@ -539,7 +540,7 @@ export const VamGuardOpsPage: React.FC<{
                         </div>
                         {req.checkedInAt && (
                           <div className="text-[10px] text-emerald-400 font-mono">
-                            IN: {new Date(req.checkedInAt).toLocaleTimeString()}
+                            IN: {formatPanelTime(req.checkedInAt, isEn)}
                           </div>
                         )}
                       </td>

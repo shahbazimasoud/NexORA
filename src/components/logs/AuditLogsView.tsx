@@ -41,6 +41,7 @@ import {
   fetchAuthBlocklistApi,
 } from '../../services/api';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
 import { fetchVamEvents } from '../../services/visitorApi';
 import { VamVisitEvent } from '../../types/visitor';
 
@@ -68,13 +69,11 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
   const canViewGeneralAuditLogs = !effectivePolicy || isSuper || Boolean(effectivePolicy.canViewLogs);
   const formatDateTime = (iso: string) => {
     if (!iso) return '-';
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(isEn ? 'en-US' : 'fa-IR');
+    return formatPanelDateTime(iso, isEn, { fallback: iso });
   };
   const formatDateOnly = (iso: string) => {
     if (!iso) return '-';
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(isEn ? 'en-US' : 'fa-IR');
+    return formatPanelDate(iso, isEn, iso);
   };
 
   const [activeSection, setActiveSection] = useState<ActiveLogSection>(

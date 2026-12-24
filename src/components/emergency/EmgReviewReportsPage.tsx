@@ -3,6 +3,8 @@ import { ClipboardCheck, FileText, BarChart3, Download } from 'lucide-react';
 import { emergencyApi, EmgMetadata } from '../../services/emergencyApi';
 import { EmgCorrectiveAction, EmgEvent, EmgReview } from '../../types/emergency';
 import { EmgBadge, emgInputClass, emgPanelClass } from './EmgShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
 
 interface Props {
   isEn: boolean;
@@ -165,7 +167,7 @@ export const EmgReviewReportsPage: React.FC<Props> = ({ isEn, isLightMode, initi
                   <option value="high">High</option>
                   <option value="critical">Critical</option>
                 </select>
-                <input type="date" className={emgInputClass(isLightMode)} value={caForm.dueDate} onChange={(e) => setCaForm({ ...caForm, dueDate: e.target.value })} />
+                <LocalizedDateInput isEn={isEn} className={emgInputClass(isLightMode)} value={caForm.dueDate} onChange={(v) => setCaForm({ ...caForm, dueDate: v })} />
               </div>
               <input required className={emgInputClass(isLightMode)} placeholder={isEn ? 'Responsible person' : 'مسئول پیگیری'} value={caForm.responsibleName} onChange={(e) => setCaForm({ ...caForm, responsibleName: e.target.value })} />
               <button type="submit" className="w-full px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">{isEn ? 'Create Action' : 'ثبت اقدام'}</button>
@@ -180,7 +182,7 @@ export const EmgReviewReportsPage: React.FC<Props> = ({ isEn, isLightMode, initi
                   <div className="flex gap-1.5"><EmgBadge value={c.priority} isEn={isEn} /><EmgBadge value={c.status} isEn={isEn} /></div>
                 </div>
                 <p className="opacity-85">{c.description}</p>
-                <div className="opacity-70">{c.responsibleName}{c.dueDate ? ` • ${isEn ? 'Due' : 'مهلت'}: ${c.dueDate}` : ''} • {c.sourceType}</div>
+                <div className="opacity-70">{c.responsibleName}{c.dueDate ? ` • ${isEn ? 'Due' : 'مهلت'}: ${formatPanelDate(c.dueDate, isEn)}` : ''} • {c.sourceType}</div>
                 {canCa && c.status !== 'closed' && (
                   <div className="flex gap-1.5 pt-1">
                     {(['in_progress', 'pending_verification', 'closed'] as const).map((st) => (
@@ -231,7 +233,7 @@ export const EmgReviewReportsPage: React.FC<Props> = ({ isEn, isLightMode, initi
                     <td className="p-2">{r.person}</td>
                     <td className="p-2">{r.scope}</td>
                     <td className="p-2"><EmgBadge value={r.status} isEn={isEn} /></td>
-                    <td className="p-2 opacity-75">{r.timestamp ? new Date(r.timestamp).toLocaleString() : '—'}</td>
+                    <td className="p-2 opacity-75">{r.timestamp ? formatPanelDateTime(r.timestamp, isEn) : '—'}</td>
                   </tr>
                 ))}
                 {reportRows.length === 0 && (

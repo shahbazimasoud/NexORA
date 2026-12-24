@@ -12,6 +12,8 @@ import {
 } from '../../services/keyApi';
 import { KeyCheckout, KeyItem, KeyRequest } from '../../types/keys';
 import { KeyBadge, keyInputClass, keyPanelClass } from './KeyShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 
 interface Props {
   isLightMode: boolean;
@@ -133,7 +135,7 @@ export const KeyOperationsPage: React.FC<Props> = ({ isLightMode }) => {
                   <td className="p-2">{co.keyRefCode} — {co.keyName}</td>
                   <td className="p-2">{co.receivingPersonName}</td>
                   <td className="p-2 font-mono text-[10px]">
-                    <span className={co.isOverdue ? 'text-rose-400 font-bold' : ''}>{new Date(co.expectedReturnAt).toLocaleString()}</span>
+                    <span className={co.isOverdue ? 'text-rose-400 font-bold' : ''}>{formatPanelDateTime(co.expectedReturnAt, isEn)}</span>
                     {co.isOverdue && <span className="ms-1 text-rose-400 font-bold">({co.overdueMinutes}m)</span>}
                   </td>
                   <td className="p-2"><KeyBadge value={co.status} isEn={isEn} /></td>
@@ -200,7 +202,7 @@ export const KeyOperationsPage: React.FC<Props> = ({ isLightMode }) => {
           </select>
           <input value={person} onChange={(e) => setPerson(e.target.value)} placeholder={isEn ? 'Receiving person name' : 'نام تحویل‌گیرنده'} className={keyInputClass(isLightMode)} />
           <input value={purpose} onChange={(e) => setPurpose(e.target.value)} placeholder={isEn ? 'Purpose' : 'علت نیاز به کلید'} className={keyInputClass(isLightMode)} />
-          <input type="datetime-local" value={expectedReturn} onChange={(e) => setExpectedReturn(e.target.value)} className={keyInputClass(isLightMode)} />
+          <LocalizedDateInput isEn={isEn} type="datetime-local" value={expectedReturn} onChange={(v) => setExpectedReturn(v)} className={keyInputClass(isLightMode)} />
           <label className="flex items-center gap-2 text-xs cursor-pointer text-amber-400 font-bold">
             <input type="checkbox" checked={isEmergency} onChange={(e) => setIsEmergency(e.target.checked)} />
             <ShieldAlert className="w-3.5 h-3.5" />{isEn ? 'Emergency Access Override (audited)' : 'دسترسی اضطراری (با ثبت ممیزی)'}

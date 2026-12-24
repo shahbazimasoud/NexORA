@@ -4,6 +4,7 @@ import { useLanguage } from '../../i18n';
 import { fetchMovReports } from '../../services/movementApi';
 import { MovDashboardSummary } from '../../types/movement';
 import { MovBadge, movInputClass, movPanelClass } from './MovShared';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 
 interface Props {
   isLightMode: boolean;
@@ -127,7 +128,7 @@ export const MovReportsPage: React.FC<Props> = ({ isLightMode }) => {
                 <td className="p-2">
                   <MovBadge value={r.status} isEn={isEn} />
                 </td>
-                <td className="p-2 font-mono text-[10px]">{new Date(r.timestamp).toLocaleString()}</td>
+                <td className="p-2 font-mono text-[10px]">{formatPanelDateTime(r.timestamp, isEn)}</td>
               </tr>
             ))}
           </tbody>

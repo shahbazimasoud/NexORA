@@ -33,6 +33,7 @@ import {
   ApprovalTargetOption,
 } from '../../types';
 import { useLanguage } from '../../i18n';
+import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
 import { useAuth } from '../../context/AuthContext';
 import { useModalDock } from '../../context/ModalDockContext';
 import { isUserSuperAdmin } from '../../utils/rbac';
@@ -924,7 +925,7 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
                       }`}
                     >
                       <span className="truncate">
-                        {item.requesterUsername} · {new Date(item.createdAt).toLocaleDateString(isEn ? 'en-US' : 'fa-IR')}
+                        {item.requesterUsername} · {formatPanelDate(item.createdAt, isEn)}
                       </span>
                       {item.status === 'pending' || item.status === 'approved' ? (
                         <span>
@@ -1059,11 +1060,11 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
                   </span>
                   <span className="font-mono tabular-nums">
                     {isEn ? 'Created:' : 'زمان ثبت:'}{' '}
-                    {new Date(selectedItem.createdAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')}
+                    {formatPanelDateTime(selectedItem.createdAt, isEn)}
                   </span>
                   <span className="font-mono tabular-nums">
                     {isEn ? 'Expires:' : 'انقضا:'}{' '}
-                    {new Date(selectedItem.expiresAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')}
+                    {formatPanelDateTime(selectedItem.expiresAt, isEn)}
                   </span>
                   {selectedItem.policyName && (
                     <span
@@ -1256,7 +1257,7 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
                                   {st.decidedAt && (
                                     <span className="font-mono tabular-nums opacity-75">
                                       {' · '}
-                                      {new Date(st.decidedAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')}
+                                      {formatPanelDateTime(st.decidedAt, isEn)}
                                     </span>
                                   )}
                                 </span>
@@ -1516,7 +1517,7 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
                     {selectedItem.decidedAt && (
                       <span className="font-mono tabular-nums opacity-80">
                         {' · '}
-                        {new Date(selectedItem.decidedAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')}
+                        {formatPanelDateTime(selectedItem.decidedAt, isEn)}
                       </span>
                     )}
                   </div>
@@ -1529,7 +1530,7 @@ export const ApprovalsQueuePane: React.FC<ApprovalsQueuePaneProps> = ({
                   {selectedItem.executedAt && (
                     <div className="font-mono tabular-nums">
                       <strong>{isEn ? 'Executed:' : 'زمان اجرا:'}</strong>{' '}
-                      {new Date(selectedItem.executedAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')}
+                      {formatPanelDateTime(selectedItem.executedAt, isEn)}
                       {selectedItem.executedBy ? ` (${selectedItem.executedBy})` : ''}
                       {selectedItem.executionNote ? ` — ${selectedItem.executionNote}` : ''}
                     </div>

@@ -31,6 +31,8 @@ import {
 } from '../../services/visitorApi';
 import { ExceptionAuthModal, RestrictionFormModal } from './VamModals';
 import { RESTRICTION_STATUS_META, StatusBadge, vamInputClass, vamPanelClass } from './VamShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
 
 const ACTION_LABELS: Record<string, { fa: string; en: string }> = {
   created: { fa: 'ثبت محدودیت', en: 'Created' },
@@ -245,7 +247,7 @@ export const VamRestrictionsPage: React.FC<{
                           : ((r.buildingNames && r.buildingNames.length > 0)
                               ? r.buildingNames.join(', ')
                               : (isEn ? 'Selected Buildings' : 'ساختمان‌های منتخب'))}{' '}
-                        · {r.startDate} {r.endDate ? `→ ${r.endDate}` : ''}
+                        · {formatPanelDate(r.startDate, isEn)} {r.endDate ? `→ ${formatPanelDate(r.endDate, isEn)}` : ''}
                       </div>
                     </div>
 
@@ -349,7 +351,7 @@ export const VamRestrictionsPage: React.FC<{
                     <div key={h.id} className="p-3 text-xs space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold">{h.personName} — {isEn ? lbl.en : lbl.fa}</span>
-                        <span className="text-[10px] font-mono text-slate-400">{new Date(h.createdAt).toLocaleString()}</span>
+                        <span className="text-[10px] font-mono text-slate-400">{formatPanelDateTime(h.createdAt, isEn)}</span>
                       </div>
                       <div className="text-[11px] text-slate-400">
                         {h.previousStatus ? `${h.previousStatus} → ` : ''}{h.newStatus || ''} · {h.actorName || 'System'}
@@ -380,7 +382,7 @@ export const VamRestrictionsPage: React.FC<{
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-400">
-                      {ex.buildingName} · {new Date(ex.validFrom).toLocaleString()} → {new Date(ex.validUntil).toLocaleString()}
+                      {ex.buildingName} · {formatPanelDateTime(ex.validFrom, isEn)} → {formatPanelDateTime(ex.validUntil, isEn)}
                     </div>
                     <div>{ex.purpose}</div>
                     {ex.conditions && <div className="text-[11px] text-indigo-300">{ex.conditions}</div>}
@@ -417,10 +419,10 @@ export const VamRestrictionsPage: React.FC<{
               {transitionModal.action === 'extend' && (
                 <div>
                   <label className="block text-[11px] font-semibold mb-1">{isEn ? 'New End Date *' : 'تاریخ پایان جدید *'}</label>
-                  <input
-                    type="date"
+                  <LocalizedDateInput
+                    isEn={isEn}
                     value={transitionEndDate}
-                    onChange={(e) => setTransitionEndDate(e.target.value)}
+                    onChange={(v) => setTransitionEndDate(v)}
                     className={inputCls}
                     required
                   />

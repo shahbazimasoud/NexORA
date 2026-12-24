@@ -37,6 +37,7 @@ import {
   XCircle,
   Calendar,
 } from 'lucide-react';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 import {
   AuthBlockTargetType,
   AuthBlocklistEntry,
@@ -485,19 +486,7 @@ export const UserLoginReportsSection: React.FC<UserLoginReportsSectionProps> = (
 
   const formatExactDateAndTime = (iso?: string | null) => {
     if (!iso) return isEn ? 'Never' : 'ثبت نشده';
-    try {
-      const d = new Date(iso);
-      return d.toLocaleString(isEn ? 'en-US' : 'fa-IR', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      });
-    } catch {
-      return iso;
-    }
+    return formatPanelDateTime(iso, isEn, { withSeconds: true, fallback: iso });
   };
 
   const renderDeviceIcon = (deviceType: string) => {

@@ -3,6 +3,7 @@ import { BarChart3, RefreshCw, Info } from 'lucide-react';
 import { useLanguage } from '../../i18n';
 import { fetchPrkReports } from '../../services/parkingApi';
 import { prkInputClass, prkPanelClass } from './PrkShared';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 
 interface Props {
   isLightMode: boolean;
@@ -73,7 +74,7 @@ export const PrkReportsPage: React.FC<Props> = ({ isLightMode }) => {
                 <td className="p-2">{r.person}</td>
                 <td className="p-2">{r.scope}</td>
                 <td className="p-2">{r.status}</td>
-                <td className="p-2 font-mono text-[10px]">{new Date(r.timestamp).toLocaleString()}</td>
+                <td className="p-2 font-mono text-[10px]">{formatPanelDateTime(r.timestamp, isEn)}</td>
               </tr>
             ))}
           </tbody>

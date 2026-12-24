@@ -4,6 +4,7 @@ import { useLanguage } from '../../i18n';
 import { fetchMovReturns, recordMovReturn } from '../../services/movementApi';
 import { MovReturn } from '../../types/movement';
 import { MovBadge, movInputClass, movPanelClass } from './MovShared';
+import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
 
 interface Props {
   isLightMode: boolean;
@@ -218,7 +219,7 @@ export const MovReturnsPage: React.FC<Props> = ({ isLightMode, onOpenDetail }) =
                 </td>
                 <td className="p-2 font-mono text-[11px]">
                   <span className={it.isOverdue ? 'text-rose-400 font-bold' : ''}>
-                    {it.expectedReturnDate || '-'}
+                    {it.expectedReturnDate ? formatPanelDate(it.expectedReturnDate, isEn) : '-'}
                   </span>
                   {it.isOverdue && (
                     <span className="ms-1.5 inline-flex items-center px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[9px] font-bold">
@@ -297,7 +298,7 @@ export const MovReturnsPage: React.FC<Props> = ({ isLightMode, onOpenDetail }) =
                 <td className="p-2">
                   {rt.returnedByName || '-'} / {rt.verifiedByName || '-'}
                 </td>
-                <td className="p-2 font-mono text-[10px]">{new Date(rt.returnedAt).toLocaleString()}</td>
+                <td className="p-2 font-mono text-[10px]">{formatPanelDateTime(rt.returnedAt, isEn)}</td>
               </tr>
             ))}
           </tbody>

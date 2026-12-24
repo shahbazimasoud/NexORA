@@ -32,6 +32,7 @@ import {
   runBackupScheduleNowApi,
 } from './api';
 import { APP_VERSION } from '../appVersion';
+import { formatPanelDateTime } from '../utils/dateLocale';
 
 const STORAGE_KEYS = {
   SAFETY_SNAPSHOT: 'basepanel_safety_snapshot_v1',
@@ -227,7 +228,7 @@ export async function collectBackupPackage(options: {
     version: '2.0-dr',
     appVersion: APP_VERSION,
     timestamp: new Date().toISOString(),
-    createdAt: new Date().toLocaleString('fa-IR'),
+    createdAt: formatPanelDateTime(new Date()),
     createdBy: options.createdBy || 'Admin',
     createdRole: options.createdRole || 'Super Administrator',
     scope,
@@ -576,7 +577,7 @@ export function logBackupAudit(entry: Omit<BackupAuditEntry, 'id' | 'timestamp'>
     const newEntry: BackupAuditEntry = {
       ...entry,
       id: `audit-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      timestamp: new Date().toLocaleString('fa-IR'),
+      timestamp: formatPanelDateTime(new Date()),
     };
     const updated = [newEntry, ...logs].slice(0, 50);
     localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(updated));

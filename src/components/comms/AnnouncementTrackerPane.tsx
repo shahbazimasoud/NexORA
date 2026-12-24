@@ -13,6 +13,7 @@ import {
   CommsAnnouncementSummary,
 } from '../../types';
 import { useLanguage } from '../../i18n';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 import {
   fetchAnnouncementReceipts,
   fetchSentAnnouncements,
@@ -107,16 +108,7 @@ export const AnnouncementTrackerPane: React.FC<AnnouncementTrackerPaneProps> = (
 
   const formatTime = (iso?: string | null) => {
     if (!iso) return '—';
-    try {
-      return new Date(iso).toLocaleString(isEn ? 'en-US' : 'fa-IR', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return iso;
-    }
+    return formatPanelDateTime(iso, isEn, { fallback: iso });
   };
 
   return (

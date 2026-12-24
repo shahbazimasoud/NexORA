@@ -19,6 +19,8 @@ import {
 import { IncDashboardSummary, IncMetadata } from '../../types/incident';
 import { fetchIncDashboard, fetchIncMetadata } from '../../services/incidentApi';
 import { incInputClass, incPanelClass, INC_SEVERITY_META, INC_STATUS_META } from './IncShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDate } from '../../utils/dateLocale';
 
 export const IncDashboardPage: React.FC<{
   isEn: boolean;
@@ -117,8 +119,8 @@ export const IncDashboardPage: React.FC<{
 
       {/* Filters */}
       <div className={`p-4 rounded-2xl ${panelCls} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3`}>
-        <input type="date" value={filters.dateFrom} onChange={(e) => setFilters({ ...filters, dateFrom: e.target.value })} className={inputCls} aria-label={isEn ? 'From date' : 'از تاریخ'} />
-        <input type="date" value={filters.dateTo} onChange={(e) => setFilters({ ...filters, dateTo: e.target.value })} className={inputCls} aria-label={isEn ? 'To date' : 'تا تاریخ'} />
+        <LocalizedDateInput isEn={isEn} value={filters.dateFrom} onChange={(v) => setFilters({ ...filters, dateFrom: v })} className={inputCls} placeholder={isEn ? 'From date' : 'از تاریخ'} aria-label={isEn ? 'From date' : 'از تاریخ'} />
+        <LocalizedDateInput isEn={isEn} value={filters.dateTo} onChange={(v) => setFilters({ ...filters, dateTo: v })} className={inputCls} placeholder={isEn ? 'To date' : 'تا تاریخ'} aria-label={isEn ? 'To date' : 'تا تاریخ'} />
         <select value={filters.buildingId} onChange={(e) => setFilters({ ...filters, buildingId: e.target.value })} className={inputCls}>
           <option value="all">{isEn ? 'All Buildings' : 'همه ساختمان‌ها'}</option>
           {(metadata?.buildings || []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -252,7 +254,7 @@ export const IncDashboardPage: React.FC<{
                 <div key={t.date} className="flex flex-col items-center justify-end gap-1 min-w-[44px] h-full">
                   <span className="text-[10px] font-mono text-slate-300">{t.count}</span>
                   <div className="w-7 rounded-t-lg bg-gradient-to-t from-rose-600/80 to-amber-400/90" style={{ height: `${pct}%` }} />
-                  <span className="text-[9px] font-mono text-slate-400 whitespace-nowrap">{t.date.slice(5)}</span>
+                  <span className="text-[9px] font-mono text-slate-400 whitespace-nowrap">{formatPanelDate(t.date, isEn)}</span>
                 </div>
               );
             })}

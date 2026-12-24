@@ -1,5 +1,13 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { translations, TranslationKey, Language } from './translations';
+import {
+  CalendarSystem,
+  formatPanelDate,
+  formatPanelDateTime,
+  formatPanelTime,
+  getCalendarSystem,
+  setActivePanelLanguage,
+} from '../utils/dateLocale';
 
 interface LanguageContextType {
   language: Language;
@@ -9,6 +17,10 @@ interface LanguageContextType {
   isRtl: boolean;
   isEn: boolean;
   isFa: boolean;
+  calendarSystem: CalendarSystem;
+  formatDate: (value: string | Date | number | null | undefined, fallback?: string) => string;
+  formatDateTime: (value: string | Date | number | null | undefined, options?: { withSeconds?: boolean; fallback?: string }) => string;
+  formatTime: (value: string | Date | number | null | undefined, options?: { withSeconds?: boolean; fallback?: string }) => string;
   isCustomizedByUser: boolean;
 }
 
@@ -40,6 +52,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       document.documentElement.lang = initialLang;
       document.documentElement.dir = initialLang === 'fa' ? 'rtl' : 'ltr';
     }
+    setActivePanelLanguage(initialLang);
     return initialLang; // Default fallback language aligns with system default (fa)
   });
 
@@ -116,7 +129,25 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+    setActivePanelLanguage(language);
   }, [language, isRtl]);
+
+  const calendarSystem = useMemo(() => getCalendarSystem(language), [language]);
+  const formatDate = useCallback(
+    (value: string | Date | number | null | undefined, fallback?: string) =>
+      formatPanelDate(value, language, fallback),
+    [language]
+  );
+  const formatDateTime = useCallback(
+    (value: string | Date | number | null | undefined, options?: { withSeconds?: boolean; fallback?: string }) =>
+      formatPanelDateTime(value, language, options),
+    [language]
+  );
+  const formatTime = useCallback(
+    (value: string | Date | number | null | undefined, options?: { withSeconds?: boolean; fallback?: string }) =>
+      formatPanelTime(value, language, options),
+    [language]
+  );
 
   const t = useCallback((key: TranslationKey, params?: Record<string, string | number>): string => {
     const dict = translations[language] || translations.en;
@@ -139,8 +170,12 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     isRtl,
     isEn,
     isFa,
+    calendarSystem,
+    formatDate,
+    formatDateTime,
+    formatTime,
     isCustomizedByUser,
-  }), [language, setLanguage, resetToDefaultLanguage, t, isRtl, isEn, isFa, isCustomizedByUser]);
+  }), [language, setLanguage, resetToDefaultLanguage, t, isRtl, isEn, isFa, calendarSystem, formatDate, formatDateTime, formatTime, isCustomizedByUser]);
 
   return (
     <LanguageContext.Provider value={contextValue}>

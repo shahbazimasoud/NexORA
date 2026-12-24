@@ -4,6 +4,7 @@ import { useLanguage } from '../../i18n';
 import { createMovRequest, fetchMovMetadata, fetchMovRequests } from '../../services/movementApi';
 import { MovMetadata, MovRequest, MovType } from '../../types/movement';
 import { MovBadge, movInputClass, movPanelClass, MOV_TYPE_LABELS } from './MovShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
 
 interface Props {
   isLightMode: boolean;
@@ -150,11 +151,11 @@ export const MovRequestsPage: React.FC<Props> = ({ isLightMode, externalOnly = f
           </div>
           <div>
             <label className="text-[11px] font-semibold block mb-1">{isEn ? 'Planned Date' : 'تاریخ جابجایی'}</label>
-            <input type="date" required value={form.plannedMovementDate} onChange={(e) => setForm({ ...form, plannedMovementDate: e.target.value })} className={movInputClass(isLightMode)} />
+            <LocalizedDateInput isEn={isEn} required value={form.plannedMovementDate} onChange={(v) => setForm({ ...form, plannedMovementDate: v })} className={movInputClass(isLightMode)} />
           </div>
           <div>
             <label className="text-[11px] font-semibold block mb-1">{isEn ? 'Expected Return Date' : 'تاریخ برگشت مورد انتظار'}</label>
-            <input type="date" value={form.expectedReturnDate} onChange={(e) => setForm({ ...form, expectedReturnDate: e.target.value })} className={movInputClass(isLightMode)} />
+            <LocalizedDateInput isEn={isEn} value={form.expectedReturnDate} onChange={(v) => setForm({ ...form, expectedReturnDate: v })} className={movInputClass(isLightMode)} />
           </div>
           <div className="md:col-span-3">
             <label className="text-[11px] font-semibold block mb-1">{isEn ? 'Movement Reason' : 'علت جابجایی'}</label>

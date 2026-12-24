@@ -32,6 +32,7 @@ import {
   UserCog,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n';
+import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
 import { useAuth } from '../../context/AuthContext';
 import {
   TotpEnrollmentPayload,
@@ -1475,11 +1476,11 @@ export const UserProfileSecurityView: React.FC<UserProfileSecurityViewProps> = (
                           <span>IP: {dev.ip || '-'}</span>
                           <span>
                             {isEn ? 'Last Used:' : 'آخرین استفاده:'}{' '}
-                            {new Date(dev.lastUsedAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')}
+                            {formatPanelDateTime(dev.lastUsedAt, isEn)}
                           </span>
                           <span>
                             {isEn ? 'Expires:' : 'انقضا:'}{' '}
-                            {new Date(dev.expiresAt).toLocaleDateString(isEn ? 'en-US' : 'fa-IR')}
+                            {formatPanelDate(dev.expiresAt, isEn)}
                           </span>
                         </div>
                       </div>
@@ -2008,7 +2009,7 @@ export const UserProfileSecurityView: React.FC<UserProfileSecurityViewProps> = (
                                 </div>
                                 <div>
                                   <span className="opacity-70">{isEn ? 'Signed In:' : 'زمان ورود:'}</span>{' '}
-                                  <span>{new Date(sess.loggedInAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')}</span>
+                                  <span>{formatPanelDateTime(sess.loggedInAt, isEn)}</span>
                                 </div>
                                 <div>
                                   <span className="opacity-70">{isEn ? 'Open Duration:' : 'مدت اتصال:'}</span>{' '}
@@ -2018,7 +2019,7 @@ export const UserProfileSecurityView: React.FC<UserProfileSecurityViewProps> = (
                                 </div>
                                 <div>
                                   <span className="opacity-70">{isEn ? 'Last Activity:' : 'آخرین فعالیت:'}</span>{' '}
-                                  <span>{new Date(sess.lastActivityAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')}</span>
+                                  <span>{formatPanelDateTime(sess.lastActivityAt, isEn)}</span>
                                 </div>
                               </div>
 
@@ -2036,13 +2037,13 @@ export const UserProfileSecurityView: React.FC<UserProfileSecurityViewProps> = (
                                             : isEn ? 'Idle' : 'بیکاری'
                                         })`}
                                     {sess.expiresAt
-                                      ? ` · ${isEn ? 'Expires:' : 'انقضا:'} ${new Date(sess.expiresAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')}`
+                                      ? ` · ${isEn ? 'Expires:' : 'انقضا:'} ${formatPanelDateTime(sess.expiresAt, isEn)}`
                                       : ''}
                                   </span>
                                 ) : (
                                   <span>
                                     {sess.closedAt
-                                      ? `${isEn ? 'Closed:' : 'زمان بسته شدن:'} ${new Date(sess.closedAt).toLocaleString(isEn ? 'en-US' : 'fa-IR')}`
+                                      ? `${isEn ? 'Closed:' : 'زمان بسته شدن:'} ${formatPanelDateTime(sess.closedAt, isEn)}`
                                       : ''}
                                     {sess.closeReason ? ` · ${sess.closeReason}` : ''}
                                   </span>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { formatPanelDateTime } from '../../utils/dateLocale';
 import {
   Bell,
   Inbox,
@@ -846,17 +847,7 @@ export const CommunicationsCenterView: React.FC<CommunicationsCenterViewProps> =
   };
 
   const formatTimestamp = (iso: string) => {
-    try {
-      const d = new Date(iso);
-      return d.toLocaleString(isEn ? 'en-US' : 'fa-IR', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return iso;
-    }
+    return formatPanelDateTime(iso, isEn, { fallback: iso });
   };
 
   const folderItems: Array<{

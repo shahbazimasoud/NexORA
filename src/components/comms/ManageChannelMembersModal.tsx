@@ -33,6 +33,7 @@ import { useAuth } from '../../context/AuthContext';
 import { isUserSuperAdmin } from '../../utils/rbac';
 import { useModalDock } from '../../context/ModalDockContext';
 import { ModalHeaderControls } from '../common/ModalHeaderControls';
+import { formatPanelDate } from '../../utils/dateLocale';
 import { FieldInfoTooltip } from '../common/FieldInfoTooltip';
 
 const MANAGE_MEMBERS_MODAL_ID = 'comms-manage-channel-members-modal';
@@ -873,9 +874,7 @@ export const ManageChannelMembersModal: React.FC<ManageChannelMembersModalProps>
                                   >
                                     •{' '}
                                     {isEn ? 'Joined' : 'عضویت'}:{' '}
-                                    {new Date(member.joinedAt).toLocaleDateString(
-                                      isEn ? 'en-US' : 'fa-IR'
-                                    )}
+                                    {formatPanelDate(member.joinedAt, isEn)}
                                   </span>
                                 )}
                               </div>

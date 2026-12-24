@@ -13,6 +13,8 @@ import {
 } from '../../services/parkingApi';
 import { PrkMetadata, PrkOccupancyEvent, PrkOccupancyStatus, PrkReservation, PrkSpace } from '../../types/parking';
 import { PrkBadge, prkInputClass, prkPanelClass, PRK_OCCUPANCY_LABELS } from './PrkShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
 
 interface Props {
   isLightMode: boolean;
@@ -284,7 +286,7 @@ export const PrkOperationsPage: React.FC<Props> = ({ isLightMode }) => {
                     <td className="p-2 font-mono">{r.referenceNo}</td>
                     <td className="p-2">{r.personName} {r.licensePlate ? `(${r.licensePlate})` : ''}</td>
                     <td className="p-2">{r.areaName} {r.spaceNumber ? `· ${r.spaceNumber}` : ''}</td>
-                    <td className="p-2 font-mono text-[11px]">{r.requestedDate} {r.startTime}-{r.endTime}</td>
+                    <td className="p-2 font-mono text-[11px]">{formatPanelDate(r.requestedDate, isEn)} {r.startTime}-{r.endTime}</td>
                     <td className="p-2"><PrkBadge value={r.status} isEn={isEn} /></td>
                     <td className="p-2 text-end">
                       <div className="inline-flex gap-1">
@@ -323,7 +325,7 @@ export const PrkOperationsPage: React.FC<Props> = ({ isLightMode }) => {
               )}
               {events.map((e) => (
                 <tr key={e.id} className="border-b border-white/5">
-                  <td className="p-2 font-mono text-[10px]">{new Date(e.eventTime).toLocaleString()}</td>
+                  <td className="p-2 font-mono text-[10px]">{formatPanelDateTime(e.eventTime, isEn)}</td>
                   <td className="p-2 font-semibold">{e.eventType}</td>
                   <td className="p-2 font-mono">{e.licensePlate || '-'}</td>
                   <td className="p-2">{e.areaName} {e.spaceNumber ? `· ${e.spaceNumber}` : ''}</td>
@@ -354,7 +356,7 @@ export const PrkOperationsPage: React.FC<Props> = ({ isLightMode }) => {
               <input required placeholder={isEn ? 'Person Name' : 'نام شخص'} value={resForm.personName} onChange={(e) => setResForm({ ...resForm, personName: e.target.value })} className={prkInputClass(isLightMode)} />
               <input placeholder={isEn ? 'License Plate' : 'پلاک خودرو'} value={resForm.licensePlate} onChange={(e) => setResForm({ ...resForm, licensePlate: e.target.value })} className={prkInputClass(isLightMode)} />
               <div className="grid grid-cols-3 gap-2">
-                <input type="date" required value={resForm.requestedDate} onChange={(e) => setResForm({ ...resForm, requestedDate: e.target.value })} className={prkInputClass(isLightMode)} />
+                <LocalizedDateInput isEn={isEn} required value={resForm.requestedDate} onChange={(v) => setResForm({ ...resForm, requestedDate: v })} className={prkInputClass(isLightMode)} />
                 <input type="time" required value={resForm.startTime} onChange={(e) => setResForm({ ...resForm, startTime: e.target.value })} className={prkInputClass(isLightMode)} />
                 <input type="time" required value={resForm.endTime} onChange={(e) => setResForm({ ...resForm, endTime: e.target.value })} className={prkInputClass(isLightMode)} />
               </div>

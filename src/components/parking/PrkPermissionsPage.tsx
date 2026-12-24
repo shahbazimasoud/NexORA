@@ -9,6 +9,8 @@ import {
 } from '../../services/parkingApi';
 import { PrkMetadata, PrkPermission, PrkPermissionType } from '../../types/parking';
 import { PrkBadge, prkInputClass, prkPanelClass, PRK_PERMISSION_TYPE_LABELS } from './PrkShared';
+import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { formatPanelDate } from '../../utils/dateLocale';
 
 interface Props {
   isLightMode: boolean;
@@ -162,7 +164,7 @@ export const PrkPermissionsPage: React.FC<Props> = ({ isLightMode }) => {
                 <td className="p-2 font-mono">{(p.vehiclePlates || []).join(', ') || '-'}</td>
                 <td className="p-2">{p.areaName}</td>
                 <td className="p-2">{isEn ? PRK_PERMISSION_TYPE_LABELS[p.permissionType]?.en : PRK_PERMISSION_TYPE_LABELS[p.permissionType]?.fa}</td>
-                <td className="p-2 font-mono text-[11px]">{p.startDate} → {p.endDate || '∞'}</td>
+                <td className="p-2 font-mono text-[11px]">{formatPanelDate(p.startDate, isEn)} → {p.endDate ? formatPanelDate(p.endDate, isEn) : '∞'}</td>
                 {subjectTab === 'visitor' && <td className="p-2 font-mono">{p.visitRefNo || '-'}</td>}
                 <td className="p-2"><PrkBadge value={p.status} isEn={isEn} /></td>
                 <td className="p-2 text-end">
@@ -215,7 +217,7 @@ export const PrkPermissionsPage: React.FC<Props> = ({ isLightMode }) => {
                 >
                   <option value="">{isEn ? '-- Select Visit Request --' : '-- انتخاب درخواست ملاقات --'}</option>
                   {(meta?.visitRequests || []).map((r) => (
-                    <option key={r.id} value={r.id}>{r.referenceNo} — {r.visitorName} ({r.visitDate} · {r.status})</option>
+                    <option key={r.id} value={r.id}>{r.referenceNo} — {r.visitorName} ({formatPanelDate(r.visitDate, isEn)} · {r.status})</option>
                   ))}
                 </select>
               </div>
@@ -248,11 +250,11 @@ export const PrkPermissionsPage: React.FC<Props> = ({ isLightMode }) => {
               )}
               <div>
                 <label className="text-[11px] font-semibold block mb-1">{isEn ? 'Start Date' : 'تاریخ شروع'}</label>
-                <input type="date" required value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} className={prkInputClass(isLightMode)} />
+                <LocalizedDateInput isEn={isEn} required value={form.startDate} onChange={(v) => setForm({ ...form, startDate: v })} className={prkInputClass(isLightMode)} />
               </div>
               <div>
                 <label className="text-[11px] font-semibold block mb-1">{isEn ? 'End Date (Optional)' : 'تاریخ پایان (اختیاری)'}</label>
-                <input type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} className={prkInputClass(isLightMode)} />
+                <LocalizedDateInput isEn={isEn} value={form.endDate} onChange={(v) => setForm({ ...form, endDate: v })} className={prkInputClass(isLightMode)} />
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
