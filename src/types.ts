@@ -983,6 +983,9 @@ export interface AccessPolicy {
   // Phase 4: Parking Management & Material Movement Management (reuses existing RBAC policies)
   prkPermissions?: Partial<Record<import('./types/parking').PrkPermissionKey, boolean>>;
   movPermissions?: Partial<Record<import('./types/movement').MovPermissionKey, boolean>>;
+  // Phase 5: Patrol Management & Key Management (reuses existing RBAC policies)
+  patPermissions?: Partial<Record<import('./types/patrol').PatPermissionKey, boolean>>;
+  keyPermissions?: Partial<Record<import('./types/keys').KeyPermissionKey, boolean>>;
 
   // 1. Cisco IOS / IOS-XE Granular Capabilities
   terminalAccess?: 'none' | 'view_only' | 'exec' | 'full';
