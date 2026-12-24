@@ -1,0 +1,603 @@
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Navbar, ThemeType } from './components/Navbar';
+import { Sidebar, ActiveTab } from './components/Sidebar';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { ReleaseNotesModal } from './components/ReleaseNotesModal';
+import { LoginPage } from './components/login/LoginPage';
+import { PasswordVaultModal } from './components/vault/PasswordVaultModal';
+import { CommunicationsCenterView } from './components/comms/CommunicationsCenterView';
+import { FooterTeamChatDock } from './components/comms/FooterTeamChatDock';
+import { AuditLogsView, ActiveLogSection } from './components/logs/AuditLogsView';
+import { UserProfileSecurityView, ProfileSubTab } from './components/profile/UserProfileSecurityView';
+import { SettingsView } from './components/settings/SettingsView';
+import { ActiveDirectoryTab } from './components/settings/ActiveDirectoryTab';
+import { GeneralSettingsView } from './components/settings/GeneralSettingsView';
+import { PanelServicesView } from './components/settings/PanelServicesView';
+import { LdapConnectionSettingsView } from './components/settings/LdapConnectionSettingsView';
+import { PanelUpdateSettingsView } from './components/settings/PanelUpdateSettingsView';
+import { EmailSettingsView } from './components/settings/EmailSettingsView';
+import { LogRetentionSettingsView } from './components/settings/LogRetentionSettingsView';
+import { useLanguage } from './i18n';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { UpdateProvider } from './context/UpdateContext';
+import { ModalDockProvider } from './context/ModalDockContext';
+import { APP_VERSION } from './appVersion';
+import {
+  ActiveDirectoryConfig,
+  PanelGeneralSettings,
+} from './types';
+import {
+  loadActiveDirectoryConfig,
+  saveActiveDirectoryConfig,
+  syncActiveDirectoryConfigFromDatabase,
+  syncAccessPoliciesFromDatabase,
+  syncLocalGroupsFromDatabase,
+  syncLocalUsersFromDatabase,
+  syncGeneralSettingsFromDatabase,
+  isTabAllowed,
+} from './services/settingsStorage';
+import { fetchUnreadCommsCounts, connectCommsWebSocket } from './services/commsApi';
+import { updateDocumentFavicon } from './utils/favicon';
+import { isUserSuperAdmin } from './utils/rbac';
+
+const THEME_STORAGE_KEY = 'nettopology_theme';
+const SIDEBAR_COLLAPSED_KEY = 'basepanel_sidebar_collapsed';
+const SIDEBAR_WIDTH_KEY = 'basepanel_sidebar_width_px';
+
+const VALID_TABS: ActiveTab[] = [
+  'communications',
+  'logs',
+  'profile-security',
+  'settings',
+  'settings-users',
+  'settings-ad',
+  'settings-rbac',
+  'settings-backup',
+  'settings-log-retention',
+  'general-settings',
+  'settings-services',
+  'settings-ldap',
+  'settings-update',
+  'settings-email',
+  'settings-alerts',
+];
+
+function getInitialTheme(): ThemeType {
+  if (typeof window === 'undefined') return 'obsidian';
+  const stored = localStorage.getItem(THEME_STORAGE_KEY) as ThemeType | null;
+  if (
+    stored &&
+    ['obsidian', 'emerald', 'cobalt', 'rose', 'amber', 'light', 'google-dark'].includes(stored)
+  ) {
+    return stored;
+  }
+  return 'obsidian';
+}
+
+function applyThemeClass(theme: ThemeType) {
+  if (typeof document === 'undefined') return;
+  const themeClasses = [
+    'theme-obsidian',
+    'theme-emerald',
+    'theme-cobalt',
+    'theme-rose',
+    'theme-amber',
+    'theme-light',
+    'theme-google-dark',
+  ];
+  document.body.classList.remove(...themeClasses);
+  document.body.classList.add(`theme-${theme}`);
+}
+
+const DEFAULT_GENERAL_SETTINGS: PanelGeneralSettings = {
+  panelTitle: 'BasePanel',
+  panelSubtitle: 'Enterprise Base Management Panel',
+  defaultTheme: 'obsidian',
+  defaultLanguage: 'fa',
+  logoType: 'default',
+  logoPreset: 'shield',
+  logoCustomUrl: '',
+  faviconType: 'default',
+  faviconCustomUrl: '',
+} as PanelGeneralSettings;
+
+function MainShell() {
+  const { t, isRtl, isEn, setLanguage } = useLanguage();
+  const { user, isAuthenticated, isLoading: authLoading, effectivePolicy } = useAuth();
+  const isSuperAdmin = isUserSuperAdmin(user, effectivePolicy);
+
+  const [panelTheme, setPanelTheme] = useState<ThemeType>(getInitialTheme);
+  const isLightMode = panelTheme === 'light';
+
+  const [generalSettings, setGeneralSettings] = useState<PanelGeneralSettings>(
+    DEFAULT_GENERAL_SETTINGS
+  );
+  const [adConfig, setAdConfig] = useState<ActiveDirectoryConfig>(() => loadActiveDirectoryConfig());
+
+  const [activeTab, setActiveTab] = useState<ActiveTab>('communications');
+  const [visitedTabs, setVisitedTabs] = useState<ActiveTab[]>(['communications']);
+
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+  });
+  const [sidebarWidthPx, setSidebarWidthPx] = useState<number>(() => {
+    if (typeof window === 'undefined') return 256;
+    const raw = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY));
+    return Number.isFinite(raw) ? Math.min(600, Math.max(160, raw)) : 256;
+  });
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const [isReleaseNotesOpen, setIsReleaseNotesOpen] = useState(false);
+  const [isVaultOpen, setIsVaultOpen] = useState(false);
+
+  // Communications live state
+  const [unreadCommsCount, setUnreadCommsCount] = useState(0);
+  const [commsLiveRevision, setCommsLiveRevision] = useState(0);
+  const [focusedCommsId, setFocusedCommsId] = useState<string | null>(null);
+  const [focusedCommsViewMode, setFocusedCommsViewMode] = useState<
+    'inbox' | 'channels' | 'tracker' | 'approvals' | null
+  >(null);
+  const [focusedCommsChannelId, setFocusedCommsChannelId] = useState<string | null>(null);
+
+  // Profile & Audit initial sub-tab states
+  const [profileInitialSubTab, setProfileInitialSubTab] = useState<ProfileSubTab | null>(null);
+  const [auditInitialSection, setAuditInitialSection] = useState<ActiveLogSection | null>(null);
+
+  const commsSocketRef = useRef<{ close: () => void } | null>(null);
+
+  // Apply theme to <body>
+  useEffect(() => {
+    applyThemeClass(panelTheme);
+  }, [panelTheme]);
+
+  // Keep visited tabs tracked for smooth switching
+  useEffect(() => {
+    setVisitedTabs((prev) => (prev.includes(activeTab) ? prev : [...prev, activeTab]));
+  }, [activeTab]);
+
+  // Load general settings (publicly before login too, for branding & login visual)
+  const refreshGeneralSettings = useCallback(async () => {
+    try {
+      const cfg = await syncGeneralSettingsFromDatabase();
+      if (cfg && typeof cfg === 'object') {
+        const merged = { ...DEFAULT_GENERAL_SETTINGS, ...cfg };
+        setGeneralSettings(merged);
+        if (merged.panelTitle) {
+          document.title = merged.panelTitle;
+        }
+        updateDocumentFavicon(merged as any);
+        if (
+          typeof window !== 'undefined' &&
+          localStorage.getItem('user_customized_theme') !== 'true' &&
+          merged.defaultTheme
+        ) {
+          setPanelTheme(merged.defaultTheme as ThemeType);
+        }
+        if (
+          typeof window !== 'undefined' &&
+          localStorage.getItem('user_customized_language') !== 'true' &&
+          (merged.defaultLanguage === 'fa' || merged.defaultLanguage === 'en')
+        ) {
+          setLanguage(merged.defaultLanguage);
+        }
+      }
+    } catch {
+      // keep defaults
+    }
+  }, [setLanguage]);
+
+  useEffect(() => {
+    void refreshGeneralSettings();
+  }, [refreshGeneralSettings]);
+
+  // Sync admin/settings state when authenticated
+  const refreshAdminStores = useCallback(async () => {
+    await Promise.allSettled([
+      syncActiveDirectoryConfigFromDatabase().then((cfg) => {
+        if (cfg) setAdConfig(cfg);
+      }),
+      syncAccessPoliciesFromDatabase(),
+      syncLocalGroupsFromDatabase(),
+      syncLocalUsersFromDatabase(),
+    ]);
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void refreshAdminStores();
+    fetchUnreadCommsCounts(true)
+      .then((res) => setUnreadCommsCount(res.unreadCount ?? 0))
+      .catch(() => {});
+
+    const socket = connectCommsWebSocket(() => {
+      setCommsLiveRevision((prev) => prev + 1);
+      fetchUnreadCommsCounts(true)
+        .then((res) => setUnreadCommsCount(res.unreadCount ?? 0))
+        .catch(() => {});
+    });
+    commsSocketRef.current = socket;
+    return () => {
+      try {
+        commsSocketRef.current?.close();
+      } catch {}
+      commsSocketRef.current = null;
+    };
+  }, [isAuthenticated, refreshAdminStores]);
+
+  // Redirect away from disallowed tab based on RBAC
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (!VALID_TABS.includes(activeTab)) {
+      setActiveTab('communications');
+      return;
+    }
+    if (!isSuperAdmin && (activeTab.startsWith('settings') || activeTab === 'general-settings')) {
+      setActiveTab('profile-security');
+      return;
+    }
+    if (!isTabAllowed(activeTab, effectivePolicy, user)) {
+      setActiveTab('profile-security');
+    }
+  }, [isAuthenticated, activeTab, isSuperAdmin, effectivePolicy, user]);
+
+  const handleChangeTheme = (nextTheme: ThemeType) => {
+    setPanelTheme(nextTheme);
+    localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    localStorage.setItem('user_customized_theme', 'true');
+  };
+
+  const handleResetThemeToDefault = () => {
+    localStorage.removeItem('user_customized_theme');
+    const def = (generalSettings.defaultTheme as ThemeType) || 'obsidian';
+    setPanelTheme(def);
+    localStorage.setItem(THEME_STORAGE_KEY, def);
+  };
+
+  const handleToggleSidebarCollapse = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      return next;
+    });
+  };
+
+  const handleSidebarResizeCommit = (widthPx: number, shouldExpand?: boolean) => {
+    const clamped = Math.min(600, Math.max(160, Math.round(widthPx)));
+    setSidebarWidthPx(clamped);
+    localStorage.setItem(SIDEBAR_WIDTH_KEY, String(clamped));
+    if (shouldExpand) {
+      setIsSidebarCollapsed(false);
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, 'false');
+    }
+  };
+
+  const handleSaveAdConfig = (newConfig: ActiveDirectoryConfig, skipBackendPost = false) => {
+    setAdConfig(newConfig);
+    saveActiveDirectoryConfig(newConfig, { skipBackendPost });
+  };
+
+  const openNotificationSettings = () => {
+    setProfileInitialSubTab('notifications');
+    setActiveTab('profile-security');
+  };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-200">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 rounded-full border-2 border-indigo-500/30 border-t-cyan-400 animate-spin" />
+          <span className="text-xs font-mono text-slate-400">
+            {isEn ? 'Loading BasePanel...' : 'در حال بارگذاری BasePanel...'}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <LoginPage
+        currentTheme={panelTheme as any}
+        onThemeChange={(theme) => handleChangeTheme(theme as ThemeType)}
+        initialSettings={generalSettings}
+      />
+    );
+  }
+
+  const isSettingsGroupTab =
+    activeTab === 'settings-users' ||
+    activeTab === 'settings-rbac' ||
+    activeTab === 'settings-backup' ||
+    activeTab === 'settings-alerts';
+
+  const settingsSubTab =
+    activeTab === 'settings-rbac'
+      ? 'rbac'
+      : activeTab === 'settings-backup'
+      ? 'backup'
+      : activeTab === 'settings-alerts'
+      ? 'alerts'
+      : 'users';
+
+  return (
+    <div
+      dir={isRtl ? 'rtl' : 'ltr'}
+      className={`h-dvh w-screen overflow-hidden flex flex-col font-sans ${
+        isLightMode ? 'bg-slate-100 text-slate-900' : 'bg-[#060911] text-slate-100'
+      }`}
+    >
+      {/* Header Navbar (Quick LLDP Scan removed) */}
+      <Navbar
+        panelTheme={panelTheme}
+        onChangeTheme={handleChangeTheme}
+        onResetThemeToDefault={handleResetThemeToDefault}
+        onOpenReleaseNotes={() => setIsReleaseNotesOpen(true)}
+        onOpenSettings={isSuperAdmin ? () => setActiveTab('general-settings') : undefined}
+        onOpenPasswordVault={() => setIsVaultOpen(true)}
+        onOpenUpdateSettings={isSuperAdmin ? () => setActiveTab('settings-update') : undefined}
+        customTitle={generalSettings.panelTitle || 'BasePanel'}
+        customSubtitle={generalSettings.panelSubtitle || ''}
+        logoType={(generalSettings.logoType as any) || 'default'}
+        logoPreset={generalSettings.logoPreset || 'shield'}
+        logoCustomUrl={generalSettings.logoCustomUrl}
+        isMobileMenuOpen={isMobileMenuOpen}
+        onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
+        unreadCommsCount={unreadCommsCount}
+        commsLiveRevision={commsLiveRevision}
+        onOpenCommunications={(notificationId) => {
+          if (notificationId) {
+            setFocusedCommsId(notificationId);
+          }
+          setFocusedCommsViewMode('inbox');
+          setActiveTab('communications');
+        }}
+        onUnreadCountSync={(count) => setUnreadCommsCount(count)}
+        onOpenProfileSecurity={() => setActiveTab('profile-security')}
+      />
+
+      {/* Main Content Shell */}
+      <div className="flex-1 min-h-0 flex overflow-hidden relative">
+        <Sidebar
+          activeTab={activeTab}
+          setActiveTab={(tab) => setActiveTab(tab)}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={handleToggleSidebarCollapse}
+          sidebarWidthPx={sidebarWidthPx}
+          onSidebarResizeCommit={handleSidebarResizeCommit}
+          isMobileOpen={isMobileMenuOpen}
+          onCloseMobile={() => setIsMobileMenuOpen(false)}
+          onOpenReleaseNotes={() => setIsReleaseNotesOpen(true)}
+          effectivePolicy={effectivePolicy}
+          user={user}
+          isLightMode={isLightMode}
+          unreadCommsCount={unreadCommsCount}
+        />
+
+        <main className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar">
+          <ErrorBoundary>
+            {/* Monitor & Analysis */}
+            <div className={activeTab === 'communications' ? 'contents' : 'hidden'}>
+              <CommunicationsCenterView
+                isLightMode={isLightMode}
+                onNavigateToTab={(tab) => setActiveTab(tab)}
+                onOpenNotificationSettings={openNotificationSettings}
+                onUnreadCountSync={(count) => setUnreadCommsCount(count)}
+                liveRevision={commsLiveRevision}
+                initialSelectedId={focusedCommsId}
+                onConsumeInitialSelectedId={() => setFocusedCommsId(null)}
+                initialViewMode={focusedCommsViewMode}
+                initialChannelId={focusedCommsChannelId}
+                onConsumeInitialApprovalView={() => {
+                  setFocusedCommsViewMode(null);
+                  setFocusedCommsChannelId(null);
+                }}
+              />
+            </div>
+
+            {visitedTabs.includes('logs') && (
+              <div className={activeTab === 'logs' ? 'contents' : 'hidden'}>
+                <AuditLogsView
+                  isLightMode={isLightMode}
+                  onNavigateToRetentionSettings={
+                    isSuperAdmin ? () => setActiveTab('settings-log-retention') : undefined
+                  }
+                  initialSection={auditInitialSection}
+                  onConsumeInitialFilter={() => setAuditInitialSection(null)}
+                  effectivePolicy={effectivePolicy}
+                  currentUser={user}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('profile-security') && (
+              <div className={activeTab === 'profile-security' ? 'contents' : 'hidden'}>
+                <UserProfileSecurityView
+                  isLightMode={isLightMode}
+                  onNavigateToCommunications={() => setActiveTab('communications')}
+                  initialSubTab={profileInitialSubTab}
+                  onConsumeInitialSubTab={() => setProfileInitialSubTab(null)}
+                />
+              </div>
+            )}
+
+            {/* Admin & Settings (Super Admin Only) */}
+            {isSuperAdmin && (
+              <>
+                {(visitedTabs.includes('general-settings') || visitedTabs.includes('settings')) && (
+                  <div
+                    className={
+                      activeTab === 'general-settings' || activeTab === 'settings'
+                        ? 'contents'
+                        : 'hidden'
+                    }
+                  >
+                    <GeneralSettingsView
+                      isLightMode={isLightMode}
+                      panelTheme={panelTheme}
+                      onChangeTheme={handleChangeTheme}
+                      onNavigateToTab={(tab) => {
+                        if (VALID_TABS.includes(tab as ActiveTab)) {
+                          setActiveTab(tab as ActiveTab);
+                        }
+                      }}
+                      onSettingsSaved={(updated) => {
+                        setGeneralSettings(updated);
+                        if (updated.panelTitle) document.title = updated.panelTitle;
+                        updateDocumentFavicon(updated as any);
+                      }}
+                    />
+                  </div>
+                )}
+
+                {visitedTabs.includes('settings-ad') && (
+                  <div className={activeTab === 'settings-ad' ? 'contents' : 'hidden'}>
+                    <div className="max-w-7xl mx-auto px-2 sm:px-4 py-3">
+                      <ActiveDirectoryTab
+                        config={adConfig}
+                        onSaveConfig={handleSaveAdConfig}
+                        onNavigateToConnectionSettings={() => setActiveTab('settings-ldap')}
+                        isLightMode={isLightMode}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {visitedTabs.some((tab) =>
+                  ['settings-users', 'settings-rbac', 'settings-backup', 'settings-alerts'].includes(tab)
+                ) && (
+                  <div className={isSettingsGroupTab ? 'contents' : 'hidden'}>
+                    <SettingsView
+                      activeSubTab={settingsSubTab}
+                      onSelectSubTab={(sub) => {
+                        setActiveTab(
+                          sub === 'rbac'
+                            ? 'settings-rbac'
+                            : sub === 'backup'
+                            ? 'settings-backup'
+                            : sub === 'alerts'
+                            ? 'settings-alerts'
+                            : 'settings-users'
+                        );
+                      }}
+                      onRefreshAllData={refreshAdminStores}
+                      isLightMode={isLightMode}
+                    />
+                  </div>
+                )}
+
+                {visitedTabs.includes('settings-log-retention') && (
+                  <div className={activeTab === 'settings-log-retention' ? 'contents' : 'hidden'}>
+                    <LogRetentionSettingsView
+                      isLightMode={isLightMode}
+                      onNavigateToLogs={() => {
+                        setAuditInitialSection('logins');
+                        setActiveTab('logs');
+                      }}
+                    />
+                  </div>
+                )}
+
+                {visitedTabs.includes('settings-services') && (
+                  <div className={activeTab === 'settings-services' ? 'contents' : 'hidden'}>
+                    <PanelServicesView isLightMode={isLightMode} />
+                  </div>
+                )}
+
+                {visitedTabs.includes('settings-ldap') && (
+                  <div className={activeTab === 'settings-ldap' ? 'contents' : 'hidden'}>
+                    <LdapConnectionSettingsView
+                      config={adConfig}
+                      onSaveConfig={handleSaveAdConfig}
+                      onNavigateToDirectory={() => setActiveTab('settings-ad')}
+                      isLightMode={isLightMode}
+                    />
+                  </div>
+                )}
+
+                {visitedTabs.includes('settings-update') && (
+                  <div className={activeTab === 'settings-update' ? 'contents' : 'hidden'}>
+                    <PanelUpdateSettingsView isLightMode={isLightMode} />
+                  </div>
+                )}
+
+                {visitedTabs.includes('settings-email') && (
+                  <div className={activeTab === 'settings-email' ? 'contents' : 'hidden'}>
+                    <EmailSettingsView isLightMode={isLightMode} />
+                  </div>
+                )}
+              </>
+            )}
+          </ErrorBoundary>
+        </main>
+      </div>
+
+      {/* Minimal Footer: ONLY Team Chat & Version */}
+      <footer className="h-8 spatial-glass text-slate-300 flex items-center px-2.5 sm:px-4 lg:px-6 gap-2 shrink-0 justify-end text-[11px] border-t border-white/10 select-none relative z-[10000] backdrop-blur-xl">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <FooterTeamChatDock
+            isEn={isEn}
+            isLightMode={isLightMode}
+            isRtl={isRtl}
+            liveRevision={commsLiveRevision}
+            onOpenInCenter={(channelId) => {
+              setFocusedCommsViewMode('channels');
+              setFocusedCommsChannelId(channelId || null);
+              setActiveTab('communications');
+            }}
+            onOpenNotificationSettings={openNotificationSettings}
+            onUnreadChanged={() => {
+              fetchUnreadCommsCounts(true)
+                .then((res) => setUnreadCommsCount(res.unreadCount ?? 0))
+                .catch(() => {});
+            }}
+          />
+
+          <button
+            type="button"
+            onClick={() => setIsReleaseNotesOpen(true)}
+            className="font-mono text-slate-400 hover:text-cyan-300 text-[10px] flex items-center gap-1.5 transition cursor-pointer"
+            title={t('footer_view_release')}
+          >
+            <span>{generalSettings.panelTitle || 'BasePanel'}</span>
+            <span className="text-cyan-400 font-bold bg-white/5 hover:bg-white/10 px-1.5 py-0.2 rounded border border-white/10">
+              v{APP_VERSION}
+            </span>
+          </button>
+        </div>
+      </footer>
+
+      {/* Modals */}
+      <ReleaseNotesModal
+        isOpen={isReleaseNotesOpen}
+        onClose={() => setIsReleaseNotesOpen(false)}
+        isLightMode={isLightMode}
+      />
+
+      {isVaultOpen && (
+        <PasswordVaultModal
+          isOpen={isVaultOpen}
+          onClose={() => setIsVaultOpen(false)}
+          onMinimize={() => setIsVaultOpen(false)}
+          isLightMode={isLightMode}
+          isEn={isEn}
+          devices={[]}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AuthProvider>
+        <UpdateProvider>
+          <ModalDockProvider>
+            <MainShell />
+          </ModalDockProvider>
+        </UpdateProvider>
+      </AuthProvider>
+    </ErrorBoundary>
+  );
+}

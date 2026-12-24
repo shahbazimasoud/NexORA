@@ -1,0 +1,6 @@
+{
+  "name": "nexora",
+  "description": "پنل پایه مدیریت سیستم، کاربران، کنترل دسترسی (RBAC)، مرکز پیام، ممیزی و گزارش‌های امنیتی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
