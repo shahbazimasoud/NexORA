@@ -10,6 +10,8 @@ import {
 import { createMailTransport } from './emailService';
 import { getVamReportData } from './visitorDb';
 import { getIncReportData } from './incidentDb';
+import { getPrkReportData } from './parkingDb';
+import { getMovReportData } from './movementDb';
 
 export interface AuditReportDataPayload {
   config?: Partial<AuditReportScheduleConfig>;
@@ -75,20 +77,46 @@ export async function generateAuditReportBundle(
     : [];
 
   const reportType = config.reportType || 'audit_fleet';
-  if (reportType.startsWith('vam_') || reportType.startsWith('inc_')) {
+  if (
+    reportType.startsWith('vam_') ||
+    reportType.startsWith('inc_') ||
+    reportType.startsWith('prk_') ||
+    reportType.startsWith('mov_')
+  ) {
     const isInc = reportType.startsWith('inc_');
-    const vamRows = (isInc ? getIncReportData(reportType) : getVamReportData(reportType)) as any[];
+    const isPrk = reportType.startsWith('prk_');
+    const isMov = reportType.startsWith('mov_');
+    const moduleRows = (
+      isPrk
+        ? getPrkReportData(reportType)
+        : isMov
+          ? getMovReportData(reportType)
+          : isInc
+            ? getIncReportData(reportType)
+            : getVamReportData(reportType)
+    ) as any[];
+    const categoryKey = isPrk
+      ? 'parking_management'
+      : isMov
+        ? 'material_movement'
+        : isInc
+          ? 'incident_management'
+          : 'visitor_access';
     const title =
       config.reportTitle ||
-      (isInc
-        ? (isEn ? `NEXORA Incident Report (${reportType})` : `گزارش مدیریت حوادث NEXORA (${reportType})`)
-        : (isEn ? `NEXORA Visitor Report (${reportType})` : `گزارش مدیریت مراجعان NEXORA (${reportType})`));
-    const rowsHtml = vamRows.slice(0, 150).map((row: any) => {
-      const col1 = row.referenceCode || row.id || '-';
-      const col2 = row.personName || row.fullName || row.title || '-';
-      const col3 = row.buildingName || row.scope || '-';
+      (isPrk
+        ? (isEn ? `NEXORA Parking Report (${reportType})` : `گزارش مدیریت پارکینگ NEXORA (${reportType})`)
+        : isMov
+          ? (isEn ? `NEXORA Material Movement Report (${reportType})` : `گزارش جابجایی کالا NEXORA (${reportType})`)
+          : isInc
+            ? (isEn ? `NEXORA Incident Report (${reportType})` : `گزارش مدیریت حوادث NEXORA (${reportType})`)
+            : (isEn ? `NEXORA Visitor Report (${reportType})` : `گزارش مدیریت مراجعان NEXORA (${reportType})`));
+    const rowsHtml = moduleRows.slice(0, 150).map((row: any) => {
+      const col1 = row.ref || row.referenceCode || row.id || '-';
+      const col2 = row.person || row.personName || row.fullName || row.title || '-';
+      const col3 = row.scope || row.buildingName || '-';
       const col4 = row.status || row.result || row.eventType || '-';
-      const col5 = row.visitDate || row.createdAt || row.startDate || '';
+      const col5 = row.timestamp || row.visitDate || row.createdAt || row.startDate || '';
       return `<tr>
         <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-family:monospace;font-size:12px;">${escapeHtml(col1)}</td>
         <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;">${escapeHtml(col2)}</td>
@@ -97,16 +125,16 @@ export async function generateAuditReportBundle(
         <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-family:monospace;font-size:12px;">${escapeHtml(col5)}</td>
       </tr>`;
     }).join('');
-    const html = `<!doctype html><html lang="${isEn ? 'en' : 'fa'}" dir="${dir}"><head><meta charset="utf-8" /><title>${escapeHtml(title)}</title></head><body style="font-family:Tahoma,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:24px;"><div style="max-width:900px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;"><div style="background:linear-gradient(135deg,#0f172a,#0284c7);color:#fff;padding:20px;"><h1 style="margin:0;font-size:18px;">${escapeHtml(title)}</h1><p style="margin:6px 0 0;font-size:12px;opacity:.85;">${isEn ? 'Records' : 'تعداد رکوردها'}: ${vamRows.length} · ${escapeHtml(new Date().toISOString())}</p></div><div style="padding:20px;"><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#f1f5f9;"><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Ref/ID' : 'شناسه'}</th><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Person' : 'شخص'}</th><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Building/Scope' : 'ساختمان/محدوده'}</th><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Status' : 'وضعیت'}</th><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Date/Time' : 'تاریخ/زمان'}</th></tr></thead><tbody>${rowsHtml || `<tr><td colspan="5" style="padding:20px;text-align:center;color:#64748b;font-size:12px;">${isEn ? 'No records found.' : 'موردی یافت نشد.'}</td></tr>`}</tbody></table></div></div></body></html>`;
+    const html = `<!doctype html><html lang="${isEn ? 'en' : 'fa'}" dir="${dir}"><head><meta charset="utf-8" /><title>${escapeHtml(title)}</title></head><body style="font-family:Tahoma,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:24px;"><div style="max-width:900px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;"><div style="background:linear-gradient(135deg,#0f172a,#0284c7);color:#fff;padding:20px;"><h1 style="margin:0;font-size:18px;">${escapeHtml(title)}</h1><p style="margin:6px 0 0;font-size:12px;opacity:.85;">${isEn ? 'Records' : 'تعداد رکوردها'}: ${moduleRows.length} · ${escapeHtml(new Date().toISOString())}</p></div><div style="padding:20px;"><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#f1f5f9;"><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Ref/ID' : 'شناسه'}</th><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Person' : 'شخص'}</th><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Building/Scope' : 'ساختمان/محدوده'}</th><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Status' : 'وضعیت'}</th><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Date/Time' : 'تاریخ/زمان'}</th></tr></thead><tbody>${rowsHtml || `<tr><td colspan="5" style="padding:20px;text-align:center;color:#64748b;font-size:12px;">${isEn ? 'No records found.' : 'موردی یافت نشد.'}</td></tr>`}</tbody></table></div></div></body></html>`;
     const csvLines = [
       'reference_or_id,person,building_or_scope,status_or_result,timestamp',
-      ...vamRows.map((row: any) =>
+      ...moduleRows.map((row: any) =>
         [
-          csvCell(row.referenceCode || row.id || ''),
-          csvCell(row.personName || row.fullName || row.title || ''),
-          csvCell(row.buildingName || row.scope || ''),
+          csvCell(row.ref || row.referenceCode || row.id || ''),
+          csvCell(row.person || row.personName || row.fullName || row.title || ''),
+          csvCell(row.scope || row.buildingName || ''),
           csvCell(row.status || row.result || row.eventType || ''),
-          csvCell(row.visitDate || row.createdAt || row.startDate || ''),
+          csvCell(row.timestamp || row.visitDate || row.createdAt || row.startDate || ''),
         ].join(',')
       ),
     ];
@@ -115,14 +143,14 @@ export async function generateAuditReportBundle(
       csv: csvLines.join('\n'),
       subject: title,
       summary: {
-        totalPortalEvents: vamRows.length,
+        totalPortalEvents: moduleRows.length,
         totalCommands: 0,
-        criticalCount: vamRows.filter((r: any) => r.result === 'denied' || r.status === 'active').length,
+        criticalCount: moduleRows.filter((r: any) => r.result === 'denied' || r.status === 'active' || r.status === 'open').length,
         highRiskCount: 0,
-        deniedCount: vamRows.filter((r: any) => r.result === 'denied').length,
-        uniqueUsers: new Set(vamRows.map((r: any) => r.personId || r.id).filter(Boolean)).size,
+        deniedCount: moduleRows.filter((r: any) => r.result === 'denied').length,
+        uniqueUsers: new Set(moduleRows.map((r: any) => r.personId || r.person || r.id).filter(Boolean)).size,
         uniqueDevices: 0,
-        categoryBreakdown: { visitor_access: vamRows.length },
+        categoryBreakdown: { [categoryKey]: moduleRows.length },
       },
     };
   }

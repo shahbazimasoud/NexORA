@@ -46,6 +46,10 @@ import { visitorRouter } from './server/visitorRoutes';
 import { initVisitorTables } from './server/visitorDb';
 import { incidentRouter } from './server/incidentRoutes';
 import { initIncidentTables } from './server/incidentDb';
+import { parkingRouter } from './server/parkingRoutes';
+import { initParkingTables } from './server/parkingDb';
+import { movementRouter } from './server/movementRoutes';
+import { initMovementTables } from './server/movementDb';
 import { initServerTime } from './server/serverTimeManager';
 import {
   getUpdateChannelStatusDto,
@@ -436,6 +440,8 @@ async function startServer() {
   app.use('/api', externalApiRouter);
   app.use('/api', visitorRouter);
   app.use('/api', incidentRouter);
+  app.use('/api', parkingRouter);
+  app.use('/api', movementRouter);
   app.use('/api', apiRouter);
 
   // Unknown API route handler
@@ -487,6 +493,16 @@ async function startServer() {
     await initIncidentTables();
   } catch (err) {
     console.warn('[INC] Init tables warning:', (err as any)?.message || err);
+  }
+  try {
+    await initParkingTables();
+  } catch (err) {
+    console.warn('[PRK] Init tables warning:', (err as any)?.message || err);
+  }
+  try {
+    await initMovementTables();
+  } catch (err) {
+    console.warn('[MOV] Init tables warning:', (err as any)?.message || err);
   }
   try {
     await initServerTime();

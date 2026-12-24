@@ -7,6 +7,8 @@ import {
 } from '../types';
 import { hasVamPermission, hasAnyVamPermission } from '../utils/vamPermissions';
 import { hasIncPermission, hasAnyIncPermission } from '../utils/incPermissions';
+import { hasPrkPermission, hasAnyPrkPermission } from '../utils/prkPermissions';
+import { hasMovPermission, hasAnyMovPermission } from '../utils/movPermissions';
 
 export const STORAGE_KEYS = {
   AD_CONFIG: 'nettopology_ad_config_v1',
@@ -946,6 +948,45 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
     case 'inc-logbook-daily':
     case 'inc-logbook-all':
       return hasIncPermission('logbook.view', policy, user) || hasIncPermission('shift_handover.view', policy, user);
+    case 'prk-dashboard':
+      return hasAnyPrkPermission(policy, user);
+    case 'prk-areas':
+      return hasPrkPermission('parking.area.view', policy, user) || hasPrkPermission('parking.space.view', policy, user);
+    case 'prk-permissions':
+      return hasPrkPermission('parking.permission.view', policy, user);
+    case 'prk-assignments':
+      return hasPrkPermission('parking.assignment.manage', policy, user) || hasPrkPermission('parking.space.view', policy, user);
+    case 'prk-operations':
+      return (
+        hasPrkPermission('parking.reservation.view', policy, user) ||
+        hasPrkPermission('parking.entry.register', policy, user) ||
+        hasPrkPermission('parking.exit.register', policy, user) ||
+        hasPrkPermission('parking.occupancy.manage', policy, user)
+      );
+    case 'prk-violations':
+      return hasPrkPermission('parking.violation.view', policy, user);
+    case 'prk-reports':
+      return hasPrkPermission('parking.report.view', policy, user);
+    case 'mov-dashboard':
+      return hasAnyMovPermission(policy, user);
+    case 'mov-requests':
+    case 'mov-external':
+    case 'mov-detail':
+      return hasMovPermission('movement.request.view', policy, user);
+    case 'mov-operations':
+      return (
+        hasMovPermission('movement.dispatch.authorize', policy, user) ||
+        hasMovPermission('movement.dispatch.confirm', policy, user) ||
+        hasMovPermission('movement.arrival.confirm', policy, user) ||
+        hasMovPermission('movement.receipt.confirm', policy, user) ||
+        hasMovPermission('movement.custody.transfer', policy, user)
+      );
+    case 'mov-returns':
+      return hasMovPermission('movement.return.confirm', policy, user) || hasMovPermission('movement.request.view', policy, user);
+    case 'mov-discrepancies':
+      return hasMovPermission('movement.discrepancy.create', policy, user) || hasMovPermission('movement.discrepancy.manage', policy, user) || hasMovPermission('movement.request.view', policy, user);
+    case 'mov-reports':
+      return hasMovPermission('movement.report.view', policy, user);
     case 'settings':
     case 'general-settings':
     case 'settings-services':

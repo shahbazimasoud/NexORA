@@ -28,6 +28,20 @@ import { IncDetailPage } from './components/incident/IncDetailPage';
 import { IncInvestigationsPage } from './components/incident/IncInvestigationsPage';
 import { IncLogbookPage } from './components/incident/IncLogbookPage';
 import { IncReportsPage } from './components/incident/IncReportsPage';
+import { PrkDashboardPage } from './components/parking/PrkDashboardPage';
+import { PrkAreasPage } from './components/parking/PrkAreasPage';
+import { PrkPermissionsPage } from './components/parking/PrkPermissionsPage';
+import { PrkAssignmentsPage } from './components/parking/PrkAssignmentsPage';
+import { PrkOperationsPage } from './components/parking/PrkOperationsPage';
+import { PrkViolationsPage } from './components/parking/PrkViolationsPage';
+import { PrkReportsPage } from './components/parking/PrkReportsPage';
+import { MovDashboardPage } from './components/movement/MovDashboardPage';
+import { MovRequestsPage } from './components/movement/MovRequestsPage';
+import { MovDetailPage } from './components/movement/MovDetailPage';
+import { MovOperationsPage } from './components/movement/MovOperationsPage';
+import { MovReturnsPage } from './components/movement/MovReturnsPage';
+import { MovDiscrepanciesPage } from './components/movement/MovDiscrepanciesPage';
+import { MovReportsPage } from './components/movement/MovReportsPage';
 import { useLanguage } from './i18n';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UpdateProvider } from './context/UpdateContext';
@@ -93,6 +107,21 @@ const VALID_TABS: ActiveTab[] = [
   'inc-investigations',
   'inc-actions',
   'inc-reports',
+  'prk-dashboard',
+  'prk-areas',
+  'prk-permissions',
+  'prk-assignments',
+  'prk-operations',
+  'prk-violations',
+  'prk-reports',
+  'mov-dashboard',
+  'mov-requests',
+  'mov-operations',
+  'mov-external',
+  'mov-returns',
+  'mov-discrepancies',
+  'mov-reports',
+  'mov-detail',
 ];
 
 function getInitialTheme(): ThemeType {
@@ -178,6 +207,8 @@ function MainShell() {
   const [auditInitialSection, setAuditInitialSection] = useState<ActiveLogSection | null>(null);
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [lastIncListTab, setLastIncListTab] = useState<ActiveTab>('inc-all');
+  const [selectedMovementId, setSelectedMovementId] = useState<string | null>(null);
+  const [lastMovListTab, setLastMovListTab] = useState<ActiveTab>('mov-requests');
 
   const commsSocketRef = useRef<{ close: () => void } | null>(null);
 
@@ -689,6 +720,150 @@ function MainShell() {
             {visitedTabs.includes('inc-reports') && isTabAllowed('inc-reports', effectivePolicy, user) && (
               <div className={activeTab === 'inc-reports' ? 'contents' : 'hidden'}>
                 <IncReportsPage isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {/* NEXORA Phase 4: Parking Management (RBAC-guarded per tab) */}
+            {visitedTabs.includes('prk-dashboard') && isTabAllowed('prk-dashboard', effectivePolicy, user) && (
+              <div className={activeTab === 'prk-dashboard' ? 'contents' : 'hidden'}>
+                <PrkDashboardPage
+                  isLightMode={isLightMode}
+                  onNavigate={(tab) => {
+                    if (VALID_TABS.includes(tab as ActiveTab) && isTabAllowed(tab, effectivePolicy, user)) {
+                      setActiveTab(tab as ActiveTab);
+                    }
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('prk-areas') && isTabAllowed('prk-areas', effectivePolicy, user) && (
+              <div className={activeTab === 'prk-areas' ? 'contents' : 'hidden'}>
+                <PrkAreasPage isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('prk-permissions') && isTabAllowed('prk-permissions', effectivePolicy, user) && (
+              <div className={activeTab === 'prk-permissions' ? 'contents' : 'hidden'}>
+                <PrkPermissionsPage isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('prk-assignments') && isTabAllowed('prk-assignments', effectivePolicy, user) && (
+              <div className={activeTab === 'prk-assignments' ? 'contents' : 'hidden'}>
+                <PrkAssignmentsPage isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('prk-operations') && isTabAllowed('prk-operations', effectivePolicy, user) && (
+              <div className={activeTab === 'prk-operations' ? 'contents' : 'hidden'}>
+                <PrkOperationsPage isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('prk-violations') && isTabAllowed('prk-violations', effectivePolicy, user) && (
+              <div className={activeTab === 'prk-violations' ? 'contents' : 'hidden'}>
+                <PrkViolationsPage isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('prk-reports') && isTabAllowed('prk-reports', effectivePolicy, user) && (
+              <div className={activeTab === 'prk-reports' ? 'contents' : 'hidden'}>
+                <PrkReportsPage isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {/* NEXORA Phase 4: Material Movement Management (RBAC-guarded per tab) */}
+            {visitedTabs.includes('mov-dashboard') && isTabAllowed('mov-dashboard', effectivePolicy, user) && (
+              <div className={activeTab === 'mov-dashboard' ? 'contents' : 'hidden'}>
+                <MovDashboardPage
+                  isLightMode={isLightMode}
+                  onNavigate={(tab) => {
+                    if (VALID_TABS.includes(tab as ActiveTab) && isTabAllowed(tab, effectivePolicy, user)) {
+                      setActiveTab(tab as ActiveTab);
+                    }
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('mov-requests') && isTabAllowed('mov-requests', effectivePolicy, user) && (
+              <div className={activeTab === 'mov-requests' ? 'contents' : 'hidden'}>
+                <MovRequestsPage
+                  isLightMode={isLightMode}
+                  onOpenDetail={(id) => {
+                    setLastMovListTab('mov-requests');
+                    setSelectedMovementId(id);
+                    setActiveTab('mov-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('mov-external') && isTabAllowed('mov-external', effectivePolicy, user) && (
+              <div className={activeTab === 'mov-external' ? 'contents' : 'hidden'}>
+                <MovRequestsPage
+                  isLightMode={isLightMode}
+                  externalOnly
+                  onOpenDetail={(id) => {
+                    setLastMovListTab('mov-external');
+                    setSelectedMovementId(id);
+                    setActiveTab('mov-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('mov-operations') && isTabAllowed('mov-operations', effectivePolicy, user) && (
+              <div className={activeTab === 'mov-operations' ? 'contents' : 'hidden'}>
+                <MovOperationsPage
+                  isLightMode={isLightMode}
+                  onOpenDetail={(id) => {
+                    setLastMovListTab('mov-operations');
+                    setSelectedMovementId(id);
+                    setActiveTab('mov-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('mov-returns') && isTabAllowed('mov-returns', effectivePolicy, user) && (
+              <div className={activeTab === 'mov-returns' ? 'contents' : 'hidden'}>
+                <MovReturnsPage
+                  isLightMode={isLightMode}
+                  onOpenDetail={(id) => {
+                    setLastMovListTab('mov-returns');
+                    setSelectedMovementId(id);
+                    setActiveTab('mov-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('mov-discrepancies') && isTabAllowed('mov-discrepancies', effectivePolicy, user) && (
+              <div className={activeTab === 'mov-discrepancies' ? 'contents' : 'hidden'}>
+                <MovDiscrepanciesPage
+                  isLightMode={isLightMode}
+                  onOpenDetail={(id) => {
+                    setLastMovListTab('mov-discrepancies');
+                    setSelectedMovementId(id);
+                    setActiveTab('mov-detail');
+                  }}
+                />
+              </div>
+            )}
+
+            {activeTab === 'mov-detail' && selectedMovementId && isTabAllowed('mov-detail', effectivePolicy, user) && (
+              <MovDetailPage
+                isLightMode={isLightMode}
+                movementId={selectedMovementId}
+                onBack={() => setActiveTab(lastMovListTab)}
+              />
+            )}
+
+            {visitedTabs.includes('mov-reports') && isTabAllowed('mov-reports', effectivePolicy, user) && (
+              <div className={activeTab === 'mov-reports' ? 'contents' : 'hidden'}>
+                <MovReportsPage isLightMode={isLightMode} />
               </div>
             )}
 

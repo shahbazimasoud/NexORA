@@ -34,6 +34,12 @@ import {
   BookOpen,
   BarChart3,
   CheckCircle2,
+  ParkingSquare,
+  MapPin,
+  Key,
+  Truck,
+  PackageCheck,
+  RotateCcw,
   X
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -99,7 +105,22 @@ export type ActiveTab =
   | 'inc-logbook-all'
   | 'inc-investigations'
   | 'inc-actions'
-  | 'inc-reports';
+  | 'inc-reports'
+  | 'prk-dashboard'
+  | 'prk-areas'
+  | 'prk-permissions'
+  | 'prk-assignments'
+  | 'prk-operations'
+  | 'prk-violations'
+  | 'prk-reports'
+  | 'mov-dashboard'
+  | 'mov-requests'
+  | 'mov-operations'
+  | 'mov-external'
+  | 'mov-returns'
+  | 'mov-discrepancies'
+  | 'mov-reports'
+  | 'mov-detail';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -130,7 +151,7 @@ interface NavItem {
 }
 
 interface NavParentGroup {
-  id: 'monitor' | 'visitor' | 'incident' | 'system' | 'settings';
+  id: 'monitor' | 'visitor' | 'incident' | 'parking' | 'movement' | 'system' | 'settings';
   titleKey: string;
   tagKey: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -492,6 +513,150 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ],
     },
     {
+      id: 'parking',
+      titleKey: 'parent_parking_title',
+      tagKey: 'parent_parking_tag',
+      icon: ParkingSquare,
+      colorClass: 'text-teal-400 border-teal-500/30 bg-teal-500/10',
+      items: [
+        {
+          id: 'prk-dashboard',
+          labelKey: 'tab_prk_dashboard',
+          customLabelFa: 'داشبورد پارکینگ',
+          customLabelEn: 'Parking Dashboard',
+          icon: LayoutDashboard,
+          badge: null,
+        },
+        {
+          id: 'prk-areas',
+          labelKey: 'tab_prk_areas',
+          customLabelFa: 'محدوده‌ها و فضاهای پارک',
+          customLabelEn: 'Areas & Spaces',
+          sectionLabelFa: 'ساختار و ظرفیت',
+          sectionLabelEn: 'Capacity Structure',
+          icon: MapPin,
+          badge: null,
+        },
+        {
+          id: 'prk-permissions',
+          labelKey: 'tab_prk_permissions',
+          customLabelFa: 'مجوزهای پارکینگ',
+          customLabelEn: 'Parking Permissions',
+          sectionLabelFa: 'مجوز و تخصیص',
+          sectionLabelEn: 'Entitlements & Assignments',
+          icon: Key,
+          badge: null,
+        },
+        {
+          id: 'prk-assignments',
+          labelKey: 'tab_prk_assignments',
+          customLabelFa: 'تخصیص فضاهای اختصاصی',
+          customLabelEn: 'Space Assignments',
+          icon: Car,
+          badge: null,
+        },
+        {
+          id: 'prk-operations',
+          labelKey: 'tab_prk_operations',
+          customLabelFa: 'رزرو، تردد و اشغال',
+          customLabelEn: 'Reservations & Ops',
+          sectionLabelFa: 'عملیات روزانه',
+          sectionLabelEn: 'Daily Operations',
+          icon: QrCode,
+          badge: 'Ops',
+        },
+        {
+          id: 'prk-violations',
+          labelKey: 'tab_prk_violations',
+          customLabelFa: 'تخلفات پارکینگ',
+          customLabelEn: 'Violations',
+          icon: ShieldAlert,
+          badge: null,
+        },
+        {
+          id: 'prk-reports',
+          labelKey: 'tab_prk_reports',
+          customLabelFa: 'گزارش‌های پارکینگ',
+          customLabelEn: 'Parking Reports',
+          sectionLabelFa: 'گزارش‌ها',
+          sectionLabelEn: 'Reports',
+          icon: BarChart3,
+          badge: null,
+        },
+      ],
+    },
+    {
+      id: 'movement',
+      titleKey: 'parent_movement_title',
+      tagKey: 'parent_movement_tag',
+      icon: Truck,
+      colorClass: 'text-violet-400 border-violet-500/30 bg-violet-500/10',
+      items: [
+        {
+          id: 'mov-dashboard',
+          labelKey: 'tab_mov_dashboard',
+          customLabelFa: 'داشبورد جابجایی',
+          customLabelEn: 'Movement Dashboard',
+          icon: LayoutDashboard,
+          badge: null,
+        },
+        {
+          id: 'mov-requests',
+          labelKey: 'tab_mov_requests',
+          customLabelFa: 'همه درخواست‌ها',
+          customLabelEn: 'All Requests',
+          sectionLabelFa: 'درخواست و عملیات',
+          sectionLabelEn: 'Requests & Dispatch',
+          icon: ClipboardList,
+          badge: null,
+        },
+        {
+          id: 'mov-operations',
+          labelKey: 'tab_mov_operations',
+          customLabelFa: 'گیت خروج، مسیر و تحویل',
+          customLabelEn: 'Gate & Custody Ops',
+          icon: PackageCheck,
+          badge: 'Gate',
+        },
+        {
+          id: 'mov-external',
+          labelKey: 'tab_mov_external',
+          customLabelFa: 'خروج‌های خارجی',
+          customLabelEn: 'External Exits',
+          icon: Truck,
+          badge: null,
+        },
+        {
+          id: 'mov-returns',
+          labelKey: 'tab_mov_returns',
+          customLabelFa: 'برگشت‌های موقت و معوق',
+          customLabelEn: 'Returns & Overdue',
+          sectionLabelFa: 'پیگیری و مغایرت',
+          sectionLabelEn: 'Tracking & Disputes',
+          icon: RotateCcw,
+          badge: null,
+        },
+        {
+          id: 'mov-discrepancies',
+          labelKey: 'tab_mov_discrepancies',
+          customLabelFa: 'مغایرت‌ها و اختلافات',
+          customLabelEn: 'Discrepancies',
+          icon: ShieldAlert,
+          badge: null,
+        },
+        {
+          id: 'mov-reports',
+          labelKey: 'tab_mov_reports',
+          customLabelFa: 'گزارش‌های جابجایی',
+          customLabelEn: 'Movement Reports',
+          sectionLabelFa: 'گزارش‌ها',
+          sectionLabelEn: 'Reports',
+          icon: BarChart3,
+          badge: null,
+        },
+      ],
+    },
+    {
       id: 'system',
       titleKey: 'parent_system_title',
       tagKey: 'parent_system_tag',
@@ -598,6 +763,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     'monitor',
     'visitor',
     'incident',
+    'parking',
+    'movement',
     'system',
     'settings',
   ]);
