@@ -1,6 +1,6 @@
-# NEXORA (based on BasePanel v1.4.2)
+# NEXORA (v2.0.0)
 
-پلتفرم یکپارچه امنیت و عملیات سازمانی (**NEXORA — Enterprise Security & Operations Platform**)، بر پایه `BasePanel` (شاخه `master` نسخه `v1.4.2`).
+پلتفرم یکپارچه امنیت و عملیات سازمانی (**NEXORA — Enterprise Security & Operations Platform**)، نسخه `v2.0.0` (شاخه `main`).
 
 ## امکانات موجود
 - **مدیریت مراجعان و تردد (Phase 2 — Visitor & Access Management)**

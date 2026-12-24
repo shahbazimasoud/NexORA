@@ -12,7 +12,33 @@ import {
 // Default internal upstream coordinate (used ONLY when installer supplies a key without an explicit URL).
 const DEFAULT_UPSTREAM_ORIGIN = 'https://github.com/shahbazimasoud/NexORA';
 
+const DEFAULT_OWNER = 'shahbazimasoud';
+const DEFAULT_REPO = 'NexORA';
 const DEFAULT_BRANCH = 'main';
+
+function normalizeRepoCoords(owner: string, repo: string, branch?: string | null): {
+  owner: string;
+  repo: string;
+  cleanHttpsUrl: string;
+  branch: string;
+} {
+  const isLegacyBasePanel =
+    owner.toLowerCase() === 'shahbazimasoud' &&
+    ['basepanel', 'net-management'].includes(repo.toLowerCase());
+  const resolvedOwner = isLegacyBasePanel ? DEFAULT_OWNER : owner;
+  const resolvedRepo = isLegacyBasePanel ? DEFAULT_REPO : repo;
+  const rawBranch = (branch || '').trim();
+  const resolvedBranch =
+    !rawBranch || (resolvedRepo.toLowerCase() === DEFAULT_REPO.toLowerCase() && rawBranch === 'master')
+      ? DEFAULT_BRANCH
+      : rawBranch;
+  return {
+    owner: resolvedOwner,
+    repo: resolvedRepo,
+    cleanHttpsUrl: `https://github.com/${resolvedOwner}/${resolvedRepo}.git`,
+    branch: resolvedBranch,
+  };
+}
 
 export interface ParsedUpstreamSource {
   owner: string;
@@ -494,14 +520,20 @@ function readInstallerProvisionedKey(projectRoot: string): { token: string; rawU
  *   4. Unauthenticated default (works only if upstream is public)
  */
 export async function resolveActiveUpdateChannel(projectRoot: string): Promise<ResolvedUpdateChannel> {
-  const envRepo = (process.env.GITHUB_REPO || '').trim();
+  const rawEnvRepo = (process.env.GITHUB_REPO || '').trim();
   const envBranchRaw = (process.env.GITHUB_BRANCH || '').trim();
-  const envBranch =
+  const envBranchCandidate =
     envBranchRaw && !envBranchRaw.startsWith('-') && !envBranchRaw.includes('..') && /^[A-Za-z0-9._/-]+$/.test(envBranchRaw)
       ? envBranchRaw
       : DEFAULT_BRANCH;
-  const fallbackParsed =
-    (envRepo ? parseUpstreamUrl(envRepo) : null) || parseUpstreamUrl(DEFAULT_UPSTREAM_ORIGIN)!;
+  const parsedFallbackRaw =
+    (rawEnvRepo ? parseUpstreamUrl(rawEnvRepo) : null) || parseUpstreamUrl(DEFAULT_UPSTREAM_ORIGIN)!;
+  const fallbackParsed = normalizeRepoCoords(
+    parsedFallbackRaw.owner,
+    parsedFallbackRaw.repo,
+    parsedFallbackRaw.branch || envBranchCandidate
+  );
+  const envBranch = fallbackParsed.branch;
 
   // 1. Check encrypted DB record
   try {
@@ -511,13 +543,18 @@ export async function resolveActiveUpdateChannel(projectRoot: string): Promise<R
       const decryptedToken = decryptServerSecret(stored.encryptedToken);
       const parsed = parseUpstreamUrl(decryptedUrl);
       if (parsed && decryptedToken) {
+        const normalized = normalizeRepoCoords(
+          parsed.owner,
+          parsed.repo,
+          stored.branch || parsed.branch || DEFAULT_BRANCH
+        );
         return {
           configured: true,
           source: stored.source || 'key_file',
-          owner: parsed.owner,
-          repo: parsed.repo,
-          cleanHttpsUrl: parsed.cleanHttpsUrl,
-          branch: stored.branch || parsed.branch || DEFAULT_BRANCH,
+          owner: normalized.owner,
+          repo: normalized.repo,
+          cleanHttpsUrl: normalized.cleanHttpsUrl,
+          branch: normalized.branch,
           token: decryptedToken,
           keyFingerprint: stored.keyFingerprint || computeKeyFingerprint(decryptedToken),
           filename: stored.filename,
@@ -895,6 +932,7 @@ export async function fetchRemoteReleaseMetadata(
           const r = await fetch(c.url, { signal: controller.signal, headers: c.headers });
           if (r.ok) {
             const tsText = await r.text();
+            const appVerMatch = tsText.match(/export\s+const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
             const vMatch = tsText.match(/version:\s*['"]([^'"]+)['"]/);
             const dMatch = tsText.match(/releaseDate:\s*['"]([^'"]+)['"]/);
             const tMatch = tsText.match(/type:\s*['"]([^'"]+)['"]/);
@@ -910,7 +948,10 @@ export async function fetchRemoteReleaseMetadata(
               ? [...changesEnBlock[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1])
               : [];
 
-            const resolvedVer = vMatch?.[1] || latestVersion || '';
+            const resolvedVer = appVerMatch?.[1] || vMatch?.[1] || latestVersion || '';
+            if (!latestVersion && appVerMatch?.[1]) {
+              latestVersion = appVerMatch[1];
+            }
             releaseNote = {
               version: resolvedVer,
               releaseDate: dMatch?.[1] || new Date().toISOString().split('T')[0],

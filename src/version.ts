@@ -10,9 +10,28 @@ export interface ReleaseNote {
   changes_en?: string[];
 }
 
-export const APP_VERSION = '1.4.2';
+export const APP_VERSION = '2.0.0';
 
 export const RELEASE_HISTORY: ReleaseNote[] = [
+  {
+    version: '2.0.0',
+    releaseDate: '2026-12-24',
+    type: 'major',
+    title: 'انتشار جامع NEXORA v2.0.0 (فازهای ۲ تا ۶) و اتصال آپدیت به شاخه main',
+    title_en: 'NEXORA v2.0.0 Major Release (Phases 2–6) & Main Branch Updater',
+    changes: [
+      'افزودن کامل ماژول‌های مدیریت مراجعین (VAM)، حوادث و دفتر وقایع، پارکینگ، جابجایی کالا، گشت و نگهبانی، کلیدها و مدیریت بحران (فاز ۶)',
+      'یکپارچه‌سازی RBAC، مرکز ممیزی سه‌تب، اعلان‌های داخلی و زمان‌بند گزارش ایمیل در تمامی ماژول‌ها',
+      'جابجایی منوی «پایش و آنالیز» به بالای «سیستم و امنیت» در نوار کناری',
+      'اتصال مستقیم بررسی و ارتقای پنل به مخزن https://github.com/shahbazimasoud/NexORA و شاخه main با همگام‌سازی کامل شماره نسخه',
+    ],
+    changes_en: [
+      'Delivered complete Visitor & Access Management, Incident & Logbook, Parking, Material Movement, Patrol, Key Management, and Emergency Management (Phase 6)',
+      'Unified RBAC, 3-tab Audit & Logs Center, notifications, and Email Reports scheduler across all modules',
+      'Moved Monitoring & Analytics menu directly above System & Security in the Sidebar',
+      'Fixed panel update check and upgrade pipeline to target https://github.com/shahbazimasoud/NexORA (main branch) with synchronized SemVer versioning',
+    ],
+  },
   {
     version: '1.4.2',
     releaseDate: '2026-12-24',

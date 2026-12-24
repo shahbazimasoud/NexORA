@@ -2,11 +2,11 @@
 set -euo pipefail
 
 # ==============================================================================
-# NEXORA Interactive Enterprise Installer (based on BasePanel v1.4.2)
+# NEXORA Interactive Enterprise Installer v2.0.0
 # Repository: https://github.com/shahbazimasoud/NexORA.git
 # ==============================================================================
 
-PANEL_VERSION="1.4.2"
+PANEL_VERSION="2.0.0"
 if [ -f "./package.json" ]; then
   DETECTED_VER="$(node -p "require('./package.json').version" 2>/dev/null || true)"
   [ -n "${DETECTED_VER}" ] && PANEL_VERSION="${DETECTED_VER}"
@@ -733,7 +733,7 @@ ADMIN_INITIAL_PASSWORD=${ADMIN_INITIAL_PASSWORD}
 JWT_SECRET=${JWT_SECRET}
 VAULT_SECRET=${VAULT_SECRET}
 
-GITHUB_REPO=shahbazimasoud/BasePanel
+GITHUB_REPO=shahbazimasoud/NexORA
 GITHUB_BRANCH=${REPO_BRANCH}
 GITHUB_TOKEN=
 EOF

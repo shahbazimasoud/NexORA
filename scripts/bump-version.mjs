@@ -46,17 +46,17 @@ replaceInFile('vite.config.ts', (s) =>
 );
 replaceInFile('install.sh', (s) =>
   s
-    .replace(/^# BasePanel v\d+\.\d+\.\d+/m, `# BasePanel v${next}`)
+    .replace(/^# (?:NEXORA|BasePanel).*v\d+\.\d+\.\d+/m, `# NEXORA Interactive Enterprise Installer v${next}`)
     .replace(/^PANEL_VERSION="\d+\.\d+\.\d+"/m, `PANEL_VERSION="${next}"`)
 );
 replaceInFile('README.md', (s) =>
-  s.replace(/^# BasePanel \(v\d+\.\d+\.\d+\)/m, `# BasePanel (v${next})`)
+  s.replace(/^# (?:NEXORA|BasePanel) \(v\d+\.\d+\.\d+\)/m, `# NEXORA (v${next})`)
 );
 replaceInFile('backend/schema.sql', (s) =>
-  s.replace(/^-- BasePanel v\d+\.\d+\.\d+/m, `-- BasePanel v${next}`)
+  s.replace(/^-- (?:NEXORA|BasePanel) v\d+\.\d+\.\d+/m, `-- NEXORA v${next}`)
 );
 replaceInFile('.env.example', (s) =>
-  s.replace(/^# BasePanel v\d+\.\d+\.\d+/m, `# BasePanel v${next}`)
+  s.replace(/^# (?:NEXORA|BasePanel) v\d+\.\d+\.\d+/m, `# NEXORA v${next}`)
 );
 
-console.log(`Bumped BasePanel version: v${current} -> v${next} (${mode})`);
+console.log(`Bumped NEXORA version: v${current} -> v${next} (${mode})`);

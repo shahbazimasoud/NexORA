@@ -88,10 +88,17 @@ function getPort(): number {
 
 const PORT = getPort();
 const HOST = process.env.HOST || '0.0.0.0';
-const GITHUB_REPO = process.env.GITHUB_REPO || 'shahbazimasoud/NexORA';
+const GITHUB_REPO_RAW = (process.env.GITHUB_REPO || 'shahbazimasoud/NexORA').trim();
+const GITHUB_REPO = /shahbazimasoud\/(basepanel|net-management)/i.test(GITHUB_REPO_RAW)
+  ? 'shahbazimasoud/NexORA'
+  : GITHUB_REPO_RAW;
 const GITHUB_BRANCH_RAW = (process.env.GITHUB_BRANCH || '').trim();
 const GITHUB_BRANCH =
-  GITHUB_BRANCH_RAW && !GITHUB_BRANCH_RAW.startsWith('-') && !GITHUB_BRANCH_RAW.includes('..') && /^[A-Za-z0-9._/-]+$/.test(GITHUB_BRANCH_RAW)
+  GITHUB_BRANCH_RAW &&
+  !GITHUB_BRANCH_RAW.startsWith('-') &&
+  !GITHUB_BRANCH_RAW.includes('..') &&
+  /^[A-Za-z0-9._/-]+$/.test(GITHUB_BRANCH_RAW) &&
+  !(GITHUB_REPO.toLowerCase().endsWith('/nexora') && GITHUB_BRANCH_RAW === 'master')
     ? GITHUB_BRANCH_RAW
     : 'main';
 const GZIP_MIN_BYTES = 1024;
@@ -330,6 +337,7 @@ async function startServer() {
         requiresKey: Boolean(meta.authRequired),
         keyConfigured: channel.configured,
         keyFingerprint: channel.keyFingerprint,
+        branch: effectiveBranch,
         checkedAt,
         ...(meta.ok
           ? {}
@@ -602,7 +610,7 @@ async function startServer() {
   });
 
   server.listen(PORT, HOST, () => {
-    console.log(`[BasePanel v${APP_VERSION}] Running on http://${HOST}:${PORT}`);
+    console.log(`[NEXORA v${APP_VERSION}] Running on http://${HOST}:${PORT}`);
     startBackupSchedulerDaemon();
     startAuditReportSchedulerDaemon();
     startLogRetentionDaemon();

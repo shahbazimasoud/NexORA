@@ -8,9 +8,9 @@ const pkgVersion = (() => {
   try {
     const raw = fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8');
     const parsed = JSON.parse(raw);
-    return typeof parsed?.version === 'string' && parsed.version.trim() ? parsed.version.trim() : '1.4.2';
+    return typeof parsed?.version === 'string' && parsed.version.trim() ? parsed.version.trim() : '2.0.0';
   } catch {
-    return '1.4.2';
+    return '2.0.0';
   }
 })();
 
