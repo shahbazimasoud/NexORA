@@ -980,6 +980,9 @@ export interface AccessPolicy {
   vamDepartmentIds?: string[];
   // Phase 3: Incident Management & Occurrence Logbook (reuses existing RBAC policies)
   incPermissions?: Partial<Record<import('./types/incident').IncPermissionKey, boolean>>;
+  // Phase 4: Parking Management & Material Movement Management (reuses existing RBAC policies)
+  prkPermissions?: Partial<Record<import('./types/parking').PrkPermissionKey, boolean>>;
+  movPermissions?: Partial<Record<import('./types/movement').MovPermissionKey, boolean>>;
 
   // 1. Cisco IOS / IOS-XE Granular Capabilities
   terminalAccess?: 'none' | 'view_only' | 'exec' | 'full';
