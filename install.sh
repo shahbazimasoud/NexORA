@@ -498,7 +498,7 @@ if [ -d "${INSTALL_DIR}/.git" ]; then
       DB_STORE_BAK="/tmp/nexora_database_store.json.bak"
       cp -f "${INSTALL_DIR}/backend/database_store.json" "${DB_STORE_BAK}"
     fi
-    git -C "${INSTALL_DIR}" checkout -B main origin/main
+    git -C "${INSTALL_DIR}" checkout -f -B main origin/main
     git -C "${INSTALL_DIR}" reset --hard origin/main
     if [ -n "${DB_STORE_BAK}" ] && [ -f "${DB_STORE_BAK}" ]; then
       mv -f "${DB_STORE_BAK}" "${INSTALL_DIR}/backend/database_store.json"
