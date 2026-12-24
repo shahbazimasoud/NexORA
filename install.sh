@@ -259,7 +259,7 @@ safe_apt_install() {
 # Detect Install Directory & Existing .env Defaults
 # ------------------------------------------------------------------------------
 SCRIPT_DIR="$(pwd)"
-if [ -f "${SCRIPT_DIR}/package.json" ] && grep -qiE '"name"\s*:\s*"basepanel"' "${SCRIPT_DIR}/package.json"; then
+if [ -f "${SCRIPT_DIR}/package.json" ] && grep -qiE '"name"\s*:\s*"(basepanel|nexora)"' "${SCRIPT_DIR}/package.json"; then
   INSTALL_DIR="$SCRIPT_DIR"
 else
   INSTALL_DIR="$DEFAULT_INSTALL_DIR"
@@ -487,13 +487,28 @@ log_success "Node.js $(node -v) ready."
 # ------------------------------------------------------------------------------
 # 6. Clone or Update BasePanel Repository
 # ------------------------------------------------------------------------------
-log_step "Fetching BasePanel repository into ${INSTALL_DIR}..."
+log_step "Fetching NEXORA repository (${REPO_URL}) into ${INSTALL_DIR}..."
 if [ -d "${INSTALL_DIR}/.git" ]; then
-  git -C "${INSTALL_DIR}" fetch --all --prune || true
-  git -C "${INSTALL_DIR}" pull --ff-only || log_warning "Could not fast-forward git repo; keeping existing files."
+  git -C "${INSTALL_DIR}" remote set-url origin "${REPO_URL}" || true
+  git -C "${INSTALL_DIR}" fetch origin main --prune
+  if ! git -C "${INSTALL_DIR}" pull --ff-only origin main; then
+    log_warning "Fast-forward pull skipped (local runtime changes detected); syncing code to origin/main while preserving .env and database_store.json..."
+    DB_STORE_BAK=""
+    if [ -f "${INSTALL_DIR}/backend/database_store.json" ]; then
+      DB_STORE_BAK="/tmp/nexora_database_store.json.bak"
+      cp -f "${INSTALL_DIR}/backend/database_store.json" "${DB_STORE_BAK}"
+    fi
+    git -C "${INSTALL_DIR}" checkout -B main origin/main
+    git -C "${INSTALL_DIR}" reset --hard origin/main
+    if [ -n "${DB_STORE_BAK}" ] && [ -f "${DB_STORE_BAK}" ]; then
+      mv -f "${DB_STORE_BAK}" "${INSTALL_DIR}/backend/database_store.json"
+    fi
+  fi
+  log_success "Updated to commit: $(git -C "${INSTALL_DIR}" rev-parse --short HEAD)"
 else
   mkdir -p "$(dirname "${INSTALL_DIR}")"
-  git clone "${REPO_URL}" "${INSTALL_DIR}"
+  git clone --branch main "${REPO_URL}" "${INSTALL_DIR}"
+  log_success "Cloned commit: $(git -C "${INSTALL_DIR}" rev-parse --short HEAD)"
 fi
 
 # ------------------------------------------------------------------------------
@@ -616,8 +631,9 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now "${SERVICE_NAME}"
-log_success "Service ${SERVICE_NAME} started."
+systemctl enable "${SERVICE_NAME}"
+systemctl restart "${SERVICE_NAME}"
+log_success "Service ${SERVICE_NAME} restarted with latest build."
 
 # ------------------------------------------------------------------------------
 # 11. Optional Nginx Reverse Proxy + Self-Signed HTTPS SSL
