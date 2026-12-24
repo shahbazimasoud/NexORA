@@ -392,7 +392,7 @@ export const EmgCommandPage: React.FC<Props> = ({ isEn, isLightMode }) => {
             </>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 };

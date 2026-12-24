@@ -53,6 +53,13 @@ import { KeyRegistryPage } from './components/keys/KeyRegistryPage';
 import { KeyOperationsPage } from './components/keys/KeyOperationsPage';
 import { KeyIncidentsPage } from './components/keys/KeyIncidentsPage';
 import { KeyReportsPage } from './components/keys/KeyReportsPage';
+import { EmgDashboardPage } from './components/emergency/EmgDashboardPage';
+import { EmgPlansPage } from './components/emergency/EmgPlansPage';
+import { EmgTeamsPage } from './components/emergency/EmgTeamsPage';
+import { EmgCommandPage } from './components/emergency/EmgCommandPage';
+import { EmgAccountabilityPage } from './components/emergency/EmgAccountabilityPage';
+import { EmgDrillsPage } from './components/emergency/EmgDrillsPage';
+import { EmgReviewReportsPage } from './components/emergency/EmgReviewReportsPage';
 import { useLanguage } from './i18n';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UpdateProvider } from './context/UpdateContext';
@@ -144,6 +151,13 @@ const VALID_TABS: ActiveTab[] = [
   'key-operations',
   'key-incidents',
   'key-reports',
+  'emg-dashboard',
+  'emg-plans',
+  'emg-teams',
+  'emg-live',
+  'emg-accountability',
+  'emg-drills',
+  'emg-reviews',
 ];
 
 function getInitialTheme(): ThemeType {
@@ -964,6 +978,47 @@ function MainShell() {
             {visitedTabs.includes('key-reports') && isTabAllowed('key-reports', effectivePolicy, user) && (
               <div className={activeTab === 'key-reports' ? 'contents' : 'hidden'}>
                 <KeyReportsPage isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {/* Phase 6: Emergency Management */}
+            {visitedTabs.includes('emg-dashboard') && isTabAllowed('emg-dashboard', effectivePolicy, user) && (
+              <div className={activeTab === 'emg-dashboard' ? 'contents' : 'hidden'}>
+                <EmgDashboardPage
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onNavigate={(tab) => setActiveTab(tab as ActiveTab)}
+                />
+              </div>
+            )}
+            {visitedTabs.includes('emg-plans') && isTabAllowed('emg-plans', effectivePolicy, user) && (
+              <div className={activeTab === 'emg-plans' ? 'contents' : 'hidden'}>
+                <EmgPlansPage isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('emg-teams') && isTabAllowed('emg-teams', effectivePolicy, user) && (
+              <div className={activeTab === 'emg-teams' ? 'contents' : 'hidden'}>
+                <EmgTeamsPage isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('emg-live') && isTabAllowed('emg-live', effectivePolicy, user) && (
+              <div className={activeTab === 'emg-live' ? 'contents' : 'hidden'}>
+                <EmgCommandPage isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('emg-accountability') && isTabAllowed('emg-accountability', effectivePolicy, user) && (
+              <div className={activeTab === 'emg-accountability' ? 'contents' : 'hidden'}>
+                <EmgAccountabilityPage isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('emg-drills') && isTabAllowed('emg-drills', effectivePolicy, user) && (
+              <div className={activeTab === 'emg-drills' ? 'contents' : 'hidden'}>
+                <EmgDrillsPage isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('emg-reviews') && isTabAllowed('emg-reviews', effectivePolicy, user) && (
+              <div className={activeTab === 'emg-reviews' ? 'contents' : 'hidden'}>
+                <EmgReviewReportsPage isEn={isEn} isLightMode={isLightMode} />
               </div>
             )}
 

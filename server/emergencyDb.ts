@@ -181,7 +181,7 @@ export async function getSupportedAlertChannels(): Promise<
   let emailConfigured = false;
   try {
     const emailCfg = await getEmailConfig();
-    emailConfigured = Boolean(emailCfg && emailCfg.enabled && emailCfg.host);
+    emailConfigured = Boolean(emailCfg && emailCfg.smtp_host);
   } catch {}
 
   return [
@@ -1290,7 +1290,14 @@ export async function linkOrConvertEventToIncident(
       buildingId: event.buildingId,
       floorLocation: event.affectedFloors.join(', ') || undefined,
       severity: event.severity,
-      priority: event.severity,
+      priority:
+        event.severity === 'critical'
+          ? 'urgent'
+          : event.severity === 'high'
+            ? 'high'
+            : event.severity === 'low'
+              ? 'low'
+              : 'normal',
       source: 'manual' as any,
       sourceRefType: 'emergency_event',
       sourceRefId: event.id,
@@ -1541,7 +1548,7 @@ export async function importAccountabilityEstimatesFromVam(
     const pid = ev.personId || ev.personName;
     if (!pid) continue;
     const prev = latestByPerson.get(pid);
-    if (!prev || String(ev.occurredAt || '') > String(prev.occurredAt || '')) {
+    if (!prev || String(ev.createdAt || '') > String(prev.createdAt || '')) {
       latestByPerson.set(pid, ev);
     }
   }
@@ -1562,8 +1569,8 @@ export async function importAccountabilityEstimatesFromVam(
       personName: person?.fullName || ev.personName || pid,
       personRoleOrCompany: person?.company || person?.category || null,
       lastRecordedBuildingId: ev.buildingId || event.buildingId,
-      lastRecordedLocation: ev.gateOrPoint || ev.eventType || null,
-      lastRecordedAt: ev.occurredAt || null,
+      lastRecordedLocation: ev.entranceName || ev.eventType || null,
+      lastRecordedAt: ev.createdAt || null,
       expectedAssemblyPointId:
         emg.assemblyPoints.find((ap) => ap.buildingId === event.buildingId && ap.status === 'active')?.id || null,
       status: 'expected',

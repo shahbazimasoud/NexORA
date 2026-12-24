@@ -43,6 +43,7 @@ import {
   Shield,
   Route,
   Eye,
+  Siren,
   X
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -134,7 +135,14 @@ export type ActiveTab =
   | 'key-registry'
   | 'key-operations'
   | 'key-incidents'
-  | 'key-reports';
+  | 'key-reports'
+  | 'emg-dashboard'
+  | 'emg-plans'
+  | 'emg-teams'
+  | 'emg-live'
+  | 'emg-accountability'
+  | 'emg-drills'
+  | 'emg-reviews';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -165,7 +173,7 @@ interface NavItem {
 }
 
 interface NavParentGroup {
-  id: 'monitor' | 'visitor' | 'incident' | 'parking' | 'movement' | 'patrol' | 'keys' | 'system' | 'settings';
+  id: 'monitor' | 'visitor' | 'incident' | 'parking' | 'movement' | 'patrol' | 'keys' | 'emergency' | 'system' | 'settings';
   titleKey: string;
   tagKey: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -700,6 +708,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ],
     },
     {
+      id: 'emergency',
+      titleKey: 'parent_emg_title',
+      tagKey: 'parent_emg_tag',
+      icon: Siren,
+      colorClass: 'text-rose-400 border-rose-500/30 bg-rose-500/10',
+      items: [
+        { id: 'emg-dashboard', labelKey: 'tab_emg_dashboard', customLabelFa: 'داشبورد مدیریت بحران', customLabelEn: 'Dashboard', icon: LayoutDashboard, badge: null },
+        { id: 'emg-plans', labelKey: 'tab_emg_plans', customLabelFa: 'برنامه‌ها، سناریوها و نقاط تجمع', customLabelEn: 'Plans & Scenarios', sectionLabelFa: 'آمادگی', sectionLabelEn: 'Preparedness', icon: BookOpen, badge: null },
+        { id: 'emg-teams', labelKey: 'tab_emg_teams', customLabelFa: 'تیم‌های واکنش اضطراری', customLabelEn: 'Response Teams', icon: Users, badge: null },
+        { id: 'emg-live', labelKey: 'tab_emg_live', customLabelFa: 'فرماندهی بحران‌های فعال', customLabelEn: 'Live Events', sectionLabelFa: 'عملیات اضطراری', sectionLabelEn: 'Active Emergencies', icon: Siren, badge: 'Live' },
+        { id: 'emg-accountability', labelKey: 'tab_emg_accountability', customLabelFa: 'تخلیه، آمار افراد و هشدارها', customLabelEn: 'Accountability & Alerts', icon: Bell, badge: null },
+        { id: 'emg-drills', labelKey: 'tab_emg_drills', customLabelFa: 'مانورها و تمرین‌ها', customLabelEn: 'Drills & Exercises', sectionLabelFa: 'تمرین و مرور', sectionLabelEn: 'Drills & Review', icon: CalendarDays, badge: null },
+        { id: 'emg-reviews', labelKey: 'tab_emg_reviews', customLabelFa: 'مرور، اقدامات اصلاحی و گزارش', customLabelEn: 'Reviews & Reports', icon: BarChart3, badge: null },
+      ],
+    },
+    {
       id: 'system',
       titleKey: 'parent_system_title',
       tagKey: 'parent_system_tag',
@@ -810,6 +834,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     'movement',
     'patrol',
     'keys',
+    'emergency',
     'system',
     'settings',
   ]);

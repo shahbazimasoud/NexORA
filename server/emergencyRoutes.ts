@@ -26,6 +26,7 @@ import {
   listPlans,
   listResponseTeams,
   listReviews,
+  listScenarios,
   recordEmgAudit,
   reportEmergencyEvent,
   transitionEventStatus,
@@ -40,6 +41,7 @@ import {
   upsertPlan,
   upsertResponseTeam,
   upsertReview,
+  upsertScenario,
 } from './emergencyDb';
 
 export const emergencyRouter = Router();

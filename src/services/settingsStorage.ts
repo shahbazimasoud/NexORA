@@ -11,6 +11,7 @@ import { hasPrkPermission, hasAnyPrkPermission } from '../utils/prkPermissions';
 import { hasMovPermission, hasAnyMovPermission } from '../utils/movPermissions';
 import { hasPatPermission, hasAnyPatPermission } from '../utils/patPermissions';
 import { hasKeyPermission, hasAnyKeyPermission } from '../utils/keyPermissions';
+import { hasEmgPermission, hasAnyEmgPermission } from '../utils/emgPermissions';
 
 export const STORAGE_KEYS = {
   AD_CONFIG: 'nettopology_ad_config_v1',
@@ -1021,6 +1022,40 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
       return hasKeyPermission('key.incident.create', policy, user) || hasKeyPermission('key.view', policy, user);
     case 'key-reports':
       return hasKeyPermission('key.report.view', policy, user);
+    case 'emg-dashboard':
+      return hasAnyEmgPermission(policy, user);
+    case 'emg-plans':
+      return (
+        hasEmgPermission('emergency.view', policy, user) ||
+        hasEmgPermission('emergency.manage_plans', policy, user) ||
+        hasEmgPermission('emergency.manage_scenarios', policy, user) ||
+        hasEmgPermission('emergency.manage_assembly_points', policy, user)
+      );
+    case 'emg-teams':
+      return hasEmgPermission('emergency.view', policy, user) || hasEmgPermission('emergency.manage_response_teams', policy, user);
+    case 'emg-live':
+      return (
+        hasEmgPermission('emergency.view', policy, user) ||
+        hasEmgPermission('emergency.report', policy, user) ||
+        hasEmgPermission('emergency.declare', policy, user) ||
+        hasEmgPermission('emergency.manage_active_events', policy, user)
+      );
+    case 'emg-accountability':
+      return (
+        hasEmgPermission('emergency.view', policy, user) ||
+        hasEmgPermission('emergency.manage_evacuation', policy, user) ||
+        hasEmgPermission('emergency.manage_accountability', policy, user) ||
+        hasEmgPermission('emergency.send_alerts', policy, user)
+      );
+    case 'emg-drills':
+      return hasEmgPermission('emergency.view', policy, user) || hasEmgPermission('emergency.manage_drills', policy, user);
+    case 'emg-reviews':
+      return (
+        hasEmgPermission('emergency.view', policy, user) ||
+        hasEmgPermission('emergency.review_events', policy, user) ||
+        hasEmgPermission('emergency.manage_corrective_actions', policy, user) ||
+        hasEmgPermission('emergency.view_reports', policy, user)
+      );
     case 'settings':
     case 'general-settings':
     case 'settings-services':

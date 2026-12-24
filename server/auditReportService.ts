@@ -14,6 +14,7 @@ import { getPrkReportData } from './parkingDb';
 import { getMovReportData } from './movementDb';
 import { getPatReportData } from './patrolDb';
 import { getKeyReportData } from './keyDb';
+import { getEmgReportData } from './emergencyDb';
 
 export interface AuditReportDataPayload {
   config?: Partial<AuditReportScheduleConfig>;
@@ -85,37 +86,43 @@ export async function generateAuditReportBundle(
     reportType.startsWith('prk_') ||
     reportType.startsWith('mov_') ||
     reportType.startsWith('pat_') ||
-    reportType.startsWith('key_')
+    reportType.startsWith('key_') ||
+    reportType.startsWith('emg_')
   ) {
     const isInc = reportType.startsWith('inc_');
     const isPrk = reportType.startsWith('prk_');
     const isMov = reportType.startsWith('mov_');
     const isPat = reportType.startsWith('pat_');
     const isKey = reportType.startsWith('key_');
+    const isEmg = reportType.startsWith('emg_');
     const moduleRows = (
-      isPat
-        ? getPatReportData(reportType)
-        : isKey
-          ? getKeyReportData(reportType)
-          : isPrk
-            ? getPrkReportData(reportType)
-            : isMov
-              ? getMovReportData(reportType)
-              : isInc
-                ? getIncReportData(reportType)
-                : getVamReportData(reportType)
+      isEmg
+        ? getEmgReportData(reportType)
+        : isPat
+          ? getPatReportData(reportType)
+          : isKey
+            ? getKeyReportData(reportType)
+            : isPrk
+              ? getPrkReportData(reportType)
+              : isMov
+                ? getMovReportData(reportType)
+                : isInc
+                  ? getIncReportData(reportType)
+                  : getVamReportData(reportType)
     ) as any[];
-    const categoryKey = isPat
-      ? 'patrol_management'
-      : isKey
-        ? 'key_management'
-        : isPrk
-          ? 'parking_management'
-          : isMov
-            ? 'material_movement'
-            : isInc
-              ? 'incident_management'
-              : 'visitor_access';
+    const categoryKey = isEmg
+      ? 'emergency_management'
+      : isPat
+        ? 'patrol_management'
+        : isKey
+          ? 'key_management'
+          : isPrk
+            ? 'parking_management'
+            : isMov
+              ? 'material_movement'
+              : isInc
+                ? 'incident_management'
+                : 'visitor_access';
     const title =
       config.reportTitle ||
       (isPat
