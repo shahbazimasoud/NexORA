@@ -986,6 +986,8 @@ export interface AccessPolicy {
   // Phase 5: Patrol Management & Key Management (reuses existing RBAC policies)
   patPermissions?: Partial<Record<import('./types/patrol').PatPermissionKey, boolean>>;
   keyPermissions?: Partial<Record<import('./types/keys').KeyPermissionKey, boolean>>;
+  // Phase 6: Emergency Management (reuses existing RBAC policies)
+  emgPermissions?: Partial<Record<import('./types/emergency').EmgPermissionKey, boolean>>;
 
   // 1. Cisco IOS / IOS-XE Granular Capabilities
   terminalAccess?: 'none' | 'view_only' | 'exec' | 'full';
