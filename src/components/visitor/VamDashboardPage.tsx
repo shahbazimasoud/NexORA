@@ -17,6 +17,7 @@ import { fetchVamDashboard, fetchVamMetadata } from '../../services/visitorApi';
 import { StatusBadge, vamInputClass, vamPanelClass } from './VamShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
 import { formatPanelDateTime } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 export const VamDashboardPage: React.FC<{
   isEn: boolean;
@@ -54,6 +55,8 @@ export const VamDashboardPage: React.FC<{
   useEffect(() => {
     void load();
   }, [load]);
+
+  useTabRefresh('vam-dashboard', load);
 
   const panelCls = vamPanelClass(isLightMode);
   const inputCls = vamInputClass(isLightMode);

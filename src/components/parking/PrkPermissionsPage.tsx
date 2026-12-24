@@ -11,6 +11,7 @@ import { PrkMetadata, PrkPermission, PrkPermissionType } from '../../types/parki
 import { PrkBadge, prkInputClass, prkPanelClass, PRK_PERMISSION_TYPE_LABELS } from './PrkShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
 import { formatPanelDate } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 interface Props {
   isLightMode: boolean;
@@ -54,6 +55,8 @@ export const PrkPermissionsPage: React.FC<Props> = ({ isLightMode }) => {
   }, [subjectTab, search]);
 
   useEffect(() => { load(); }, [load]);
+
+  useTabRefresh('prk-permissions', load);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -56,6 +56,11 @@ export function saveOfflineQueue(items: EmgOfflineQueueItem[]) {
 
 function getAuthHeaders(): HeadersInit {
   const token =
+    localStorage.getItem('nettopology_auth_token_v1') ||
+    sessionStorage.getItem('nettopology_auth_token_v1') ||
+    localStorage.getItem('nettopology_auth_token') ||
+    sessionStorage.getItem('nettopology_auth_token') ||
+    localStorage.getItem('auth_token') ||
     localStorage.getItem('token') ||
     localStorage.getItem('authToken') ||
     sessionStorage.getItem('token') ||
@@ -94,9 +99,9 @@ export const emergencyApi = {
 
   listPlans: (params?: { buildingId?: string; status?: string; category?: string }) => {
     const qs = new URLSearchParams();
-    if (params?.buildingId) qs.set('buildingId', params.buildingId);
-    if (params?.status) qs.set('status', params.status);
-    if (params?.category) qs.set('category', params.category);
+    if (params?.buildingId && params.buildingId !== 'all') qs.set('buildingId', params.buildingId);
+    if (params?.status && params.status !== 'all') qs.set('status', params.status);
+    if (params?.category && params.category !== 'all') qs.set('category', params.category);
     return req<{ plans: EmgPlan[] }>(`/api/emg/plans${qs.toString() ? `?${qs}` : ''}`);
   },
   savePlan: (body: any) => req<{ plan: EmgPlan }>('/api/emg/plans', { method: 'POST', body: JSON.stringify(body) }),
@@ -126,7 +131,7 @@ export const emergencyApi = {
 
   listEvents: (params?: { status?: string; activeOnly?: boolean }) => {
     const qs = new URLSearchParams();
-    if (params?.status) qs.set('status', params.status);
+    if (params?.status && params.status !== 'all') qs.set('status', params.status);
     if (params?.activeOnly) qs.set('activeOnly', 'true');
     return req<{ events: EmgEvent[] }>(`/api/emg/events${qs.toString() ? `?${qs}` : ''}`);
   },

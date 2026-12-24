@@ -11,6 +11,7 @@ import {
 } from '../../services/patrolApi';
 import { PatExecution, PatRoute } from '../../types/patrol';
 import { PatBadge, patInputClass, patPanelClass } from './PatShared';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 interface Props {
   isLightMode: boolean;
@@ -49,6 +50,8 @@ export const PatOperationsPage: React.FC<Props> = ({ isLightMode }) => {
   }, [statusFilter, quickRouteId, selectedId]);
 
   useEffect(() => { load(); }, [load]);
+
+  useTabRefresh('pat-operations', load);
 
   const openDetail = async (id: string) => {
     setSelectedId(id);

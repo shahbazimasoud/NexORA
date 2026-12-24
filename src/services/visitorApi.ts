@@ -16,7 +16,9 @@ import {
 function getAuthHeaders(): Record<string, string> {
   const token =
     localStorage.getItem('nettopology_auth_token_v1') ||
+    sessionStorage.getItem('nettopology_auth_token_v1') ||
     localStorage.getItem('nettopology_auth_token') ||
+    sessionStorage.getItem('nettopology_auth_token') ||
     localStorage.getItem('auth_token') ||
     localStorage.getItem('token') ||
     '';
@@ -131,6 +133,7 @@ export async function createVamRequest(payload: {
   hostUserId?: string;
   hostName: string;
   departmentId?: string;
+  departmentName?: string;
   buildingId: string;
   entranceId?: string;
   visitDate: string;

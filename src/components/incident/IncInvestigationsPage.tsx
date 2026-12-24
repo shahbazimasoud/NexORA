@@ -22,6 +22,8 @@ import {
   INC_SEVERITY_META,
   INC_STATUS_META,
 } from './IncShared';
+import { formatPanelDate } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 export const IncInvestigationsPage: React.FC<{
   mode: 'cases' | 'actions';
@@ -65,6 +67,8 @@ export const IncInvestigationsPage: React.FC<{
   useEffect(() => {
     void load();
   }, [load]);
+
+  useTabRefresh(mode === 'cases' ? 'inc-investigations' : 'inc-actions', load);
 
   const panelCls = incPanelClass(isLightMode);
   const inputCls = incInputClass(isLightMode);
@@ -205,7 +209,7 @@ export const IncInvestigationsPage: React.FC<{
                   )}
                 </div>
                 <div className="text-[11px] text-slate-400 font-mono">
-                  {a.responsibleName || '-'} · {isEn ? 'Due:' : 'مهلت:'} {a.dueDate || '-'}
+                  {a.responsibleName || '-'} · {isEn ? 'Due:' : 'مهلت:'} {a.dueDate ? formatPanelDate(a.dueDate, isEn) : '-'}
                 </div>
               </div>
               {a.description && <p className="text-slate-300">{a.description}</p>}

@@ -14,7 +14,8 @@ import {
 import { PrkMetadata, PrkOccupancyEvent, PrkOccupancyStatus, PrkReservation, PrkSpace } from '../../types/parking';
 import { PrkBadge, prkInputClass, prkPanelClass, PRK_OCCUPANCY_LABELS } from './PrkShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
-import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
+import { formatPanelDate, formatPanelDateTime, formatPanelTimeString } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 interface Props {
   isLightMode: boolean;
@@ -69,6 +70,8 @@ export const PrkOperationsPage: React.FC<Props> = ({ isLightMode }) => {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  useTabRefresh('prk-operations', load);
 
   const handleValidate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -286,7 +289,7 @@ export const PrkOperationsPage: React.FC<Props> = ({ isLightMode }) => {
                     <td className="p-2 font-mono">{r.referenceNo}</td>
                     <td className="p-2">{r.personName} {r.licensePlate ? `(${r.licensePlate})` : ''}</td>
                     <td className="p-2">{r.areaName} {r.spaceNumber ? `· ${r.spaceNumber}` : ''}</td>
-                    <td className="p-2 font-mono text-[11px]">{formatPanelDate(r.requestedDate, isEn)} {r.startTime}-{r.endTime}</td>
+                    <td className="p-2 font-mono text-[11px]">{formatPanelDate(r.requestedDate, isEn)} {formatPanelTimeString(r.startTime, isEn)}–{formatPanelTimeString(r.endTime, isEn)}</td>
                     <td className="p-2"><PrkBadge value={r.status} isEn={isEn} /></td>
                     <td className="p-2 text-end">
                       <div className="inline-flex gap-1">

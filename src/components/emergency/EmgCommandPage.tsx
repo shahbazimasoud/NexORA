@@ -12,6 +12,7 @@ import {
   EmgSafetyNotice,
 } from './EmgShared';
 import { formatPanelDateTime } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 interface Props {
   isEn: boolean;
@@ -89,6 +90,8 @@ export const EmgCommandPage: React.FC<Props> = ({ isEn, isLightMode }) => {
   useEffect(() => {
     loadList();
   }, []);
+
+  useTabRefresh('emg-command', loadList);
 
   useEffect(() => {
     if (selectedId) loadDetail(selectedId);

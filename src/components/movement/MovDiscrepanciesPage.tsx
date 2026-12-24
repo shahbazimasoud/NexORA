@@ -4,6 +4,7 @@ import { useLanguage } from '../../i18n';
 import { fetchMovDiscrepancies, resolveMovDiscrepancy } from '../../services/movementApi';
 import { MovDiscrepancy, MovDiscrepancyStatus } from '../../types/movement';
 import { MOV_DISCREPANCY_LABELS, MovBadge, movInputClass, movPanelClass } from './MovShared';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 interface Props {
   isLightMode: boolean;
@@ -47,6 +48,8 @@ export const MovDiscrepanciesPage: React.FC<Props> = ({ isLightMode, onOpenDetai
   useEffect(() => {
     load();
   }, [load]);
+
+  useTabRefresh('mov-discrepancies', load);
 
   const openManage = (d: MovDiscrepancy) => {
     setSelected(d);

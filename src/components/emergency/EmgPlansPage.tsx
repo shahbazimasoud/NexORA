@@ -12,6 +12,7 @@ import {
 } from './EmgShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
 import { formatPanelDate } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 interface Props {
   isEn: boolean;
@@ -106,6 +107,8 @@ export const EmgPlansPage: React.FC<Props> = ({ isEn, isLightMode }) => {
   useEffect(() => {
     loadAll();
   }, []);
+
+  useTabRefresh('emg-plans', loadAll);
 
   const canPlans = Boolean(meta?.permissions['emergency.manage_plans']);
   const canScen = Boolean(meta?.permissions['emergency.manage_scenarios']);

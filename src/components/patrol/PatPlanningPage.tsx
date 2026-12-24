@@ -13,7 +13,8 @@ import {
 import { PatAssignment, PatMetadata, PatRoute, PatSchedule } from '../../types/patrol';
 import { PatBadge, patInputClass, patPanelClass } from './PatShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
-import { formatPanelDate } from '../../utils/dateLocale';
+import { formatPanelDate, formatPanelTimeString } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 interface Props {
   isLightMode: boolean;
@@ -62,6 +63,8 @@ export const PatPlanningPage: React.FC<Props> = ({ isLightMode, onStartedPatrol 
   }, [routeId]);
 
   useEffect(() => { load(); }, [load]);
+
+  useTabRefresh('pat-planning', load);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,7 +157,7 @@ export const PatPlanningPage: React.FC<Props> = ({ isLightMode, onStartedPatrol 
                   <td className="p-2 font-mono font-bold">{s.referenceCode}</td>
                   <td className="p-2">{s.routeName}</td>
                   <td className="p-2">{s.assignedUserName || s.assignedTeam || '-'}</td>
-                  <td className="p-2 font-mono text-[11px]">{formatPanelDate(s.scheduledDate, isEn)} {s.startTime}–{s.expectedCompletionTime}</td>
+                  <td className="p-2 font-mono text-[11px]">{formatPanelDate(s.scheduledDate, isEn)} {formatPanelTimeString(s.startTime, isEn)}–{formatPanelTimeString(s.expectedCompletionTime, isEn)}</td>
                   <td className="p-2"><PatBadge value={s.status} isEn={isEn} /></td>
                   <td className="p-2 text-end space-x-1 whitespace-nowrap">
                     {(s.status === 'assigned' || s.status === 'scheduled') && (

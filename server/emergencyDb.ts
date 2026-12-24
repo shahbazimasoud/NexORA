@@ -288,7 +288,7 @@ export async function listPlans(filters: {
     .filter((p) => {
       if (filters.allowedBuildingIds && !filters.allowedBuildingIds.includes(p.buildingId)) return false;
       if (filters.buildingId && p.buildingId !== filters.buildingId) return false;
-      if (filters.status && p.status !== filters.status) return false;
+      if (filters.status && filters.status !== 'all' && p.status !== filters.status) return false;
       if (filters.category && p.category !== filters.category) return false;
       return true;
     })
@@ -910,7 +910,7 @@ export async function listEventsEmg(filters: {
       if (filters.allowedBuildingIds && !filters.allowedBuildingIds.includes(e.buildingId)) return false;
       if (filters.buildingId && e.buildingId !== filters.buildingId) return false;
       if (filters.activeOnly && !ACTIVE_EVENT_STATUSES.includes(e.status)) return false;
-      if (filters.status && e.status !== filters.status) return false;
+      if (filters.status && filters.status !== 'all' && e.status !== filters.status) return false;
       return true;
     })
     .sort((a, b) => b.reportedAt.localeCompare(a.reportedAt))

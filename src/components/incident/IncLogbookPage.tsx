@@ -37,7 +37,8 @@ import {
   ShiftHandoverModal,
 } from './IncModals';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
-import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
+import { formatPanelDate, formatPanelDateTime, formatPanelTimeString } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 export const IncLogbookPage: React.FC<{
   mode: 'daily' | 'all';
@@ -104,6 +105,8 @@ export const IncLogbookPage: React.FC<{
   useEffect(() => {
     void load();
   }, [load]);
+
+  useTabRefresh(mode === 'daily' ? 'inc-logbook-daily' : 'inc-logbook-all', load);
 
   const openHistory = async (entry: IncLogbookEntry) => {
     setHistoryEntry(entry);
@@ -295,7 +298,7 @@ export const IncLogbookPage: React.FC<{
                     )}
                   </div>
                   <div className="font-mono text-[10px] text-slate-400 shrink-0">
-                    {entry.buildingName} · {formatPanelDate(entry.entryDate, isEn)} {entry.entryTime} · {entry.registeredByName}
+                    {entry.buildingName} · {formatPanelDate(entry.entryDate, isEn)} {formatPanelTimeString(entry.entryTime, isEn)} · {entry.registeredByName}
                   </div>
                 </div>
 

@@ -756,6 +756,7 @@ export function createVisitRequest(
     hostUserId?: string;
     hostName: string;
     departmentId?: string;
+    departmentName?: string;
     buildingId: string;
     entranceId?: string;
     visitDate: string;
@@ -823,7 +824,7 @@ export function createVisitRequest(
     hostUserId: input.hostUserId || null,
     hostName: String(input.hostName || '').trim(),
     departmentId: dept?.id || null,
-    departmentName: dept?.name || '',
+    departmentName: dept?.name || String(input.departmentName || '').trim(),
     buildingId: building.id,
     buildingName: building.name,
     entranceId: input.entranceId || null,

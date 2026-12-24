@@ -282,3 +282,26 @@ export function formatPanelDateTime(
   const tStr = formatPanelTime(parsed.date, isEn, { withSeconds: options?.withSeconds });
   return isEn ? `${dStr} ${tStr}` : `${dStr}، ${tStr}`;
 }
+
+/** Formats standalone time strings (e.g. "09:30" or "09:30:15") with Persian digits when in Persian mode. */
+export function formatPanelTimeString(
+  timeStr: string | null | undefined,
+  isEnOrLang?: boolean | CalendarLanguage,
+  fallback = '—'
+): string {
+  if (!timeStr) return fallback;
+  const trimmed = String(timeStr).trim();
+  if (!trimmed) return fallback;
+  return resolveIsEn(isEnOrLang) ? toLatinDigits(trimmed) : toPersianDigits(trimmed);
+}
+
+/** Returns local calendar date in canonical ISO YYYY-MM-DD (avoids UTC day shift near midnight). */
+export function getLocalIsoDate(date: Date = new Date()): string {
+  return formatIsoDateFromParts(date.getFullYear(), date.getMonth() + 1, date.getDate());
+}
+
+/** Returns local wall-clock time in HH:mm format. */
+export function getLocalTimeString(date: Date = new Date()): string {
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+

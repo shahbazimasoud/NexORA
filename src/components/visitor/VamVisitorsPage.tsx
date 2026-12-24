@@ -20,6 +20,8 @@ import {
 } from '../../services/visitorApi';
 import { PersonFormModal, VisitRequestModal } from './VamModals';
 import { PERSON_CATEGORIES, StatusBadge, RESTRICTION_STATUS_META, vamInputClass, vamPanelClass } from './VamShared';
+import { formatPanelDate } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 export const VamVisitorsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> = ({ isEn, isLightMode }) => {
   const [persons, setPersons] = useState<VamPerson[]>([]);
@@ -54,9 +56,15 @@ export const VamVisitorsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> 
   }, [search, category]);
 
   useEffect(() => {
-    const t = setTimeout(() => void load(), 200);
+    if (!search.trim()) {
+      void load();
+      return;
+    }
+    const t = setTimeout(() => void load(), 180);
     return () => clearTimeout(t);
-  }, [load]);
+  }, [load, search]);
+
+  useTabRefresh('vam-visitors', load);
 
   const openProfile = async (id: string) => {
     try {
@@ -251,7 +259,7 @@ export const VamVisitorsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> 
                 {selectedDetails.visits.map((v) => (
                   <div key={v.id} className="p-2.5 rounded-xl bg-white/5 text-xs flex items-center justify-between gap-2">
                     <div>
-                      <div className="font-mono text-[11px] text-cyan-400">{v.referenceCode} · {v.visitDate}</div>
+                      <div className="font-mono text-[11px] text-cyan-400">{v.referenceCode} · {formatPanelDate(v.visitDate, isEn)}</div>
                       <div className="text-[11px] text-slate-300">{v.buildingName} — {v.hostName}</div>
                     </div>
                     <StatusBadge status={v.status} isEn={isEn} />

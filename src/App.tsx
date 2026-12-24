@@ -253,9 +253,12 @@ function MainShell() {
     applyThemeClass(panelTheme);
   }, [panelTheme]);
 
-  // Keep visited tabs tracked for smooth switching
+  // Keep visited tabs tracked for smooth switching & notify active tab to refresh stale lists
   useEffect(() => {
     setVisitedTabs((prev) => (prev.includes(activeTab) ? prev : [...prev, activeTab]));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('nexora:tab-activated', { detail: { tab: activeTab } }));
+    }
   }, [activeTab]);
 
   // Load general settings (publicly before login too, for branding & login visual)

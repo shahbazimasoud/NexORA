@@ -17,7 +17,9 @@ import {
 function getAuthHeaders(): Record<string, string> {
   const token =
     localStorage.getItem('nettopology_auth_token_v1') ||
+    sessionStorage.getItem('nettopology_auth_token_v1') ||
     localStorage.getItem('nettopology_auth_token') ||
+    sessionStorage.getItem('nettopology_auth_token') ||
     localStorage.getItem('auth_token') ||
     localStorage.getItem('token') ||
     '';

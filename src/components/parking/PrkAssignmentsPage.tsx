@@ -12,6 +12,7 @@ import { PrkAssignment, PrkMetadata, PrkSpace } from '../../types/parking';
 import { PrkBadge, prkInputClass, prkPanelClass } from './PrkShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
 import { formatPanelDate } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 interface Props {
   isLightMode: boolean;
@@ -53,6 +54,8 @@ export const PrkAssignmentsPage: React.FC<Props> = ({ isLightMode }) => {
   }, [statusFilter]);
 
   useEffect(() => { load(); }, [load]);
+
+  useTabRefresh('prk-assignments', load);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

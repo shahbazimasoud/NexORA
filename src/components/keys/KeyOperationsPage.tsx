@@ -14,6 +14,7 @@ import { KeyCheckout, KeyItem, KeyRequest } from '../../types/keys';
 import { KeyBadge, keyInputClass, keyPanelClass } from './KeyShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
 import { formatPanelDateTime } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 interface Props {
   isLightMode: boolean;
@@ -57,6 +58,8 @@ export const KeyOperationsPage: React.FC<Props> = ({ isLightMode }) => {
   }, [tab, keyId]);
 
   useEffect(() => { load(); }, [load]);
+
+  useTabRefresh('key-operations', load);
 
   const handleRequest = async () => {
     setErr(''); setMsg('');

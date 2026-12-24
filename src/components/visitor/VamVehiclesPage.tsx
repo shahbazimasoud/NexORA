@@ -23,6 +23,7 @@ import {
 import { VehicleFormModal } from './VamModals';
 import { vamInputClass, vamPanelClass } from './VamShared';
 import { formatPanelDateTime } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 export const VamVehiclesPage: React.FC<{
   mode: 'records' | 'history';
@@ -80,9 +81,15 @@ export const VamVehiclesPage: React.FC<{
   }, [mode, search, isEn]);
 
   useEffect(() => {
+    if (!search.trim()) {
+      void load();
+      return;
+    }
     const t = setTimeout(() => void load(), 180);
     return () => clearTimeout(t);
-  }, [load]);
+  }, [load, search]);
+
+  useTabRefresh(mode === 'history' ? 'vam-vehicle-history' : 'vam-vehicles', load);
 
   const openAccessModal = (vehicle: VamVehicle, direction: 'entry' | 'exit') => {
     const defaultBId = metadata?.buildings?.[0]?.id || '';

@@ -35,7 +35,8 @@ import {
 } from '../../services/visitorApi';
 import { AccessPassModal, PersonFormModal, VisitRequestModal } from './VamModals';
 import { StatusBadge, vamInputClass, vamPanelClass } from './VamShared';
-import { formatPanelDateTime, formatPanelTime } from '../../utils/dateLocale';
+import { formatPanelDateTime, formatPanelTime, formatPanelTimeString, getLocalIsoDate } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 const EVENT_TYPE_LABELS: Record<string, { fa: string; en: string }> = {
   visitor_entry: { fa: 'ورود مراجع', en: 'Visitor Entry' },
@@ -101,7 +102,7 @@ export const VamGuardOpsPage: React.FC<{
   // Toast feedback
   const [toast, setToast] = useState<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalIsoDate();
 
   const showToast = (type: 'success' | 'warning' | 'error', text: string) => {
     setToast({ type, text });
@@ -145,9 +146,15 @@ export const VamGuardOpsPage: React.FC<{
   }, [mode, today, buildingId, eventTypeFilter, search, isEn]);
 
   useEffect(() => {
+    if (!search.trim()) {
+      void load();
+      return;
+    }
     const timer = setTimeout(() => void load(), 180);
     return () => clearTimeout(timer);
-  }, [load]);
+  }, [load, search]);
+
+  useTabRefresh(mode === 'today' ? 'vam-today' : mode === 'inside' ? 'vam-inside' : 'vam-history', load);
 
   const handleVerifyQr = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -536,11 +543,11 @@ export const VamGuardOpsPage: React.FC<{
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         <div className="font-mono font-bold text-cyan-400">{req.referenceCode}</div>
                         <div className="text-[10px] text-slate-400 font-mono">
-                          {req.expectedArrival} – {req.expectedDeparture}
+                          {formatPanelTimeString(req.expectedArrival, isEn)} – {formatPanelTimeString(req.expectedDeparture, isEn)}
                         </div>
                         {req.checkedInAt && (
                           <div className="text-[10px] text-emerald-400 font-mono">
-                            IN: {formatPanelTime(req.checkedInAt, isEn)}
+                            {isEn ? 'IN' : 'ورود'}: {formatPanelTime(req.checkedInAt, isEn)}
                           </div>
                         )}
                       </td>

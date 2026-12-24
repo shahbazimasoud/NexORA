@@ -5,6 +5,7 @@ import { createMovRequest, fetchMovMetadata, fetchMovRequests } from '../../serv
 import { MovMetadata, MovRequest, MovType } from '../../types/movement';
 import { MovBadge, movInputClass, movPanelClass, MOV_TYPE_LABELS } from './MovShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 interface Props {
   isLightMode: boolean;
@@ -76,6 +77,8 @@ export const MovRequestsPage: React.FC<Props> = ({ isLightMode, externalOnly = f
   }, [statusFilter, search, externalOnly]);
 
   useEffect(() => { load(); }, [load]);
+
+  useTabRefresh(externalOnly ? 'mov-external' : 'mov-requests', load);
 
   const handleSubmit = async (e: React.FormEvent, submitNow = true) => {
     e.preventDefault();

@@ -29,7 +29,7 @@ import {
 } from '../../services/visitorApi';
 import { PERSON_CATEGORIES, vamInputClass } from './VamShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
-import { formatPanelDateTime } from '../../utils/dateLocale';
+import { formatPanelDateTime, getLocalIsoDate, getLocalTimeString } from '../../utils/dateLocale';
 
 // ------------------------------------------------------------------------------
 // Create / Edit Person Modal (with live duplicate search before create)
@@ -237,13 +237,12 @@ export const VisitRequestModal: React.FC<{
   isEn: boolean;
   isLightMode: boolean;
 }> = ({ isOpen, onClose, persons, metadata, defaultPersonId, isUnscheduled = false, onCreated, isEn, isLightMode }) => {
-  const today = new Date().toISOString().slice(0, 10);
   const [personId, setPersonId] = useState(defaultPersonId || '');
   const [hostName, setHostName] = useState('');
-  const [departmentId, setDepartmentId] = useState('');
+  const [departmentName, setDepartmentName] = useState('');
   const [buildingId, setBuildingId] = useState('');
-  const [visitDate, setVisitDate] = useState(today);
-  const [expectedArrival, setExpectedArrival] = useState('09:00');
+  const [visitDate, setVisitDate] = useState(() => getLocalIsoDate());
+  const [expectedArrival, setExpectedArrival] = useState(() => (isUnscheduled ? getLocalTimeString() : '09:00'));
   const [expectedDeparture, setExpectedDeparture] = useState('17:00');
   const [purpose, setPurpose] = useState('');
   const [vehiclePlate, setVehiclePlate] = useState('');
@@ -253,16 +252,28 @@ export const VisitRequestModal: React.FC<{
 
   useEffect(() => {
     if (!isOpen) return;
+    const now = new Date();
+    const localToday = getLocalIsoDate(now);
+    const localNowTime = getLocalTimeString(now);
+    const departureDate = new Date(now.getTime() + 60 * 60 * 1000);
+    const defaultDeparture =
+      isUnscheduled && localNowTime >= '17:00'
+        ? departureDate.getDate() === now.getDate()
+          ? getLocalTimeString(departureDate)
+          : '23:59'
+        : '17:00';
     setError(null);
     setPersonId(defaultPersonId || persons[0]?.id || '');
     setBuildingId(metadata?.buildings[0]?.id || '');
-    setDepartmentId(metadata?.departments[0]?.id || '');
-    setHostName(metadata?.hosts[0]?.fullName || '');
-    setVisitDate(today);
+    setDepartmentName(isUnscheduled ? '' : metadata?.departments[0]?.name || '');
+    setHostName(isUnscheduled ? '' : metadata?.hosts[0]?.fullName || '');
+    setVisitDate(localToday);
+    setExpectedArrival(isUnscheduled ? localNowTime : '09:00');
+    setExpectedDeparture(defaultDeparture);
     setPurpose('');
     setVehiclePlate('');
     setNotes('');
-  }, [isOpen, defaultPersonId, persons, metadata, today]);
+  }, [isOpen, defaultPersonId, isUnscheduled, persons, metadata]);
 
   if (!isOpen) return null;
 
@@ -275,10 +286,15 @@ export const VisitRequestModal: React.FC<{
     setSaving(true);
     setError(null);
     try {
+      const trimmedDept = departmentName.trim();
+      const matchedDept = (metadata?.departments || []).find(
+        (d) => d.name.trim().toLowerCase() === trimmedDept.toLowerCase()
+      );
       const res = await createVamRequest({
         personId,
         hostName: hostName.trim(),
-        departmentId: departmentId || undefined,
+        departmentId: matchedDept?.id || undefined,
+        departmentName: trimmedDept || undefined,
         buildingId,
         visitDate,
         expectedArrival,
@@ -330,17 +346,30 @@ export const VisitRequestModal: React.FC<{
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Host Employee *' : 'میزبان *'}</label>
-              <input list="vam-hosts-list" value={hostName} onChange={(e) => setHostName(e.target.value)} className={inputCls} required />
+              <input
+                list="vam-hosts-list"
+                value={hostName}
+                onChange={(e) => setHostName(e.target.value)}
+                placeholder={isEn ? 'Type or select host...' : 'نام میزبان را وارد یا انتخاب کنید...'}
+                className={inputCls}
+                required
+              />
               <datalist id="vam-hosts-list">
                 {(metadata?.hosts || []).map((h) => <option key={h.id} value={h.fullName} />)}
               </datalist>
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Department' : 'واحد / دپارتمان'}</label>
-              <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className={inputCls}>
-                <option value="">{isEn ? 'Select...' : 'انتخاب...'}</option>
-                {(metadata?.departments || []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </select>
+              <input
+                list="vam-departments-list"
+                value={departmentName}
+                onChange={(e) => setDepartmentName(e.target.value)}
+                placeholder={isEn ? 'Type or select department...' : 'نام دپارتمان را وارد یا انتخاب کنید...'}
+                className={inputCls}
+              />
+              <datalist id="vam-departments-list">
+                {(metadata?.departments || []).map((d) => <option key={d.id} value={d.name} />)}
+              </datalist>
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Destination Building *' : 'ساختمان مقصد *'}</label>

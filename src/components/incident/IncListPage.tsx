@@ -19,6 +19,8 @@ import {
   INC_STATUS_META,
 } from './IncShared';
 import { CategoriesConfigModal, IncidentFormModal } from './IncModals';
+import { formatPanelDate } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 const SCOPE_TITLES: Record<string, { en: string; fa: string; descEn: string; descFa: string }> = {
   all: {
@@ -91,6 +93,8 @@ export const IncListPage: React.FC<{
   useEffect(() => {
     void load();
   }, [load]);
+
+  useTabRefresh(`inc-${scope}`, load);
 
   const panelCls = incPanelClass(isLightMode);
   const inputCls = incInputClass(isLightMode);
@@ -218,7 +222,7 @@ export const IncListPage: React.FC<{
                   <td className="px-3 py-2.5"><IncBadge value={inc.priority} map={INC_PRIORITY_META} isEn={isEn} /></td>
                   <td className="px-3 py-2.5"><IncBadge value={inc.status} map={INC_STATUS_META} isEn={isEn} /></td>
                   <td className="px-3 py-2.5 whitespace-nowrap">{inc.assignedToName || (isEn ? 'Unassigned' : 'ارجاع‌نشده')}</td>
-                  <td className="px-3 py-2.5 font-mono text-[11px] whitespace-nowrap">{inc.incidentDate}</td>
+                  <td className="px-3 py-2.5 font-mono text-[11px] whitespace-nowrap">{formatPanelDate(inc.incidentDate, isEn)}</td>
                   <td className="px-3 py-2.5 text-end">
                     <button
                       type="button"

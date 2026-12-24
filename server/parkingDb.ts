@@ -526,7 +526,7 @@ export async function listParkingPermissions(filters: {
     .filter((p) => {
       if (filters.allowedBuildingIds && !filters.allowedBuildingIds.includes(p.buildingId)) return false;
       if (filters.subjectType && p.subjectType !== filters.subjectType) return false;
-      if (filters.status && p.status !== filters.status) return false;
+      if (filters.status && filters.status !== 'all' && p.status !== filters.status) return false;
       if (filters.permissionType && p.permissionType !== filters.permissionType) return false;
       if (filters.areaId && p.areaId !== filters.areaId) return false;
       if (filters.buildingId && p.buildingId !== filters.buildingId) return false;
@@ -701,7 +701,7 @@ export async function listParkingAssignments(filters: {
       if (filters.allowedBuildingIds && !filters.allowedBuildingIds.includes(area.buildingId)) return false;
       if (filters.areaId && as.areaId !== filters.areaId) return false;
       if (filters.spaceId && as.spaceId !== filters.spaceId) return false;
-      if (filters.status && as.status !== filters.status) return false;
+      if (filters.status && filters.status !== 'all' && as.status !== filters.status) return false;
       if (q && !`${as.personName} ${as.licensePlate} ${spaceMap.get(as.spaceId)?.spaceNumber || ''}`.toLowerCase().includes(q)) return false;
       return true;
     })
@@ -855,7 +855,7 @@ export async function listParkingReservations(filters: {
     .filter((r) => {
       if (filters.allowedBuildingIds && !filters.allowedBuildingIds.includes(r.buildingId)) return false;
       if (filters.areaId && r.areaId !== filters.areaId) return false;
-      if (filters.status && r.status !== filters.status) return false;
+      if (filters.status && filters.status !== 'all' && r.status !== filters.status) return false;
       if (filters.date && r.requestedDate !== filters.date) return false;
       return true;
     })
@@ -1208,7 +1208,7 @@ export async function listParkingViolations(filters: {
     .filter((v) => {
       if (filters.allowedBuildingIds && !filters.allowedBuildingIds.includes(v.buildingId)) return false;
       if (filters.areaId && v.areaId !== filters.areaId) return false;
-      if (filters.status && v.status !== filters.status) return false;
+      if (filters.status && filters.status !== 'all' && v.status !== filters.status) return false;
       if (filters.violationType && v.violationType !== filters.violationType) return false;
       if (q && !`${v.referenceNo} ${v.licensePlate} ${v.personName} ${v.description}`.toLowerCase().includes(q)) return false;
       return true;

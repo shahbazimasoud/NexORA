@@ -33,6 +33,7 @@ import { ExceptionAuthModal, RestrictionFormModal } from './VamModals';
 import { RESTRICTION_STATUS_META, StatusBadge, vamInputClass, vamPanelClass } from './VamShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
 import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 const ACTION_LABELS: Record<string, { fa: string; en: string }> = {
   created: { fa: 'ثبت محدودیت', en: 'Created' },
@@ -101,9 +102,15 @@ export const VamRestrictionsPage: React.FC<{
   }, [mode, statusFilter, search, isEn]);
 
   useEffect(() => {
+    if (!search.trim()) {
+      void load();
+      return;
+    }
     const t = setTimeout(() => void load(), 180);
     return () => clearTimeout(t);
-  }, [load]);
+  }, [load, search]);
+
+  useTabRefresh(mode === 'history' ? 'vam-restriction-history' : 'vam-restrictions', load);
 
   const openTransition = (
     restriction: VamAccessRestriction,

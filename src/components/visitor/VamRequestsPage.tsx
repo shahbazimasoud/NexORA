@@ -25,6 +25,8 @@ import {
 } from '../../services/visitorApi';
 import { AccessPassModal, VisitRequestModal } from './VamModals';
 import { StatusBadge, vamInputClass, vamPanelClass } from './VamShared';
+import { formatPanelDate, formatPanelTimeString } from '../../utils/dateLocale';
+import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 export const VamRequestsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> = ({ isEn, isLightMode }) => {
   const [requests, setRequests] = useState<VamVisitRequest[]>([]);
@@ -40,25 +42,33 @@ export const VamRequestsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> 
 
   const load = useCallback(async () => {
     setLoading(true);
+    setFeedback(null);
     try {
       const [meta, reqRes, perRes] = await Promise.all([
         fetchVamMetadata(),
         fetchVamRequests({ status: statusFilter, search }),
-        fetchVamPersons(),
+        fetchVamPersons().catch(() => ({ persons: [] })),
       ]);
       setMetadata(meta);
       setRequests(reqRes.requests || []);
       setPersons(perRes.persons || []);
-    } catch {}
-    finally {
+    } catch (err: any) {
+      setFeedback(err?.message || (isEn ? 'Failed loading visit requests.' : 'خطا در بارگذاری درخواست‌های ملاقات.'));
+    } finally {
       setLoading(false);
     }
-  }, [statusFilter, search]);
+  }, [statusFilter, search, isEn]);
 
   useEffect(() => {
-    const t = setTimeout(() => void load(), 200);
+    if (!search.trim()) {
+      void load();
+      return;
+    }
+    const t = setTimeout(() => void load(), 180);
     return () => clearTimeout(t);
-  }, [load]);
+  }, [load, search]);
+
+  useTabRefresh('vam-requests', load);
 
   const handleDecision = async (req: VamVisitRequest, decision: 'approved' | 'rejected' | 'cancelled') => {
     try {
@@ -211,7 +221,11 @@ export const VamRequestsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> 
                     <div className="text-[10px] text-slate-400">{r.departmentName || '-'}</div>
                   </td>
                   <td className="px-4 py-3">{r.buildingName}</td>
-                  <td className="px-4 py-3 font-mono text-[11px]">{r.visitDate}<br />{r.expectedArrival}–{r.expectedDeparture}</td>
+                  <td className="px-4 py-3 font-mono text-[11px] whitespace-nowrap">
+                    {formatPanelDate(r.visitDate, isEn)}
+                    <br />
+                    {formatPanelTimeString(r.expectedArrival, isEn)}–{formatPanelTimeString(r.expectedDeparture, isEn)}
+                  </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={r.status} isEn={isEn} />
                     {r.currentStage && (

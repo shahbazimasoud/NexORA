@@ -53,7 +53,7 @@ import {
   IncidentFormModal,
   IncidentStatusModal,
 } from './IncModals';
-import { formatPanelDate, formatPanelDateTime } from '../../utils/dateLocale';
+import { formatPanelDate, formatPanelDateTime, formatPanelTimeString } from '../../utils/dateLocale';
 
 type DetailTab = 'overview' | 'timeline' | 'investigation' | 'actions' | 'evidence' | 'related' | 'closure';
 
@@ -699,7 +699,7 @@ export const IncDetailPage: React.FC<{
                 <div key={lb.id} className="p-3 rounded-xl bg-white/[0.03] border border-white/10 mb-2">
                   <div className="flex justify-between gap-2">
                     <span className="font-bold">{lb.referenceCode} — {lb.title}</span>
-                    <span className="font-mono text-[10px] text-slate-400">{formatPanelDate(lb.entryDate, isEn)} {lb.entryTime}</span>
+                    <span className="font-mono text-[10px] text-slate-400">{formatPanelDate(lb.entryDate, isEn)} {formatPanelTimeString(lb.entryTime, isEn)}</span>
                   </div>
                   <p className="text-slate-400 mt-1">{lb.description}</p>
                 </div>
