@@ -42,6 +42,17 @@ import { MovOperationsPage } from './components/movement/MovOperationsPage';
 import { MovReturnsPage } from './components/movement/MovReturnsPage';
 import { MovDiscrepanciesPage } from './components/movement/MovDiscrepanciesPage';
 import { MovReportsPage } from './components/movement/MovReportsPage';
+import { PatDashboardPage } from './components/patrol/PatDashboardPage';
+import { PatConfigPage } from './components/patrol/PatConfigPage';
+import { PatPlanningPage } from './components/patrol/PatPlanningPage';
+import { PatOperationsPage } from './components/patrol/PatOperationsPage';
+import { PatObservationsPage } from './components/patrol/PatObservationsPage';
+import { PatReportsPage } from './components/patrol/PatReportsPage';
+import { KeyDashboardPage } from './components/keys/KeyDashboardPage';
+import { KeyRegistryPage } from './components/keys/KeyRegistryPage';
+import { KeyOperationsPage } from './components/keys/KeyOperationsPage';
+import { KeyIncidentsPage } from './components/keys/KeyIncidentsPage';
+import { KeyReportsPage } from './components/keys/KeyReportsPage';
 import { useLanguage } from './i18n';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UpdateProvider } from './context/UpdateContext';
@@ -122,6 +133,17 @@ const VALID_TABS: ActiveTab[] = [
   'mov-discrepancies',
   'mov-reports',
   'mov-detail',
+  'pat-dashboard',
+  'pat-config',
+  'pat-planning',
+  'pat-operations',
+  'pat-observations',
+  'pat-reports',
+  'key-dashboard',
+  'key-registry',
+  'key-operations',
+  'key-incidents',
+  'key-reports',
 ];
 
 function getInitialTheme(): ThemeType {
@@ -864,6 +886,84 @@ function MainShell() {
             {visitedTabs.includes('mov-reports') && isTabAllowed('mov-reports', effectivePolicy, user) && (
               <div className={activeTab === 'mov-reports' ? 'contents' : 'hidden'}>
                 <MovReportsPage isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {/* NEXORA Phase 5: Patrol Management (RBAC-guarded per tab) */}
+            {visitedTabs.includes('pat-dashboard') && isTabAllowed('pat-dashboard', effectivePolicy, user) && (
+              <div className={activeTab === 'pat-dashboard' ? 'contents' : 'hidden'}>
+                <PatDashboardPage
+                  isLightMode={isLightMode}
+                  onNavigate={(tab) => {
+                    if (VALID_TABS.includes(tab as ActiveTab) && isTabAllowed(tab, effectivePolicy, user)) {
+                      setActiveTab(tab as ActiveTab);
+                    }
+                  }}
+                />
+              </div>
+            )}
+            {visitedTabs.includes('pat-config') && isTabAllowed('pat-config', effectivePolicy, user) && (
+              <div className={activeTab === 'pat-config' ? 'contents' : 'hidden'}>
+                <PatConfigPage isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('pat-planning') && isTabAllowed('pat-planning', effectivePolicy, user) && (
+              <div className={activeTab === 'pat-planning' ? 'contents' : 'hidden'}>
+                <PatPlanningPage
+                  isLightMode={isLightMode}
+                  onStartedPatrol={() => {
+                    if (isTabAllowed('pat-operations', effectivePolicy, user)) setActiveTab('pat-operations');
+                  }}
+                />
+              </div>
+            )}
+            {visitedTabs.includes('pat-operations') && isTabAllowed('pat-operations', effectivePolicy, user) && (
+              <div className={activeTab === 'pat-operations' ? 'contents' : 'hidden'}>
+                <PatOperationsPage isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('pat-observations') && isTabAllowed('pat-observations', effectivePolicy, user) && (
+              <div className={activeTab === 'pat-observations' ? 'contents' : 'hidden'}>
+                <PatObservationsPage isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('pat-reports') && isTabAllowed('pat-reports', effectivePolicy, user) && (
+              <div className={activeTab === 'pat-reports' ? 'contents' : 'hidden'}>
+                <PatReportsPage isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {/* NEXORA Phase 5: Key Management (RBAC-guarded per tab) */}
+            {visitedTabs.includes('key-dashboard') && isTabAllowed('key-dashboard', effectivePolicy, user) && (
+              <div className={activeTab === 'key-dashboard' ? 'contents' : 'hidden'}>
+                <KeyDashboardPage
+                  isLightMode={isLightMode}
+                  onNavigate={(tab) => {
+                    if (VALID_TABS.includes(tab as ActiveTab) && isTabAllowed(tab, effectivePolicy, user)) {
+                      setActiveTab(tab as ActiveTab);
+                    }
+                  }}
+                />
+              </div>
+            )}
+            {visitedTabs.includes('key-registry') && isTabAllowed('key-registry', effectivePolicy, user) && (
+              <div className={activeTab === 'key-registry' ? 'contents' : 'hidden'}>
+                <KeyRegistryPage isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('key-operations') && isTabAllowed('key-operations', effectivePolicy, user) && (
+              <div className={activeTab === 'key-operations' ? 'contents' : 'hidden'}>
+                <KeyOperationsPage isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('key-incidents') && isTabAllowed('key-incidents', effectivePolicy, user) && (
+              <div className={activeTab === 'key-incidents' ? 'contents' : 'hidden'}>
+                <KeyIncidentsPage isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('key-reports') && isTabAllowed('key-reports', effectivePolicy, user) && (
+              <div className={activeTab === 'key-reports' ? 'contents' : 'hidden'}>
+                <KeyReportsPage isLightMode={isLightMode} />
               </div>
             )}
 

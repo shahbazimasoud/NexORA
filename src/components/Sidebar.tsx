@@ -40,6 +40,9 @@ import {
   Truck,
   PackageCheck,
   RotateCcw,
+  Shield,
+  Route,
+  Eye,
   X
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -120,7 +123,18 @@ export type ActiveTab =
   | 'mov-returns'
   | 'mov-discrepancies'
   | 'mov-reports'
-  | 'mov-detail';
+  | 'mov-detail'
+  | 'pat-dashboard'
+  | 'pat-config'
+  | 'pat-planning'
+  | 'pat-operations'
+  | 'pat-observations'
+  | 'pat-reports'
+  | 'key-dashboard'
+  | 'key-registry'
+  | 'key-operations'
+  | 'key-incidents'
+  | 'key-reports';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -151,7 +165,7 @@ interface NavItem {
 }
 
 interface NavParentGroup {
-  id: 'monitor' | 'visitor' | 'incident' | 'parking' | 'movement' | 'system' | 'settings';
+  id: 'monitor' | 'visitor' | 'incident' | 'parking' | 'movement' | 'patrol' | 'keys' | 'system' | 'settings';
   titleKey: string;
   tagKey: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -657,6 +671,35 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ],
     },
     {
+      id: 'patrol',
+      titleKey: 'parent_patrol_title',
+      tagKey: 'parent_patrol_tag',
+      icon: Shield,
+      colorClass: 'text-sky-400 border-sky-500/30 bg-sky-500/10',
+      items: [
+        { id: 'pat-dashboard', labelKey: 'tab_pat_dashboard', customLabelFa: 'داشبورد گشت', customLabelEn: 'Patrol Dashboard', icon: LayoutDashboard, badge: null },
+        { id: 'pat-config', labelKey: 'tab_pat_config', customLabelFa: 'مسیرها، نقاط کنترل و الگوها', customLabelEn: 'Routes & Checkpoints', sectionLabelFa: 'پیکربندی', sectionLabelEn: 'Configuration', icon: Route, badge: null },
+        { id: 'pat-planning', labelKey: 'tab_pat_planning', customLabelFa: 'زمان‌بندی و تخصیص گشت', customLabelEn: 'Schedules & Assignments', sectionLabelFa: 'برنامه‌ریزی', sectionLabelEn: 'Planning', icon: CalendarDays, badge: null },
+        { id: 'pat-operations', labelKey: 'tab_pat_operations', customLabelFa: 'اجرای گشت و سوابق', customLabelEn: 'Active & History', sectionLabelFa: 'عملیات', sectionLabelEn: 'Operations', icon: QrCode, badge: 'Ops' },
+        { id: 'pat-observations', labelKey: 'tab_pat_observations', customLabelFa: 'مشاهدات و ارجاع حادثه', customLabelEn: 'Observations', icon: Eye, badge: null },
+        { id: 'pat-reports', labelKey: 'tab_pat_reports', customLabelFa: 'گزارش‌های گشت', customLabelEn: 'Patrol Reports', sectionLabelFa: 'گزارش‌ها', sectionLabelEn: 'Reports', icon: BarChart3, badge: null },
+      ],
+    },
+    {
+      id: 'keys',
+      titleKey: 'parent_key_title',
+      tagKey: 'parent_key_tag',
+      icon: KeyRound,
+      colorClass: 'text-amber-400 border-amber-500/30 bg-amber-500/10',
+      items: [
+        { id: 'key-dashboard', labelKey: 'tab_key_dashboard', customLabelFa: 'داشبورد کلیدها', customLabelEn: 'Key Dashboard', icon: LayoutDashboard, badge: null },
+        { id: 'key-registry', labelKey: 'tab_key_registry', customLabelFa: 'ثبت کلیدها، کابینت و سیاست', customLabelEn: 'Registry & Policies', sectionLabelFa: 'ساختار و ثبت', sectionLabelEn: 'Registry', icon: Key, badge: null },
+        { id: 'key-operations', labelKey: 'tab_key_operations', customLabelFa: 'تحویل، برگشت و معوقات', customLabelEn: 'Checkout & Returns', sectionLabelFa: 'عملیات', sectionLabelEn: 'Operations', icon: PackageCheck, badge: 'Ops' },
+        { id: 'key-incidents', labelKey: 'tab_key_incidents', customLabelFa: 'مفقودی، آسیب و رویدادها', customLabelEn: 'Key Incidents', icon: ShieldAlert, badge: null },
+        { id: 'key-reports', labelKey: 'tab_key_reports', customLabelFa: 'گزارش‌های کلیدها', customLabelEn: 'Key Reports', sectionLabelFa: 'گزارش‌ها', sectionLabelEn: 'Reports', icon: BarChart3, badge: null },
+      ],
+    },
+    {
       id: 'system',
       titleKey: 'parent_system_title',
       tagKey: 'parent_system_tag',
@@ -765,6 +808,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     'incident',
     'parking',
     'movement',
+    'patrol',
+    'keys',
     'system',
     'settings',
   ]);

@@ -165,7 +165,9 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
               r.reportType.startsWith('vam_') ||
               r.reportType.startsWith('inc_') ||
               r.reportType.startsWith('prk_') ||
-              r.reportType.startsWith('mov_')
+              r.reportType.startsWith('mov_') ||
+              r.reportType.startsWith('pat_') ||
+              r.reportType.startsWith('key_')
           )
         );
       }

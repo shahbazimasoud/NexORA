@@ -37,6 +37,8 @@ import { VAM_PERMISSIONS_CATALOG } from '../../utils/vamPermissions';
 import { INC_PERMISSIONS_CATALOG } from '../../utils/incPermissions';
 import { PRK_PERMISSIONS_CATALOG } from '../../utils/prkPermissions';
 import { MOV_PERMISSIONS_CATALOG } from '../../utils/movPermissions';
+import { PAT_PERMISSIONS_CATALOG } from '../../utils/patPermissions';
+import { KEY_PERMISSIONS_CATALOG } from '../../utils/keyPermissions';
 
 export type PolicyModalTab = 'identity' | 'navigation' | 'approvals';
 
@@ -219,6 +221,8 @@ function sanitizeDraft(policy: AccessPolicy): AccessPolicy {
     incPermissions: policy.incPermissions ? { ...policy.incPermissions } : {},
     prkPermissions: policy.prkPermissions ? { ...policy.prkPermissions } : {},
     movPermissions: policy.movPermissions ? { ...policy.movPermissions } : {},
+    patPermissions: policy.patPermissions ? { ...policy.patPermissions } : {},
+    keyPermissions: policy.keyPermissions ? { ...policy.keyPermissions } : {},
   };
 }
 
@@ -1173,6 +1177,152 @@ export const AccessPolicyModal: React.FC<AccessPolicyModalProps> = ({
                               })
                             }
                             className="w-3.5 h-3.5 mt-0.5 accent-violet-500 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold truncate">{isEn ? perm.labelEn : perm.labelFa}</div>
+                            <div className="font-mono text-[9px] text-slate-500 truncate">{perm.key}</div>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Phase 5: Patrol Management Permissions */}
+                <div
+                  className={`p-4 rounded-xl border space-y-3 ${
+                    isLightMode ? 'bg-white border-slate-200' : 'bg-slate-950/60 border-white/10'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-sky-400">
+                      {isEn
+                        ? 'Phase 5: Patrol Management Permissions'
+                        : 'فاز ۵: دسترسی‌های مدیریت گشت و نگهبانی'}
+                    </h4>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const all: Record<string, boolean> = {};
+                          PAT_PERMISSIONS_CATALOG.forEach((p) => { all[p.key] = true; });
+                          setDraftPolicy({ ...draftPolicy, patPermissions: all as any });
+                        }}
+                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30 cursor-pointer"
+                      >
+                        {isEn ? 'Allow All' : 'همه'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDraftPolicy({ ...draftPolicy, patPermissions: {} })}
+                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white/5 text-slate-400 border border-white/10 cursor-pointer"
+                      >
+                        {isEn ? 'Clear' : 'پاک‌سازی'}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {PAT_PERMISSIONS_CATALOG.map((perm) => {
+                      const checked = Boolean(draftPolicy.patPermissions?.[perm.key]);
+                      return (
+                        <label
+                          key={perm.key}
+                          className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer text-[11px] ${
+                            checked
+                              ? isLightMode
+                                ? 'bg-sky-50 border-sky-300 text-sky-900'
+                                : 'bg-sky-500/15 border-sky-500/40 text-sky-100'
+                              : isLightMode
+                              ? 'bg-slate-50 border-slate-200 text-slate-600'
+                              : 'bg-slate-900/60 border-white/10 text-slate-400'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) =>
+                              setDraftPolicy({
+                                ...draftPolicy,
+                                patPermissions: {
+                                  ...(draftPolicy.patPermissions || {}),
+                                  [perm.key]: e.target.checked,
+                                },
+                              })
+                            }
+                            className="w-3.5 h-3.5 mt-0.5 accent-sky-500 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold truncate">{isEn ? perm.labelEn : perm.labelFa}</div>
+                            <div className="font-mono text-[9px] text-slate-500 truncate">{perm.key}</div>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Phase 5: Key Management Permissions */}
+                <div
+                  className={`p-4 rounded-xl border space-y-3 ${
+                    isLightMode ? 'bg-white border-slate-200' : 'bg-slate-950/60 border-white/10'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-amber-400">
+                      {isEn
+                        ? 'Phase 5: Key Management Permissions'
+                        : 'فاز ۵: دسترسی‌های مدیریت کلیدها'}
+                    </h4>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const all: Record<string, boolean> = {};
+                          KEY_PERMISSIONS_CATALOG.forEach((p) => { all[p.key] = true; });
+                          setDraftPolicy({ ...draftPolicy, keyPermissions: all as any });
+                        }}
+                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 cursor-pointer"
+                      >
+                        {isEn ? 'Allow All' : 'همه'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDraftPolicy({ ...draftPolicy, keyPermissions: {} })}
+                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white/5 text-slate-400 border border-white/10 cursor-pointer"
+                      >
+                        {isEn ? 'Clear' : 'پاک‌سازی'}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {KEY_PERMISSIONS_CATALOG.map((perm) => {
+                      const checked = Boolean(draftPolicy.keyPermissions?.[perm.key]);
+                      return (
+                        <label
+                          key={perm.key}
+                          className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer text-[11px] ${
+                            checked
+                              ? isLightMode
+                                ? 'bg-amber-50 border-amber-300 text-amber-900'
+                                : 'bg-amber-500/15 border-amber-500/40 text-amber-100'
+                              : isLightMode
+                              ? 'bg-slate-50 border-slate-200 text-slate-600'
+                              : 'bg-slate-900/60 border-white/10 text-slate-400'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) =>
+                              setDraftPolicy({
+                                ...draftPolicy,
+                                keyPermissions: {
+                                  ...(draftPolicy.keyPermissions || {}),
+                                  [perm.key]: e.target.checked,
+                                },
+                              })
+                            }
+                            className="w-3.5 h-3.5 mt-0.5 accent-amber-500 shrink-0"
                           />
                           <div className="min-w-0">
                             <div className="font-semibold truncate">{isEn ? perm.labelEn : perm.labelFa}</div>

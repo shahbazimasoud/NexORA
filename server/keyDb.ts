@@ -198,7 +198,7 @@ export function upsertCategory(input: Partial<KeyCategory> & { name: string; cod
 export async function listStorageLocations(allowedBuildingIds?: string[] | null): Promise<KeyStorageLocation[]> {
   const { keyStore } = getSlice();
   const meta = await getVamMetadataData();
-  const bMap = new Map(meta.buildings.map((b) => [b.id, b.nameFa || b.name]));
+  const bMap = new Map(meta.buildings.map((b) => [b.id, b.name]));
   return keyStore.storageLocations
     .filter((s) => !allowedBuildingIds || allowedBuildingIds.includes(s.buildingId))
     .map((s) => ({ ...s, buildingName: bMap.get(s.buildingId) || s.buildingId }));
@@ -253,7 +253,7 @@ export async function listKeys(filters: {
 }): Promise<KeyItem[]> {
   const { keyStore } = getSlice();
   const meta = await getVamMetadataData();
-  const bMap = new Map(meta.buildings.map((b) => [b.id, b.nameFa || b.name]));
+  const bMap = new Map(meta.buildings.map((b) => [b.id, b.name]));
   const cMap = new Map(keyStore.categories.map((c) => [c.id, c]));
   const lMap = new Map(keyStore.storageLocations.map((l) => [l.id, l.name]));
 
@@ -534,7 +534,7 @@ export async function listKeyCheckouts(filters: {
 }): Promise<KeyCheckout[]> {
   const { keyStore } = getSlice();
   const meta = await getVamMetadataData();
-  const bMap = new Map(meta.buildings.map((b) => [b.id, b.nameFa || b.name]));
+  const bMap = new Map(meta.buildings.map((b) => [b.id, b.name]));
   const kMap = new Map(keyStore.keys.map((k) => [k.id, k]));
   const nowMs = Date.now();
 

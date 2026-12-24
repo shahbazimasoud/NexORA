@@ -12,6 +12,8 @@ import { getVamReportData } from './visitorDb';
 import { getIncReportData } from './incidentDb';
 import { getPrkReportData } from './parkingDb';
 import { getMovReportData } from './movementDb';
+import { getPatReportData } from './patrolDb';
+import { getKeyReportData } from './keyDb';
 
 export interface AuditReportDataPayload {
   config?: Partial<AuditReportScheduleConfig>;
@@ -81,36 +83,52 @@ export async function generateAuditReportBundle(
     reportType.startsWith('vam_') ||
     reportType.startsWith('inc_') ||
     reportType.startsWith('prk_') ||
-    reportType.startsWith('mov_')
+    reportType.startsWith('mov_') ||
+    reportType.startsWith('pat_') ||
+    reportType.startsWith('key_')
   ) {
     const isInc = reportType.startsWith('inc_');
     const isPrk = reportType.startsWith('prk_');
     const isMov = reportType.startsWith('mov_');
+    const isPat = reportType.startsWith('pat_');
+    const isKey = reportType.startsWith('key_');
     const moduleRows = (
-      isPrk
-        ? getPrkReportData(reportType)
-        : isMov
-          ? getMovReportData(reportType)
-          : isInc
-            ? getIncReportData(reportType)
-            : getVamReportData(reportType)
+      isPat
+        ? getPatReportData(reportType)
+        : isKey
+          ? getKeyReportData(reportType)
+          : isPrk
+            ? getPrkReportData(reportType)
+            : isMov
+              ? getMovReportData(reportType)
+              : isInc
+                ? getIncReportData(reportType)
+                : getVamReportData(reportType)
     ) as any[];
-    const categoryKey = isPrk
-      ? 'parking_management'
-      : isMov
-        ? 'material_movement'
-        : isInc
-          ? 'incident_management'
-          : 'visitor_access';
+    const categoryKey = isPat
+      ? 'patrol_management'
+      : isKey
+        ? 'key_management'
+        : isPrk
+          ? 'parking_management'
+          : isMov
+            ? 'material_movement'
+            : isInc
+              ? 'incident_management'
+              : 'visitor_access';
     const title =
       config.reportTitle ||
-      (isPrk
-        ? (isEn ? `NEXORA Parking Report (${reportType})` : `گزارش مدیریت پارکینگ NEXORA (${reportType})`)
-        : isMov
-          ? (isEn ? `NEXORA Material Movement Report (${reportType})` : `گزارش جابجایی کالا NEXORA (${reportType})`)
-          : isInc
-            ? (isEn ? `NEXORA Incident Report (${reportType})` : `گزارش مدیریت حوادث NEXORA (${reportType})`)
-            : (isEn ? `NEXORA Visitor Report (${reportType})` : `گزارش مدیریت مراجعان NEXORA (${reportType})`));
+      (isPat
+        ? (isEn ? `NEXORA Patrol Report (${reportType})` : `گزارش مدیریت گشت NEXORA (${reportType})`)
+        : isKey
+          ? (isEn ? `NEXORA Key Management Report (${reportType})` : `گزارش مدیریت کلیدها NEXORA (${reportType})`)
+          : isPrk
+            ? (isEn ? `NEXORA Parking Report (${reportType})` : `گزارش مدیریت پارکینگ NEXORA (${reportType})`)
+            : isMov
+              ? (isEn ? `NEXORA Material Movement Report (${reportType})` : `گزارش جابجایی کالا NEXORA (${reportType})`)
+              : isInc
+                ? (isEn ? `NEXORA Incident Report (${reportType})` : `گزارش مدیریت حوادث NEXORA (${reportType})`)
+                : (isEn ? `NEXORA Visitor Report (${reportType})` : `گزارش مدیریت مراجعان NEXORA (${reportType})`));
     const rowsHtml = moduleRows.slice(0, 150).map((row: any) => {
       const col1 = row.ref || row.referenceCode || row.id || '-';
       const col2 = row.person || row.personName || row.fullName || row.title || '-';

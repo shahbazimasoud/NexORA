@@ -240,7 +240,7 @@ export async function listCheckpoints(filters: {
 }): Promise<PatCheckpoint[]> {
   const { pat } = getSlice();
   const meta = await getVamMetadataData();
-  const bMap = new Map(meta.buildings.map((b) => [b.id, b.nameFa || b.name]));
+  const bMap = new Map(meta.buildings.map((b) => [b.id, b.name]));
   return pat.checkpoints
     .filter((c) => {
       if (filters.allowedBuildingIds && !filters.allowedBuildingIds.includes(c.buildingId)) return false;
@@ -338,7 +338,7 @@ export async function listRoutes(filters: {
 }): Promise<PatRoute[]> {
   const { pat } = getSlice();
   const meta = await getVamMetadataData();
-  const bMap = new Map(meta.buildings.map((b) => [b.id, b.nameFa || b.name]));
+  const bMap = new Map(meta.buildings.map((b) => [b.id, b.name]));
   return pat.routes
     .filter((r) => {
       if (filters.allowedBuildingIds && !filters.allowedBuildingIds.includes(r.buildingId)) return false;
@@ -470,7 +470,7 @@ export async function listSchedules(filters: {
 }): Promise<PatSchedule[]> {
   const { pat } = getSlice();
   const meta = await getVamMetadataData();
-  const bMap = new Map(meta.buildings.map((b) => [b.id, b.nameFa || b.name]));
+  const bMap = new Map(meta.buildings.map((b) => [b.id, b.name]));
   const rMap = new Map(pat.routes.map((r) => [r.id, r.name]));
   return pat.schedules
     .filter((s) => {
@@ -664,7 +664,7 @@ export async function listExecutions(filters: {
 }): Promise<PatExecution[]> {
   const { pat } = getSlice();
   const meta = await getVamMetadataData();
-  const bMap = new Map(meta.buildings.map((b) => [b.id, b.nameFa || b.name]));
+  const bMap = new Map(meta.buildings.map((b) => [b.id, b.name]));
   const rMap = new Map(pat.routes.map((r) => [r.id, r.name]));
   const sMap = new Map(pat.schedules.map((s) => [s.id, s.referenceCode]));
   return pat.executions
@@ -921,7 +921,7 @@ export function finishPatrolExecution(
 export async function listObservations(allowedBuildingIds?: string[] | null): Promise<PatObservation[]> {
   const { pat } = getSlice();
   const meta = await getVamMetadataData();
-  const bMap = new Map(meta.buildings.map((b) => [b.id, b.nameFa || b.name]));
+  const bMap = new Map(meta.buildings.map((b) => [b.id, b.name]));
   const cMap = new Map(pat.checkpoints.map((c) => [c.id, c.name]));
   const eMap = new Map(pat.executions.map((e) => [e.id, e.referenceCode]));
   return pat.observations
@@ -1026,7 +1026,7 @@ export async function convertObservationToIncident(
 export async function getPatrolDashboardSummary(allowedBuildingIds: string[] | null = null): Promise<PatDashboardSummary> {
   const { pat } = getSlice();
   const meta = await getVamMetadataData();
-  const bMap = new Map(meta.buildings.map((b) => [b.id, b.nameFa || b.name]));
+  const bMap = new Map(meta.buildings.map((b) => [b.id, b.name]));
   const rMap = new Map(pat.routes.map((r) => [r.id, r.name]));
   const today = todayStr();
 

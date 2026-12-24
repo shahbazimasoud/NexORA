@@ -9,6 +9,8 @@ import { hasVamPermission, hasAnyVamPermission } from '../utils/vamPermissions';
 import { hasIncPermission, hasAnyIncPermission } from '../utils/incPermissions';
 import { hasPrkPermission, hasAnyPrkPermission } from '../utils/prkPermissions';
 import { hasMovPermission, hasAnyMovPermission } from '../utils/movPermissions';
+import { hasPatPermission, hasAnyPatPermission } from '../utils/patPermissions';
+import { hasKeyPermission, hasAnyKeyPermission } from '../utils/keyPermissions';
 
 export const STORAGE_KEYS = {
   AD_CONFIG: 'nettopology_ad_config_v1',
@@ -987,6 +989,38 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
       return hasMovPermission('movement.discrepancy.create', policy, user) || hasMovPermission('movement.discrepancy.manage', policy, user) || hasMovPermission('movement.request.view', policy, user);
     case 'mov-reports':
       return hasMovPermission('movement.report.view', policy, user);
+    case 'pat-dashboard':
+      return hasAnyPatPermission(policy, user);
+    case 'pat-config':
+      return (
+        hasPatPermission('patrol.route.view', policy, user) ||
+        hasPatPermission('patrol.checkpoint.view', policy, user) ||
+        hasPatPermission('patrol.route.manage', policy, user)
+      );
+    case 'pat-planning':
+      return hasPatPermission('patrol.schedule.view', policy, user) || hasPatPermission('patrol.schedule.create', policy, user);
+    case 'pat-operations':
+      return hasPatPermission('patrol.execute', policy, user) || hasPatPermission('patrol.history.view', policy, user);
+    case 'pat-observations':
+      return hasPatPermission('patrol.observation.create', policy, user) || hasPatPermission('patrol.history.view', policy, user);
+    case 'pat-reports':
+      return hasPatPermission('patrol.report.view', policy, user);
+    case 'key-dashboard':
+      return hasAnyKeyPermission(policy, user);
+    case 'key-registry':
+      return hasKeyPermission('key.view', policy, user);
+    case 'key-operations':
+      return (
+        hasKeyPermission('key.checkout', policy, user) ||
+        hasKeyPermission('key.return', policy, user) ||
+        hasKeyPermission('key.request', policy, user) ||
+        hasKeyPermission('key.overdue.view', policy, user) ||
+        hasKeyPermission('key.view', policy, user)
+      );
+    case 'key-incidents':
+      return hasKeyPermission('key.incident.create', policy, user) || hasKeyPermission('key.view', policy, user);
+    case 'key-reports':
+      return hasKeyPermission('key.report.view', policy, user);
     case 'settings':
     case 'general-settings':
     case 'settings-services':
