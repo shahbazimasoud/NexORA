@@ -973,6 +973,11 @@ export interface AccessPolicy {
   canBulkConfigureDevices?: boolean;
   canBulkConfigureServers?: boolean;
   canManageNavigationGovernance?: boolean;
+  // Phase 2: Visitor & Access Management (reuses existing RBAC policies)
+  vamPermissions?: Partial<Record<import('./types/visitor').VamPermissionKey, boolean>>;
+  vamOrganizationIds?: string[];
+  vamBuildingIds?: string[];
+  vamDepartmentIds?: string[];
 
   // 1. Cisco IOS / IOS-XE Granular Capabilities
   terminalAccess: 'none' | 'view_only' | 'exec' | 'full';
@@ -2219,7 +2224,8 @@ export type AuditLogCategory =
   | 'ssl_certificates'
   | 'helpdesk'
   | 'system'
-  | 'settings';
+  | 'settings'
+  | 'visitor_access';
 
 export type AuditLogSeverity = 'info' | 'notice' | 'warning' | 'critical';
 export type AuditLogStatus = 'success' | 'failed' | 'denied';
@@ -2501,7 +2507,14 @@ export type AuditEmailReportType =
   | 'audit_fleet'
   | 'voip_imagicle'
   | 'servicedesk_tickets'
-  | 'servicedesk_assets';
+  | 'servicedesk_assets'
+  | 'vam_daily_visitors'
+  | 'vam_people_inside'
+  | 'vam_entry_exit'
+  | 'vam_unscheduled'
+  | 'vam_restrictions'
+  | 'vam_failed_access'
+  | 'vam_exceptions';
 
 export interface AuditEmailImagicleSections {
   executiveKpis: boolean;

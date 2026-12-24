@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { VAM_PERMISSIONS_CATALOG } from '../../utils/vamPermissions';
 import {
   X,
   Minus,
@@ -504,6 +505,8 @@ export const AccessPolicyModal: React.FC<AccessPolicyModalProps> = ({
         ? initialPolicy.blockedHelpdeskLocalUsers
         : [],
       canViewCommunications: initialPolicy.canViewCommunications ?? true,
+      vamPermissions: initialPolicy.vamPermissions || {},
+      vamBuildingIds: Array.isArray(initialPolicy.vamBuildingIds) ? initialPolicy.vamBuildingIds : [],
       canSendCommunications: initialPolicy.canSendCommunications ?? true,
       canSendAnnouncements:
         initialPolicy.canSendAnnouncements ??
@@ -1170,6 +1173,8 @@ export const AccessPolicyModal: React.FC<AccessPolicyModalProps> = ({
           ? initialPolicy.blockedHelpdeskLocalUsers
           : [],
         canViewCommunications: initialPolicy.canViewCommunications ?? true,
+        vamPermissions: initialPolicy.vamPermissions || {},
+        vamBuildingIds: Array.isArray(initialPolicy.vamBuildingIds) ? initialPolicy.vamBuildingIds : [],
         canSendCommunications: initialPolicy.canSendCommunications ?? true,
         canSendAnnouncements:
           initialPolicy.canSendAnnouncements ??
@@ -5093,6 +5098,74 @@ export const AccessPolicyModal: React.FC<AccessPolicyModalProps> = ({
                             </div>
                           </div>
                         </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Phase 2: Visitor & Access Management RBAC Matrix */}
+                <div
+                  className={`p-4 rounded-xl border space-y-4 ${
+                    isLightMode
+                      ? 'bg-slate-50 border-slate-200'
+                      : 'bg-slate-900/50 border-white/10'
+                  }`}
+                >
+                  <div>
+                    <h4 className={`text-xs font-bold ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
+                      {isEn
+                        ? 'Visitor & Access Management Permissions (NEXORA)'
+                        : 'مجوزهای مدیریت مراجعان و تردد (NEXORA)'}
+                    </h4>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      {isEn
+                        ? 'Sensitive permissions (confidential restriction reasons, approvals, personal IDs) must be granted explicitly.'
+                        : 'مجوزهای حساس (مشاهده علت محرمانه محدودیت‌ها، تاییدیه‌ها و اطلاعات هویتی) تنها به صورت صریح اعطا می‌شوند.'}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {(['visitor', 'visit_request', 'entry_exit', 'access_restriction', 'visitor_vehicle'] as const).map((groupKey) => {
+                      const items = VAM_PERMISSIONS_CATALOG.filter((p) => p.group === groupKey);
+                      const first = items[0];
+                      return (
+                        <div
+                          key={groupKey}
+                          className={`p-3 rounded-xl border space-y-2 ${
+                            isLightMode ? 'bg-white border-slate-200' : 'bg-slate-950/60 border-white/10'
+                          }`}
+                        >
+                          <div className={`text-[11px] font-bold ${isLightMode ? 'text-indigo-700' : 'text-cyan-300'}`}>
+                            {isEn ? first.groupLabelEn : first.groupLabelFa}
+                          </div>
+                          <div className="space-y-1.5">
+                            {items.map((perm) => {
+                              const checked = Boolean((draftPolicy as any)?.vamPermissions?.[perm.key]);
+                              return (
+                                <label key={perm.key} className="flex items-center gap-2 text-[11px] cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={(e) => {
+                                      const prev = (draftPolicy as any)?.vamPermissions || {};
+                                      setDraftPolicy({
+                                        ...draftPolicy,
+                                        vamPermissions: {
+                                          ...prev,
+                                          [perm.key]: e.target.checked,
+                                        },
+                                      } as any);
+                                    }}
+                                    className="w-3.5 h-3.5 accent-cyan-500 rounded"
+                                  />
+                                  <span className={perm.sensitive ? 'text-amber-400 font-medium' : ''}>
+                                    {isEn ? perm.labelEn : perm.labelFa}
+                                  </span>
+                                  <span className="text-[10px] font-mono text-slate-500 ms-auto">{perm.key}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
                       );
                     })}
                   </div>

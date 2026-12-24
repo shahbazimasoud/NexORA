@@ -64,8 +64,17 @@ export async function runAuditReportSchedulerCycle(): Promise<void> {
     const now = new Date();
 
     for (const schedule of schedules) {
-      // Skip legacy report types removed in BasePanel
-      if (schedule.reportType && schedule.reportType !== 'audit_fleet') {
+      const allowedTypes = new Set([
+        'audit_fleet',
+        'vam_daily_visitors',
+        'vam_people_inside',
+        'vam_entry_exit',
+        'vam_unscheduled',
+        'vam_restrictions',
+        'vam_failed_access',
+        'vam_exceptions',
+      ]);
+      if (schedule.reportType && !allowedTypes.has(schedule.reportType)) {
         continue;
       }
 

@@ -8,6 +8,7 @@ import {
   AuditReportScheduleConfig,
 } from './db';
 import { createMailTransport } from './emailService';
+import { getVamReportData } from './visitorDb';
 
 export interface AuditReportDataPayload {
   config?: Partial<AuditReportScheduleConfig>;
@@ -71,6 +72,56 @@ export async function generateAuditReportBundle(
   const selectedCats = Array.isArray(config.selectedCategories)
     ? config.selectedCategories
     : [];
+
+  const reportType = config.reportType || 'audit_fleet';
+  if (reportType.startsWith('vam_')) {
+    const vamRows = getVamReportData(reportType) as any[];
+    const title =
+      config.reportTitle ||
+      (isEn ? `NEXORA Visitor Report (${reportType})` : `گزارش مدیریت مراجعان NEXORA (${reportType})`);
+    const rowsHtml = vamRows.slice(0, 150).map((row: any) => {
+      const col1 = row.referenceCode || row.id || '-';
+      const col2 = row.personName || row.fullName || '-';
+      const col3 = row.buildingName || row.scope || '-';
+      const col4 = row.status || row.result || row.eventType || '-';
+      const col5 = row.visitDate || row.createdAt || row.startDate || '';
+      return `<tr>
+        <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-family:monospace;font-size:12px;">${escapeHtml(col1)}</td>
+        <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;">${escapeHtml(col2)}</td>
+        <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;">${escapeHtml(col3)}</td>
+        <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;">${escapeHtml(col4)}</td>
+        <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-family:monospace;font-size:12px;">${escapeHtml(col5)}</td>
+      </tr>`;
+    }).join('');
+    const html = `<!doctype html><html lang="${isEn ? 'en' : 'fa'}" dir="${dir}"><head><meta charset="utf-8" /><title>${escapeHtml(title)}</title></head><body style="font-family:Tahoma,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:24px;"><div style="max-width:900px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;"><div style="background:linear-gradient(135deg,#0f172a,#0284c7);color:#fff;padding:20px;"><h1 style="margin:0;font-size:18px;">${escapeHtml(title)}</h1><p style="margin:6px 0 0;font-size:12px;opacity:.85;">${isEn ? 'Records' : 'تعداد رکوردها'}: ${vamRows.length} · ${escapeHtml(new Date().toISOString())}</p></div><div style="padding:20px;"><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#f1f5f9;"><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Ref/ID' : 'شناسه'}</th><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Person' : 'شخص'}</th><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Building/Scope' : 'ساختمان/محدوده'}</th><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Status' : 'وضعیت'}</th><th style="padding:8px;font-size:12px;text-align:${isEn ? 'left' : 'right'};">${isEn ? 'Date/Time' : 'تاریخ/زمان'}</th></tr></thead><tbody>${rowsHtml || `<tr><td colspan="5" style="padding:20px;text-align:center;color:#64748b;font-size:12px;">${isEn ? 'No records found.' : 'موردی یافت نشد.'}</td></tr>`}</tbody></table></div></div></body></html>`;
+    const csvLines = [
+      'reference_or_id,person,building_or_scope,status_or_result,timestamp',
+      ...vamRows.map((row: any) =>
+        [
+          csvCell(row.referenceCode || row.id || ''),
+          csvCell(row.personName || row.fullName || ''),
+          csvCell(row.buildingName || row.scope || ''),
+          csvCell(row.status || row.result || row.eventType || ''),
+          csvCell(row.visitDate || row.createdAt || row.startDate || ''),
+        ].join(',')
+      ),
+    ];
+    return {
+      html,
+      csv: csvLines.join('\n'),
+      subject: title,
+      summary: {
+        totalPortalEvents: vamRows.length,
+        totalCommands: 0,
+        criticalCount: vamRows.filter((r: any) => r.result === 'denied' || r.status === 'active').length,
+        highRiskCount: 0,
+        deniedCount: vamRows.filter((r: any) => r.result === 'denied').length,
+        uniqueUsers: new Set(vamRows.map((r: any) => r.personId || r.id).filter(Boolean)).size,
+        uniqueDevices: 0,
+        categoryBreakdown: { visitor_access: vamRows.length },
+      },
+    };
+  }
 
   const logs = (Array.isArray(payload.portalLogs) ? payload.portalLogs : []).filter((log: any) => {
     const ts = new Date(log?.timestamp || log?.created_at || 0).getTime();
@@ -208,10 +259,11 @@ export async function dispatchAuditReportEmail(
     baseConfig = await getAuditReportSchedule();
   }
 
+  const resolvedType = configOverride?.reportType || baseConfig?.reportType || 'audit_fleet';
   const effectiveConfig: Partial<AuditReportScheduleConfig> = {
     ...(baseConfig || {}),
     ...(configOverride || {}),
-    reportType: 'audit_fleet',
+    reportType: resolvedType,
   };
 
   const validRecipients = (Array.isArray(effectiveConfig.recipients) ? effectiveConfig.recipients : [])

@@ -42,6 +42,8 @@ import { startBackupSchedulerDaemon } from './server/backupScheduler';
 import { startAuditReportSchedulerDaemon } from './server/auditReportScheduler';
 import { startLogRetentionDaemon } from './server/logRetentionDaemon';
 import { externalApiRouter } from './server/externalApiRoutes';
+import { visitorRouter } from './server/visitorRoutes';
+import { initVisitorTables } from './server/visitorDb';
 import { initServerTime } from './server/serverTimeManager';
 import {
   getUpdateChannelStatusDto,
@@ -280,6 +282,7 @@ async function startServer() {
   app.use('/api', profileRouter);
   app.use('/api', approvalRouter);
   app.use('/api', externalApiRouter);
+  app.use('/api', visitorRouter);
   app.use('/api', apiRouter);
 
   // Unknown API route handler
@@ -321,6 +324,11 @@ async function startServer() {
     await initDatabase();
   } catch (err) {
     console.warn('[Database] Falling back to local JSON store:', (err as any)?.message || err);
+  }
+  try {
+    await initVisitorTables();
+  } catch (err) {
+    console.warn('[VAM] Init tables warning:', (err as any)?.message || err);
   }
   try {
     await initServerTime();

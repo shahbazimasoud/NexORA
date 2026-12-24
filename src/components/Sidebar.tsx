@@ -19,6 +19,14 @@ import {
   Bell,
   Database,
   UserCog,
+  LayoutDashboard,
+  UserCheck,
+  CalendarDays,
+  Clock,
+  History,
+  ShieldAlert,
+  Car,
+  QrCode,
   X
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -62,7 +70,17 @@ export type ActiveTab =
   | 'settings-ldap'
   | 'settings-update'
   | 'settings-email'
-  | 'settings-alerts';
+  | 'settings-alerts'
+  | 'vam-dashboard'
+  | 'vam-visitors'
+  | 'vam-requests'
+  | 'vam-today'
+  | 'vam-inside'
+  | 'vam-history'
+  | 'vam-restrictions'
+  | 'vam-restriction-history'
+  | 'vam-vehicles'
+  | 'vam-vehicle-history';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -86,12 +104,14 @@ interface NavItem {
   labelKey: string;
   customLabelFa?: string;
   customLabelEn?: string;
+  sectionLabelFa?: string;
+  sectionLabelEn?: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: string | null;
 }
 
 interface NavParentGroup {
-  id: 'monitor' | 'system' | 'settings';
+  id: 'monitor' | 'visitor' | 'system' | 'settings';
   titleKey: string;
   tagKey: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -253,6 +273,101 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ],
     },
     {
+      id: 'visitor',
+      titleKey: 'parent_visitor_title',
+      tagKey: 'parent_visitor_tag',
+      icon: UserCheck,
+      colorClass: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10',
+      items: [
+        {
+          id: 'vam-dashboard',
+          labelKey: 'tab_vam_dashboard',
+          customLabelFa: 'داشبورد',
+          customLabelEn: 'Dashboard',
+          icon: LayoutDashboard,
+          badge: null,
+        },
+        {
+          id: 'vam-visitors',
+          labelKey: 'tab_vam_visitors',
+          customLabelFa: 'مراجعان / اشخاص',
+          customLabelEn: 'Visitors',
+          sectionLabelFa: 'مدیریت مراجعان',
+          sectionLabelEn: 'Visitor Management',
+          icon: Users,
+          badge: null,
+        },
+        {
+          id: 'vam-requests',
+          labelKey: 'tab_vam_requests',
+          customLabelFa: 'درخواست‌های ملاقات',
+          customLabelEn: 'Visit Requests',
+          icon: CalendarDays,
+          badge: null,
+        },
+        {
+          id: 'vam-today',
+          labelKey: 'tab_vam_today',
+          customLabelFa: 'ملاقات‌های امروز و گیت',
+          customLabelEn: "Today's Visits",
+          icon: QrCode,
+          badge: 'Gate',
+        },
+        {
+          id: 'vam-inside',
+          labelKey: 'tab_vam_inside',
+          customLabelFa: 'افراد حاضر در سازمان',
+          customLabelEn: 'People Inside',
+          icon: Clock,
+          badge: null,
+        },
+        {
+          id: 'vam-history',
+          labelKey: 'tab_vam_history',
+          customLabelFa: 'تاریخچه ورود و خروج',
+          customLabelEn: 'Entry & Exit History',
+          icon: History,
+          badge: null,
+        },
+        {
+          id: 'vam-restrictions',
+          labelKey: 'tab_vam_restrictions',
+          customLabelFa: 'افراد دارای محدودیت',
+          customLabelEn: 'Restricted Individuals',
+          sectionLabelFa: 'محدودیت‌های دسترسی',
+          sectionLabelEn: 'Access Restrictions',
+          icon: ShieldAlert,
+          badge: null,
+        },
+        {
+          id: 'vam-restriction-history',
+          labelKey: 'tab_vam_restriction_history',
+          customLabelFa: 'تاریخچه محدودیت‌ها',
+          customLabelEn: 'Restriction History',
+          icon: History,
+          badge: null,
+        },
+        {
+          id: 'vam-vehicles',
+          labelKey: 'tab_vam_vehicles',
+          customLabelFa: 'ثبت خودروها',
+          customLabelEn: 'Vehicle Records',
+          sectionLabelFa: 'خودروهای مراجعان',
+          sectionLabelEn: 'Visitor Vehicles',
+          icon: Car,
+          badge: null,
+        },
+        {
+          id: 'vam-vehicle-history',
+          labelKey: 'tab_vam_vehicle_history',
+          customLabelFa: 'تاریخچه تردد خودرو',
+          customLabelEn: 'Vehicle Access History',
+          icon: History,
+          badge: null,
+        },
+      ],
+    },
+    {
       id: 'system',
       titleKey: 'parent_system_title',
       tagKey: 'parent_system_tag',
@@ -357,6 +472,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Which parent accordions are currently expanded
   const [expandedGroupIds, setExpandedGroupIds] = useState<string[]>([
     'monitor',
+    'visitor',
     'system',
     'settings',
   ]);
@@ -866,7 +982,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       isLightMode ? 'border-slate-200' : 'border-white/10'
                     } mt-1 space-y-1 animate-fadeIn`}
                   >
-                    {group.items.map(renderChildItem)}
+                    {group.items.map((item) => (
+                      <React.Fragment key={item.id}>
+                        {!effectiveCollapsed && (item.sectionLabelEn || item.sectionLabelFa) && (
+                          <div className={`pt-2 pb-0.5 px-2 text-[10px] font-bold uppercase tracking-wider ${
+                            isLightMode ? 'text-slate-500' : 'text-slate-400/80'
+                          }`}>
+                            {isEn ? item.sectionLabelEn : item.sectionLabelFa}
+                          </div>
+                        )}
+                        {renderChildItem(item)}
+                      </React.Fragment>
+                    ))}
                   </div>
                 )}
               </div>

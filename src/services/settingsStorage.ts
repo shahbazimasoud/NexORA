@@ -15,6 +15,7 @@ import {
   canUserManageSessionRecordingSettings,
   isUserDomainAdmin,
 } from '../utils/rbac';
+import { hasVamPermission, hasAnyVamPermission } from '../utils/vamPermissions';
 
 export const STORAGE_KEYS = {
   DEVICE_GROUPS: 'nettopology_device_groups_v1',
@@ -1793,6 +1794,25 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
         (policy?.canViewLogs !== undefined ? Boolean(policy?.canViewLogs) : false) ||
         canUserViewSessionRecordings(user, policy)
       );
+    case 'vam-dashboard':
+      return hasAnyVamPermission(policy, user);
+    case 'vam-visitors':
+      return hasVamPermission('visitor.view', policy, user);
+    case 'vam-requests':
+      return hasVamPermission('visit_request.view', policy, user);
+    case 'vam-today':
+      return hasVamPermission('visit_request.view', policy, user) || hasVamPermission('visit_entry.register', policy, user);
+    case 'vam-inside':
+      return hasVamPermission('visit_presence.view', policy, user);
+    case 'vam-history':
+      return hasVamPermission('visit_history.view', policy, user);
+    case 'vam-restrictions':
+    case 'vam-restriction-history':
+      return hasVamPermission('access_restriction.view', policy, user);
+    case 'vam-vehicles':
+      return hasVamPermission('visitor_vehicle.view', policy, user);
+    case 'vam-vehicle-history':
+      return hasVamPermission('visitor_vehicle.history.view', policy, user);
     case 'licenses-contracts':
     case 'licenses':
       return policy?.canViewLicenses !== undefined ? Boolean(policy?.canViewLicenses) : true;

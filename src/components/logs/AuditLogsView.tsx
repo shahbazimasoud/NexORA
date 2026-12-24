@@ -41,6 +41,8 @@ import {
   fetchAuthBlocklistApi,
 } from '../../services/api';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { fetchVamEvents } from '../../services/visitorApi';
+import { VamVisitEvent } from '../../types/visitor';
 
 export type ActiveLogSection = 'logins' | 'blocked' | 'reports';
 
@@ -88,10 +90,13 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
     }
   }, [initialSection, onConsumeInitialFilter]);
 
-  // Login Reports state
+  // Login Reports & Unified Entry/Exit Mode state (reuses existing tab — no duplicate tab added)
   const [loginReports, setLoginReports] = useState<UserLoginReportsResponse | null>(null);
   const [isLoginReportsLoading, setIsLoginReportsLoading] = useState(false);
   const [loginReportsError, setLoginReportsError] = useState<string | null>(null);
+  const [entryLogSource, setEntryLogSource] = useState<'all' | 'system' | 'visitor'>('system');
+  const [visitorEvents, setVisitorEvents] = useState<VamVisitEvent[]>([]);
+  const [visitorEventsLoading, setVisitorEventsLoading] = useState(false);
 
   // Blocklist state
   const [blocklistEntries, setBlocklistEntries] = useState<AuthBlocklistEntry[]>([]);
@@ -151,12 +156,13 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
     try {
       const res = await getAuditEmailReportsListApi();
       if (Array.isArray(res.reports)) {
-        // Keep only portal/audit reports aligned with BasePanel modules
+        // Keep audit + Visitor & Access Management reports in the unified Email Reports tab
         setReportsList(
           res.reports.filter(
             (r) =>
               !r.reportType ||
-              r.reportType === 'audit_fleet'
+              r.reportType === 'audit_fleet' ||
+              r.reportType.startsWith('vam_')
           )
         );
       }
@@ -192,6 +198,18 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
       );
     } finally {
       setIsLoginReportsLoading(false);
+    }
+  };
+
+  const loadVisitorEvents = async () => {
+    setVisitorEventsLoading(true);
+    try {
+      const res = await fetchVamEvents({ limit: 200 });
+      setVisitorEvents(Array.isArray(res.events) ? res.events : []);
+    } catch {
+      setVisitorEvents([]);
+    } finally {
+      setVisitorEventsLoading(false);
     }
   };
 
@@ -519,32 +537,115 @@ export const AuditLogsView: React.FC<AuditLogsViewProps> = ({
 
       {/* Section Content */}
       {activeSection === 'logins' && (
-        <UserLoginReportsSection
-          loginReports={loginReports}
-          isLoading={isLoginReportsLoading}
-          loadError={loginReportsError}
-          selectedTimeframe="all"
-          isWithinTimeframe={() => true}
-          formatDateTime={formatDateTime}
-          formatDateOnly={formatDateOnly}
-          onRefresh={loadLoginReports}
-          onExportCsv={(events) => exportLoginReportsAsCsv(events)}
-          activeBlocklist={blocklistEntries}
-          onOpenBlockModal={(targetType, targetValue) => {
-            setBlockModalState({
-              isOpen: true,
-              targetType,
-              targetValue,
-              lockTarget: true,
-            });
-          }}
-          onNavigateToBlockedPage={() => setActiveSection('blocked')}
-          lastBlockBanner={lastBlockBanner}
-          onDismissBlockBanner={() => setLastBlockBanner(null)}
-          isEn={isEn}
-          isRtl={isRtl}
-          isLightMode={isLightMode}
-        />
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {([
+              { id: 'system', fa: 'ورود و خروج کاربران سیستم', en: 'System Login Logs' },
+              { id: 'visitor', fa: 'رویدادهای ورود و خروج مراجعان (NEXORA)', en: 'Visitor Entry & Exit Events' },
+              { id: 'all', fa: 'نمایش ترکیبی', en: 'Combined View' },
+            ] as const).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  setEntryLogSource(opt.id);
+                  if (opt.id !== 'system') void loadVisitorEvents();
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                  entryLogSource === opt.id
+                    ? 'bg-cyan-600 text-white border-cyan-500/40'
+                    : isLightMode
+                    ? 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                }`}
+              >
+                {isEn ? opt.en : opt.fa}
+              </button>
+            ))}
+          </div>
+
+          {(entryLogSource === 'visitor' || entryLogSource === 'all') && (
+            <div className={`rounded-2xl border overflow-hidden ${isLightMode ? 'bg-white border-slate-200' : 'bg-slate-900/60 border-white/10'}`}>
+              <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+                <h3 className={`text-xs font-bold ${isLightMode ? 'text-slate-800' : 'text-white'}`}>
+                  {isEn ? 'Visitor & Access Operational Events' : 'رویدادهای عملیاتی ورود، خروج و اعتبارسنجی مراجعان'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={loadVisitorEvents}
+                  className="text-[11px] text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                >
+                  {isEn ? 'Refresh' : 'بروزرسانی'}
+                </button>
+              </div>
+              <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                <table className="w-full text-xs">
+                  <thead className={isLightMode ? 'bg-slate-50 text-slate-600' : 'bg-white/5 text-slate-300'}>
+                    <tr>
+                      <th className="px-3 py-2 text-start">{isEn ? 'Time' : 'زمان'}</th>
+                      <th className="px-3 py-2 text-start">{isEn ? 'Event' : 'نوع رویداد'}</th>
+                      <th className="px-3 py-2 text-start">{isEn ? 'Visitor / Ref' : 'مراجع / کد'}</th>
+                      <th className="px-3 py-2 text-start">{isEn ? 'Building' : 'ساختمان'}</th>
+                      <th className="px-3 py-2 text-start">{isEn ? 'Result' : 'نتیجه'}</th>
+                      <th className="px-3 py-2 text-start">{isEn ? 'Operator' : 'ثبت‌کننده'}</th>
+                      <th className="px-3 py-2 text-start">{isEn ? 'Details' : 'جزئیات'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {visitorEventsLoading ? (
+                      <tr><td colSpan={7} className="p-6 text-center text-slate-400">{isEn ? 'Loading...' : 'در حال بارگذاری...'}</td></tr>
+                    ) : visitorEvents.length === 0 ? (
+                      <tr><td colSpan={7} className="p-6 text-center text-slate-400">{isEn ? 'No visitor access events recorded yet.' : 'هنوز رویداد تردد مراجعان ثبت نشده است.'}</td></tr>
+                    ) : visitorEvents.map((ev) => (
+                      <tr key={ev.id} className={isLightMode ? 'hover:bg-slate-50' : 'hover:bg-white/[0.03]'}>
+                        <td className="px-3 py-2 font-mono text-[11px] whitespace-nowrap">{formatDateTime(ev.createdAt)}</td>
+                        <td className="px-3 py-2 font-mono text-[11px]">{ev.eventType}</td>
+                        <td className="px-3 py-2">{ev.personName || '-'} {ev.referenceCode ? <span className="font-mono text-[10px] text-cyan-400">({ev.referenceCode})</span> : null}</td>
+                        <td className="px-3 py-2">{ev.buildingName || '-'}</td>
+                        <td className="px-3 py-2">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${ev.result === 'denied' ? 'bg-rose-500/20 text-rose-300' : ev.result === 'warning' ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
+                            {ev.result}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">{ev.actorName || '-'}</td>
+                        <td className="px-3 py-2 max-w-xs truncate">{ev.details || '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {(entryLogSource === 'system' || entryLogSource === 'all') && (
+            <UserLoginReportsSection
+              loginReports={loginReports}
+              isLoading={isLoginReportsLoading}
+              loadError={loginReportsError}
+              selectedTimeframe="all"
+              isWithinTimeframe={() => true}
+              formatDateTime={formatDateTime}
+              formatDateOnly={formatDateOnly}
+              onRefresh={loadLoginReports}
+              onExportCsv={(events) => exportLoginReportsAsCsv(events)}
+              activeBlocklist={blocklistEntries}
+              onOpenBlockModal={(targetType, targetValue) => {
+                setBlockModalState({
+                  isOpen: true,
+                  targetType,
+                  targetValue,
+                  lockTarget: true,
+                });
+              }}
+              onNavigateToBlockedPage={() => setActiveSection('blocked')}
+              lastBlockBanner={lastBlockBanner}
+              onDismissBlockBanner={() => setLastBlockBanner(null)}
+              isEn={isEn}
+              isRtl={isRtl}
+              isLightMode={isLightMode}
+            />
+          )}
+        </div>
       )}
 
       {activeSection === 'blocked' && (

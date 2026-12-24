@@ -31,10 +31,22 @@ export interface AuditEmailReportModalProps {
 
 const AUDIT_CATEGORIES: Array<{ id: AuditLogCategory; labelEn: string; labelFa: string }> = [
   { id: 'system_auth', labelEn: 'Authentication & Logins', labelFa: 'احراز هویت و ورود کاربران' },
+  { id: 'visitor_access', labelEn: 'Visitor & Access Management', labelFa: 'مدیریت مراجعان و تردد' },
   { id: 'rbac_policy', labelEn: 'RBAC & Access Policies', labelFa: 'قوانین و سطوح دسترسی (RBAC)' },
   { id: 'user_management', labelEn: 'Users & Groups', labelFa: 'مدیریت کاربران و گروه‌ها' },
   { id: 'system', labelEn: 'System & Settings', labelFa: 'تنظیمات و سیستم' },
   { id: 'backup_recovery', labelEn: 'Backup & Restore', labelFa: 'بکاپ و بازیابی' },
+];
+
+const REPORT_TYPES: Array<{ id: string; labelEn: string; labelFa: string }> = [
+  { id: 'audit_fleet', labelEn: 'Security & Audit Events (All)', labelFa: 'گزارش جامع امنیتی و ممیزی' },
+  { id: 'vam_daily_visitors', labelEn: 'Daily Visitor Report', labelFa: 'گزارش روزانه مراجعان' },
+  { id: 'vam_people_inside', labelEn: 'Current People Inside', labelFa: 'گزارش افراد حاضر در سازمان' },
+  { id: 'vam_entry_exit', labelEn: 'Visitor Entry & Exit History', labelFa: 'تاریخچه ورود و خروج مراجعان' },
+  { id: 'vam_unscheduled', labelEn: 'Unscheduled Visits', labelFa: 'ملاقات‌های بدون هماهنگی قبلی' },
+  { id: 'vam_restrictions', labelEn: 'Access Restriction Activity', labelFa: 'فعالیت محدودیت‌های دسترسی' },
+  { id: 'vam_failed_access', labelEn: 'Failed Access Attempts', labelFa: 'تلاش‌های ناموفق ورود' },
+  { id: 'vam_exceptions', labelEn: 'Exceptional Access Authorizations', labelFa: 'مجوزهای ورود استثنایی' },
 ];
 
 export const AuditEmailReportModal: React.FC<AuditEmailReportModalProps> = ({
@@ -79,7 +91,7 @@ export const AuditEmailReportModal: React.FC<AuditEmailReportModalProps> = ({
     if (reportToEdit) {
       setConfig({
         ...reportToEdit,
-        reportType: 'audit_fleet',
+        reportType: (reportToEdit.reportType || 'audit_fleet') as any,
         includeCommands: false,
         includeServerCommands: false,
         selectedCategories:
@@ -161,7 +173,7 @@ export const AuditEmailReportModal: React.FC<AuditEmailReportModalProps> = ({
     try {
       const payload: AuditReportScheduleConfig = {
         ...config,
-        reportType: 'audit_fleet',
+        reportType: (config.reportType || 'audit_fleet') as any,
         includeCommands: false,
         includeServerCommands: false,
       };
@@ -298,6 +310,27 @@ export const AuditEmailReportModal: React.FC<AuditEmailReportModalProps> = ({
                         : 'bg-slate-950/70 border-white/10 text-white'
                     }`}
                   />
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="text-xs font-semibold">
+                    {isEn ? 'Report Type' : 'نوع گزارش'}
+                  </label>
+                  <select
+                    value={config.reportType || 'audit_fleet'}
+                    onChange={(e) => setConfig({ ...config, reportType: e.target.value as any })}
+                    className={`w-full px-3 py-2 rounded-xl border text-xs ${
+                      isLightMode
+                        ? 'bg-slate-50 border-slate-300 text-slate-900'
+                        : 'bg-slate-950/70 border-white/10 text-white'
+                    }`}
+                  >
+                    {REPORT_TYPES.map((rt) => (
+                      <option key={rt.id} value={rt.id}>
+                        {isEn ? rt.labelEn : rt.labelFa}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="space-y-1.5">

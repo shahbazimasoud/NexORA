@@ -17,6 +17,12 @@ import { LdapConnectionSettingsView } from './components/settings/LdapConnection
 import { PanelUpdateSettingsView } from './components/settings/PanelUpdateSettingsView';
 import { EmailSettingsView } from './components/settings/EmailSettingsView';
 import { LogRetentionSettingsView } from './components/settings/LogRetentionSettingsView';
+import { VamDashboardPage } from './components/visitor/VamDashboardPage';
+import { VamVisitorsPage } from './components/visitor/VamVisitorsPage';
+import { VamRequestsPage } from './components/visitor/VamRequestsPage';
+import { VamGuardOpsPage } from './components/visitor/VamGuardOpsPage';
+import { VamRestrictionsPage } from './components/visitor/VamRestrictionsPage';
+import { VamVehiclesPage } from './components/visitor/VamVehiclesPage';
 import { useLanguage } from './i18n';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UpdateProvider } from './context/UpdateContext';
@@ -60,6 +66,16 @@ const VALID_TABS: ActiveTab[] = [
   'settings-update',
   'settings-email',
   'settings-alerts',
+  'vam-dashboard',
+  'vam-visitors',
+  'vam-requests',
+  'vam-today',
+  'vam-inside',
+  'vam-history',
+  'vam-restrictions',
+  'vam-restriction-history',
+  'vam-vehicles',
+  'vam-vehicle-history',
 ];
 
 function getInitialTheme(): ThemeType {
@@ -418,6 +434,75 @@ function MainShell() {
                   initialSubTab={profileInitialSubTab}
                   onConsumeInitialSubTab={() => setProfileInitialSubTab(null)}
                 />
+              </div>
+            )}
+
+            {/* NEXORA Phase 2: Visitor & Access Management (RBAC-guarded per tab) */}
+            {visitedTabs.includes('vam-dashboard') && isTabAllowed('vam-dashboard', effectivePolicy, user) && (
+              <div className={activeTab === 'vam-dashboard' ? 'contents' : 'hidden'}>
+                <VamDashboardPage
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onNavigate={(tab) => {
+                    if (VALID_TABS.includes(tab as ActiveTab) && isTabAllowed(tab, effectivePolicy, user)) {
+                      setActiveTab(tab as ActiveTab);
+                    }
+                  }}
+                />
+              </div>
+            )}
+
+            {visitedTabs.includes('vam-visitors') && isTabAllowed('vam-visitors', effectivePolicy, user) && (
+              <div className={activeTab === 'vam-visitors' ? 'contents' : 'hidden'}>
+                <VamVisitorsPage isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('vam-requests') && isTabAllowed('vam-requests', effectivePolicy, user) && (
+              <div className={activeTab === 'vam-requests' ? 'contents' : 'hidden'}>
+                <VamRequestsPage isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('vam-today') && isTabAllowed('vam-today', effectivePolicy, user) && (
+              <div className={activeTab === 'vam-today' ? 'contents' : 'hidden'}>
+                <VamGuardOpsPage mode="today" isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('vam-inside') && isTabAllowed('vam-inside', effectivePolicy, user) && (
+              <div className={activeTab === 'vam-inside' ? 'contents' : 'hidden'}>
+                <VamGuardOpsPage mode="inside" isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('vam-history') && isTabAllowed('vam-history', effectivePolicy, user) && (
+              <div className={activeTab === 'vam-history' ? 'contents' : 'hidden'}>
+                <VamGuardOpsPage mode="history" isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('vam-restrictions') && isTabAllowed('vam-restrictions', effectivePolicy, user) && (
+              <div className={activeTab === 'vam-restrictions' ? 'contents' : 'hidden'}>
+                <VamRestrictionsPage mode="list" isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('vam-restriction-history') && isTabAllowed('vam-restriction-history', effectivePolicy, user) && (
+              <div className={activeTab === 'vam-restriction-history' ? 'contents' : 'hidden'}>
+                <VamRestrictionsPage mode="history" isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('vam-vehicles') && isTabAllowed('vam-vehicles', effectivePolicy, user) && (
+              <div className={activeTab === 'vam-vehicles' ? 'contents' : 'hidden'}>
+                <VamVehiclesPage mode="records" isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('vam-vehicle-history') && isTabAllowed('vam-vehicle-history', effectivePolicy, user) && (
+              <div className={activeTab === 'vam-vehicle-history' ? 'contents' : 'hidden'}>
+                <VamVehiclesPage mode="history" isEn={isEn} isLightMode={isLightMode} />
               </div>
             )}
 
