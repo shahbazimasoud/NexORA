@@ -306,35 +306,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navGroups: NavParentGroup[] = useMemo(() => [
     {
-      id: 'monitor',
-      titleKey: 'parent_monitor_title',
-      tagKey: 'parent_monitor_tag',
-      icon: Activity,
-      colorClass: 'text-cyan-400 border-cyan-500/30 bg-cyan-500/10',
-      items: [
-        {
-          id: 'communications',
-          labelKey: 'tab_communications',
-          icon: Bell,
-          badge: unreadCommsCount > 0 ? String(unreadCommsCount) : null,
-        },
-        {
-          id: 'logs',
-          labelKey: 'tab_logs',
-          customLabelFa: 'مرکز ممیزی، لاگ‌ها',
-          customLabelEn: 'Audit & Logs Center',
-          icon: ScrollText,
-          badge: 'Live',
-        },
-        {
-          id: 'profile-security',
-          labelKey: 'tab_profile_security',
-          icon: UserCog,
-          badge: null,
-        },
-      ],
-    },
-    {
       id: 'visitor',
       titleKey: 'parent_visitor_title',
       tagKey: 'parent_visitor_tag',
@@ -721,6 +692,35 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'emg-accountability', labelKey: 'tab_emg_accountability', customLabelFa: 'تخلیه، آمار افراد و هشدارها', customLabelEn: 'Accountability & Alerts', icon: Bell, badge: null },
         { id: 'emg-drills', labelKey: 'tab_emg_drills', customLabelFa: 'مانورها و تمرین‌ها', customLabelEn: 'Drills & Exercises', sectionLabelFa: 'تمرین و مرور', sectionLabelEn: 'Drills & Review', icon: CalendarDays, badge: null },
         { id: 'emg-reviews', labelKey: 'tab_emg_reviews', customLabelFa: 'مرور، اقدامات اصلاحی و گزارش', customLabelEn: 'Reviews & Reports', icon: BarChart3, badge: null },
+      ],
+    },
+    {
+      id: 'monitor',
+      titleKey: 'parent_monitor_title',
+      tagKey: 'parent_monitor_tag',
+      icon: Activity,
+      colorClass: 'text-cyan-400 border-cyan-500/30 bg-cyan-500/10',
+      items: [
+        {
+          id: 'communications',
+          labelKey: 'tab_communications',
+          icon: Bell,
+          badge: unreadCommsCount > 0 ? String(unreadCommsCount) : null,
+        },
+        {
+          id: 'logs',
+          labelKey: 'tab_logs',
+          customLabelFa: 'مرکز ممیزی، لاگ‌ها',
+          customLabelEn: 'Audit & Logs Center',
+          icon: ScrollText,
+          badge: 'Live',
+        },
+        {
+          id: 'profile-security',
+          labelKey: 'tab_profile_security',
+          icon: UserCog,
+          badge: null,
+        },
       ],
     },
     {
