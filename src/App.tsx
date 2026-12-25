@@ -69,6 +69,10 @@ import { SccRiskPage } from './components/commandCenter/SccRiskPage';
 import { SccAiPage } from './components/commandCenter/SccAiPage';
 import { SccAnalyticsPage } from './components/commandCenter/SccAnalyticsPage';
 import { hasSccPermission } from './utils/sccPermissions';
+import { MyWorkPage } from './components/workflow/MyWorkPage';
+import { OrgApprovalMatrixPage } from './components/workflow/OrgApprovalMatrixPage';
+import { WorkflowTemplatesPage } from './components/workflow/WorkflowTemplatesPage';
+import { DelegationManagementPage } from './components/workflow/DelegationManagementPage';
 import { useLanguage } from './i18n';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UpdateProvider } from './context/UpdateContext';
@@ -185,6 +189,15 @@ const VALID_TABS: ActiveTab[] = [
   'scc-analytics',
   'scc-performance',
   'scc-building-reports',
+  'wf-inbox',
+  'wf-pending',
+  'wf-tasks',
+  'wf-submitted',
+  'wf-completed',
+  'wf-watching',
+  'wf-matrix',
+  'wf-templates',
+  'wf-delegations',
 ];
 
 function getInitialTheme(): ThemeType {
@@ -1063,6 +1076,67 @@ function MainShell() {
             {visitedTabs.includes('emg-reviews') && isTabAllowed('emg-reviews', effectivePolicy, user) && (
               <div className={activeTab === 'emg-reviews' ? 'contents' : 'hidden'}>
                 <EmgReviewReportsPage isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {/* Phase 1 Foundational Extension: My Work, Workflow Engine, Approval Matrix & Delegations */}
+            {(['wf-inbox', 'wf-pending', 'wf-tasks', 'wf-submitted', 'wf-completed', 'wf-watching'] as ActiveTab[]).some((t) => visitedTabs.includes(t)) &&
+              isTabAllowed('wf-inbox', effectivePolicy, user) && (
+                <div
+                  className={
+                    ['wf-inbox', 'wf-pending', 'wf-tasks', 'wf-submitted', 'wf-completed', 'wf-watching'].includes(activeTab)
+                      ? 'contents'
+                      : 'hidden'
+                  }
+                >
+                  <MyWorkPage
+                    isEn={isEn}
+                    isLightMode={isLightMode}
+                    activeView={
+                      activeTab === 'wf-pending'
+                        ? 'pending'
+                        : activeTab === 'wf-tasks'
+                        ? 'tasks'
+                        : activeTab === 'wf-submitted'
+                        ? 'submitted'
+                        : activeTab === 'wf-completed'
+                        ? 'completed'
+                        : activeTab === 'wf-watching'
+                        ? 'watching'
+                        : 'inbox'
+                    }
+                    onChangeView={(view) => {
+                      const map: Record<string, ActiveTab> = {
+                        inbox: 'wf-inbox',
+                        pending: 'wf-pending',
+                        tasks: 'wf-tasks',
+                        submitted: 'wf-submitted',
+                        completed: 'wf-completed',
+                        watching: 'wf-watching',
+                      };
+                      setActiveTab(map[view] || 'wf-inbox');
+                    }}
+                    onNavigateTab={(tab) => {
+                      if (VALID_TABS.includes(tab) && isTabAllowed(tab, effectivePolicy, user)) {
+                        setActiveTab(tab);
+                      }
+                    }}
+                  />
+                </div>
+              )}
+            {visitedTabs.includes('wf-matrix') && isTabAllowed('wf-matrix', effectivePolicy, user) && (
+              <div className={activeTab === 'wf-matrix' ? 'contents' : 'hidden'}>
+                <OrgApprovalMatrixPage isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('wf-templates') && isTabAllowed('wf-templates', effectivePolicy, user) && (
+              <div className={activeTab === 'wf-templates' ? 'contents' : 'hidden'}>
+                <WorkflowTemplatesPage isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+            {visitedTabs.includes('wf-delegations') && isTabAllowed('wf-delegations', effectivePolicy, user) && (
+              <div className={activeTab === 'wf-delegations' ? 'contents' : 'hidden'}>
+                <DelegationManagementPage isEn={isEn} isLightMode={isLightMode} />
               </div>
             )}
 

@@ -3652,6 +3652,13 @@ export async function getAllUsers(): Promise<any[]> {
       isBuiltin: u.is_builtin,
       lastLogin: u.last_login,
       createdAt: u.created_at,
+      departmentId: u.department_id ?? u.departmentId ?? null,
+      departmentName: u.department_name ?? u.departmentName ?? null,
+      jobTitle: u.job_title ?? u.jobTitle ?? null,
+      managerUserId: u.manager_user_id ?? u.managerUserId ?? null,
+      buildingIds: Array.isArray(u.building_ids) ? u.building_ids : (Array.isArray(u.buildingIds) ? u.buildingIds : []),
+      allowMissingDepartmentException: Boolean(u.allow_missing_dept_exception ?? u.allowMissingDepartmentException),
+      missingDepartmentReason: u.missing_dept_reason ?? u.missingDepartmentReason ?? null,
     }));
 }
 
@@ -3698,6 +3705,13 @@ export async function saveUser(userData: any): Promise<any> {
       status: userData.status || prev.status || 'active',
       group_ids: Array.isArray(userData.groupIds) ? userData.groupIds : (prev.group_ids || []),
       is_builtin: prev.is_builtin ?? Boolean(userData.isBuiltin),
+      department_id: userData.departmentId !== undefined ? (userData.departmentId || null) : (prev.department_id ?? null),
+      department_name: userData.departmentName !== undefined ? (userData.departmentName || null) : (prev.department_name ?? null),
+      job_title: userData.jobTitle !== undefined ? (userData.jobTitle || null) : (prev.job_title ?? null),
+      manager_user_id: userData.managerUserId !== undefined ? (userData.managerUserId || null) : (prev.manager_user_id ?? null),
+      building_ids: Array.isArray(userData.buildingIds) ? userData.buildingIds : (Array.isArray(prev.building_ids) ? prev.building_ids : []),
+      allow_missing_dept_exception: userData.allowMissingDepartmentException !== undefined ? Boolean(userData.allowMissingDepartmentException) : Boolean(prev.allow_missing_dept_exception),
+      missing_dept_reason: userData.missingDepartmentReason !== undefined ? (userData.missingDepartmentReason || null) : (prev.missing_dept_reason ?? null),
       updated_at: new Date().toISOString(),
     };
   } else {
@@ -3716,6 +3730,13 @@ export async function saveUser(userData: any): Promise<any> {
       status: userData.status || 'active',
       group_ids: Array.isArray(userData.groupIds) ? userData.groupIds : [],
       is_builtin: Boolean(userData.isBuiltin),
+      department_id: userData.departmentId || null,
+      department_name: userData.departmentName || null,
+      job_title: userData.jobTitle || null,
+      manager_user_id: userData.managerUserId || null,
+      building_ids: Array.isArray(userData.buildingIds) ? userData.buildingIds : [],
+      allow_missing_dept_exception: Boolean(userData.allowMissingDepartmentException),
+      missing_dept_reason: userData.missingDepartmentReason || null,
       last_login: null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -3849,6 +3870,32 @@ export async function saveUser(userData: any): Promise<any> {
     } catch (e) {
       console.error('[DB Query Error in saveUser]', e);
     }
+    // Best-effort update of Phase 1 extension org columns (migration 007)
+    try {
+      await pool.query(
+        `UPDATE users SET
+           department_id = $1,
+           department_name = $2,
+           job_title = $3,
+           manager_user_id = $4,
+           building_ids = $5::jsonb,
+           allow_missing_dept_exception = $6,
+           missing_dept_reason = $7
+         WHERE id = $8`,
+        [
+          userRecord.department_id ?? null,
+          userRecord.department_name ?? null,
+          userRecord.job_title ?? null,
+          userRecord.manager_user_id ?? null,
+          JSON.stringify(userRecord.building_ids || []),
+          Boolean(userRecord.allow_missing_dept_exception),
+          userRecord.missing_dept_reason ?? null,
+          userRecord.id,
+        ]
+      );
+    } catch {
+      // Migration 007 columns may not exist yet in older PG instances; JSON fallback already stores them
+    }
   }
 
   return {
@@ -3864,6 +3911,13 @@ export async function saveUser(userData: any): Promise<any> {
     lastLogin: userRecord.last_login,
     createdAt: userRecord.created_at,
     updatedAt: userRecord.updated_at,
+    departmentId: userRecord.department_id ?? null,
+    departmentName: userRecord.department_name ?? null,
+    jobTitle: userRecord.job_title ?? null,
+    managerUserId: userRecord.manager_user_id ?? null,
+    buildingIds: Array.isArray(userRecord.building_ids) ? userRecord.building_ids : [],
+    allowMissingDepartmentException: Boolean(userRecord.allow_missing_dept_exception),
+    missingDepartmentReason: userRecord.missing_dept_reason ?? null,
   };
 }
 

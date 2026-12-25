@@ -50,7 +50,11 @@ import {
   Bot,
   Sparkles,
   TrendingUp,
-  Layers
+  Layers,
+  Inbox,
+  GitBranch,
+  Send,
+  ListTodo
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
 import { AccessPolicy } from '../types';
@@ -166,7 +170,16 @@ export type ActiveTab =
   | 'scc-ai-recommendations'
   | 'scc-analytics'
   | 'scc-performance'
-  | 'scc-building-reports';
+  | 'scc-building-reports'
+  | 'wf-inbox'
+  | 'wf-pending'
+  | 'wf-tasks'
+  | 'wf-submitted'
+  | 'wf-completed'
+  | 'wf-watching'
+  | 'wf-matrix'
+  | 'wf-templates'
+  | 'wf-delegations';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -197,7 +210,7 @@ interface NavItem {
 }
 
 interface NavParentGroup {
-  id: 'scc' | 'monitor' | 'visitor' | 'incident' | 'parking' | 'movement' | 'patrol' | 'keys' | 'emergency' | 'system' | 'settings';
+  id: 'my_work' | 'scc' | 'monitor' | 'visitor' | 'incident' | 'parking' | 'movement' | 'patrol' | 'keys' | 'emergency' | 'system' | 'settings';
   titleKey: string;
   tagKey: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -329,6 +342,63 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [isMobileOpen, onCloseMobile]);
 
   const navGroups: NavParentGroup[] = useMemo(() => [
+    {
+      id: 'my_work',
+      titleKey: 'parent_my_work_title',
+      tagKey: 'parent_my_work_tag',
+      icon: Inbox,
+      colorClass: 'text-cyan-400 border-cyan-500/30 bg-cyan-500/10',
+      items: [
+        {
+          id: 'wf-inbox',
+          labelKey: 'tab_wf_inbox',
+          customLabelFa: 'صندوق ورودی',
+          customLabelEn: 'Inbox',
+          icon: Inbox,
+          badge: null,
+        },
+        {
+          id: 'wf-pending',
+          labelKey: 'tab_wf_pending',
+          customLabelFa: 'در انتظار تایید من',
+          customLabelEn: 'Pending Approvals',
+          icon: Clock,
+          badge: null,
+        },
+        {
+          id: 'wf-tasks',
+          labelKey: 'tab_wf_tasks',
+          customLabelFa: 'وظایف من',
+          customLabelEn: 'My Tasks',
+          icon: ListTodo,
+          badge: null,
+        },
+        {
+          id: 'wf-submitted',
+          labelKey: 'tab_wf_submitted',
+          customLabelFa: 'درخواست‌های من',
+          customLabelEn: 'Submitted by Me',
+          icon: Send,
+          badge: null,
+        },
+        {
+          id: 'wf-completed',
+          labelKey: 'tab_wf_completed',
+          customLabelFa: 'تکمیل‌شده / تاریخچه',
+          customLabelEn: 'Completed / History',
+          icon: CheckCircle2,
+          badge: null,
+        },
+        {
+          id: 'wf-watching',
+          labelKey: 'tab_wf_watching',
+          customLabelFa: 'مشاهده / در جریان',
+          customLabelEn: 'Watching (Read-Only)',
+          icon: Eye,
+          badge: null,
+        },
+      ],
+    },
     {
       id: 'visitor',
       titleKey: 'parent_visitor_title',
@@ -805,6 +875,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon: ShieldCheck,
           badge: null,
         },
+        {
+          id: 'wf-matrix',
+          labelKey: 'tab_wf_matrix',
+          customLabelFa: 'ماتریس تایید و سازمان',
+          customLabelEn: 'Org & Approval Matrix',
+          icon: Building2,
+          badge: null,
+        },
+        {
+          id: 'wf-templates',
+          labelKey: 'tab_wf_templates',
+          customLabelFa: 'قالب‌های گردش کار و SLA',
+          customLabelEn: 'Workflow Templates & SLA',
+          icon: GitBranch,
+          badge: null,
+        },
+        {
+          id: 'wf-delegations',
+          labelKey: 'tab_wf_delegations',
+          customLabelFa: 'مدیریت تفویض اختیار',
+          customLabelEn: 'Delegations',
+          icon: UserCheck,
+          badge: null,
+        },
       ],
     },
     {
@@ -878,7 +972,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const visibleNavGroups = useMemo(() => {
     return navGroups
       .filter((group) => {
-        if (group.id === 'system' || group.id === 'settings') {
+        if (group.id === 'settings') {
           return isSuper;
         }
         return true;
@@ -945,6 +1039,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // Which parent accordions are currently expanded
   const [expandedGroupIds, setExpandedGroupIds] = useState<string[]>([
+    'my_work',
     'monitor',
     'visitor',
     'parking',
@@ -1082,7 +1177,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // Accordion toggle in expanded mode; never forces sidebar expansion when collapsed
   const handleParentClick = (groupId: string) => {
-    if ((groupId === 'settings' || groupId === 'system') && !isSuper) {
+    if (groupId === 'settings' && !isSuper) {
       return; // Denied to non-superadmin
     }
 

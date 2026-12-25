@@ -13,6 +13,7 @@ import { hasPatPermission, hasAnyPatPermission } from '../utils/patPermissions';
 import { hasKeyPermission, hasAnyKeyPermission } from '../utils/keyPermissions';
 import { hasEmgPermission, hasAnyEmgPermission } from '../utils/emgPermissions';
 import { hasSccPermission, hasAnySccPermission } from '../utils/sccPermissions';
+import { hasWfPermission, hasAnyWfPermission } from '../utils/wfPermissions';
 
 export const STORAGE_KEYS = {
   AD_CONFIG: 'nettopology_ad_config_v1',
@@ -1090,6 +1091,34 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
     case 'scc-performance':
     case 'scc-building-reports':
       return hasSccPermission('command_center.view_analytics', policy, user);
+    // Phase 1 Foundational Extension: My Work & Workflow/Approval Governance
+    case 'wf-inbox':
+    case 'wf-pending':
+    case 'wf-tasks':
+    case 'wf-submitted':
+    case 'wf-completed':
+    case 'wf-watching':
+      return hasWfPermission('wf.inbox.view', policy, user) || hasAnyWfPermission(policy, user);
+    case 'wf-matrix':
+      return (
+        hasWfPermission('wf.matrix.view', policy, user) ||
+        hasWfPermission('wf.matrix.manage', policy, user) ||
+        hasWfPermission('wf.org.manage', policy, user) ||
+        hasWfPermission('wf.ad_mapping.manage', policy, user)
+      );
+    case 'wf-templates':
+      return (
+        hasWfPermission('wf.template.view', policy, user) ||
+        hasWfPermission('wf.template.manage', policy, user) ||
+        hasWfPermission('wf.sla.manage', policy, user)
+      );
+    case 'wf-delegations':
+      return (
+        hasWfPermission('wf.delegation.manage_own', policy, user) ||
+        hasWfPermission('wf.delegation.manage_all', policy, user) ||
+        hasWfPermission('wf.request.approve', policy, user) ||
+        Boolean(policy?.wfApprovalScope?.canApprove)
+      );
     case 'settings':
     case 'general-settings':
     case 'settings-services':

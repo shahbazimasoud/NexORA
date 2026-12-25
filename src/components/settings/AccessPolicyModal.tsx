@@ -41,6 +41,7 @@ import { PAT_PERMISSIONS_CATALOG } from '../../utils/patPermissions';
 import { KEY_PERMISSIONS_CATALOG } from '../../utils/keyPermissions';
 import { EMG_PERMISSIONS_CATALOG } from '../../utils/emgPermissions';
 import { SCC_PERMISSIONS_CATALOG } from '../../utils/sccPermissions';
+import { WF_PERMISSIONS_CATALOG } from '../../utils/wfPermissions';
 
 export type PolicyModalTab = 'identity' | 'navigation' | 'approvals';
 
@@ -227,6 +228,10 @@ function sanitizeDraft(policy: AccessPolicy): AccessPolicy {
     keyPermissions: policy.keyPermissions ? { ...policy.keyPermissions } : {},
     emgPermissions: policy.emgPermissions ? { ...policy.emgPermissions } : {},
     sccPermissions: policy.sccPermissions ? { ...policy.sccPermissions } : {},
+    wfPermissions: policy.wfPermissions ? { ...policy.wfPermissions } : {},
+    wfViewScope: policy.wfViewScope ? { ...policy.wfViewScope } : { mode: 'own' },
+    wfApprovalScope: policy.wfApprovalScope ? { ...policy.wfApprovalScope } : { canApprove: false, policyAssignedOnly: true },
+    wfManagementScope: policy.wfManagementScope ? { ...policy.wfManagementScope } : {},
   };
 }
 
@@ -1465,6 +1470,151 @@ export const AccessPolicyModal: React.FC<AccessPolicyModalProps> = ({
                               })
                             }
                             className="w-3.5 h-3.5 mt-0.5 accent-cyan-500 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold truncate">{isEn ? perm.labelEn : perm.labelFa}</div>
+                            <div className="font-mono text-[9px] text-slate-500 truncate">{perm.key}</div>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Phase 1 Foundational Extension: Workflow Engine, Approval & Independent Scopes */}
+                <div className="pt-4 border-t border-white/10 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-indigo-400">
+                      {isEn
+                        ? 'Unified Workflow Engine, Approval & Independent Scopes'
+                        : 'موتور گردش کار یکپارچه، تاییدها و محدوده‌های مستقل'}
+                    </h4>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const all: Record<string, boolean> = {};
+                          WF_PERMISSIONS_CATALOG.forEach((p) => { all[p.key] = true; });
+                          setDraftPolicy({
+                            ...draftPolicy,
+                            wfPermissions: all as any,
+                            wfViewScope: { mode: 'all' },
+                            wfApprovalScope: { canApprove: true, policyAssignedOnly: false },
+                          });
+                        }}
+                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 cursor-pointer"
+                      >
+                        {isEn ? 'Allow All' : 'همه'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraftPolicy({
+                            ...draftPolicy,
+                            wfPermissions: {},
+                            wfViewScope: { mode: 'own' },
+                            wfApprovalScope: { canApprove: false, policyAssignedOnly: true },
+                          })
+                        }
+                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white/5 text-slate-400 border border-white/10 cursor-pointer"
+                      >
+                        {isEn ? 'Clear' : 'پاک‌سازی'}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 rounded-lg border border-indigo-500/20 bg-indigo-500/5">
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-300 mb-1">
+                        {isEn ? 'View Scope (does NOT grant approval)' : 'محدوده مشاهده (مجوز تایید ایجاد نمی‌کند)'}
+                      </label>
+                      <select
+                        value={draftPolicy.wfViewScope?.mode || 'own'}
+                        onChange={(e) =>
+                          setDraftPolicy({
+                            ...draftPolicy,
+                            wfViewScope: { ...(draftPolicy.wfViewScope || { mode: 'own' }), mode: e.target.value as any },
+                          })
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-white text-[11px]"
+                      >
+                        <option value="own">{isEn ? 'Own requests only' : 'فقط درخواست‌های خود'}</option>
+                        <option value="department">{isEn ? 'Own department' : 'دپارتمان خود'}</option>
+                        <option value="building">{isEn ? 'Assigned buildings' : 'ساختمان‌های مجاز'}</option>
+                        <option value="all">{isEn ? 'All requests (read-only)' : 'همه درخواست‌ها (فقط خواندنی)'}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-300 mb-1">
+                        {isEn ? 'Approval Scope (independent from View)' : 'محدوده تایید (مستقل از مشاهده)'}
+                      </label>
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <label className="flex items-center gap-1.5 text-[11px] text-slate-200 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(draftPolicy.wfApprovalScope?.canApprove)}
+                            onChange={(e) =>
+                              setDraftPolicy({
+                                ...draftPolicy,
+                                wfApprovalScope: {
+                                  ...(draftPolicy.wfApprovalScope || { policyAssignedOnly: true }),
+                                  canApprove: e.target.checked,
+                                },
+                              })
+                            }
+                            className="w-3.5 h-3.5 accent-indigo-500"
+                          />
+                          <span>{isEn ? 'Can Approve' : 'مجاز به تایید'}</span>
+                        </label>
+                        <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            disabled={!draftPolicy.wfApprovalScope?.canApprove}
+                            checked={draftPolicy.wfApprovalScope?.policyAssignedOnly !== false}
+                            onChange={(e) =>
+                              setDraftPolicy({
+                                ...draftPolicy,
+                                wfApprovalScope: {
+                                  ...(draftPolicy.wfApprovalScope || { canApprove: true }),
+                                  policyAssignedOnly: e.target.checked,
+                                },
+                              })
+                            }
+                            className="w-3.5 h-3.5 accent-indigo-500"
+                          />
+                          <span>{isEn ? 'Policy-assigned stages only' : 'فقط مراحل منتسب‌شده توسط سیاست'}</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {WF_PERMISSIONS_CATALOG.map((perm) => {
+                      const checked = Boolean(draftPolicy.wfPermissions?.[perm.key]);
+                      return (
+                        <label
+                          key={perm.key}
+                          className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer text-[11px] ${
+                            checked
+                              ? isLightMode
+                                ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
+                                : 'bg-indigo-500/15 border-indigo-500/40 text-indigo-100'
+                              : isLightMode
+                              ? 'bg-slate-50 border-slate-200 text-slate-600'
+                              : 'bg-slate-900/60 border-white/10 text-slate-400'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) =>
+                              setDraftPolicy({
+                                ...draftPolicy,
+                                wfPermissions: {
+                                  ...(draftPolicy.wfPermissions || {}),
+                                  [perm.key]: e.target.checked,
+                                },
+                              })
+                            }
+                            className="w-3.5 h-3.5 mt-0.5 accent-indigo-500 shrink-0"
                           />
                           <div className="min-w-0">
                             <div className="font-semibold truncate">{isEn ? perm.labelEn : perm.labelFa}</div>

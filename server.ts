@@ -58,6 +58,8 @@ import { emergencyRouter } from './server/emergencyRoutes';
 import { initEmergencyTables } from './server/emergencyDb';
 import { commandCenterRouter } from './server/commandCenterRoutes';
 import { initCommandCenterStore } from './server/commandCenterDb';
+import { workflowRouter } from './server/workflowRoutes';
+import { initWorkflowTables } from './server/workflowDb';
 import { initServerTime } from './server/serverTimeManager';
 import {
   getUpdateChannelStatusDto,
@@ -462,6 +464,7 @@ async function startServer() {
   app.use('/api', keyRouter);
   app.use('/api', emergencyRouter);
   app.use('/api', commandCenterRouter);
+  app.use('/api', workflowRouter);
   app.use('/api', apiRouter);
 
   // Unknown API route handler
@@ -539,6 +542,11 @@ async function startServer() {
     initCommandCenterStore();
   } catch (err) {
     console.warn('[EMG] Init tables warning:', (err as any)?.message || err);
+  }
+  try {
+    await initWorkflowTables();
+  } catch (err) {
+    console.warn('[WF] Init tables warning:', (err as any)?.message || err);
   }
   try {
     await initServerTime();

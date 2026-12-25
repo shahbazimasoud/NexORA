@@ -809,6 +809,13 @@ export interface LocalUser {
   createdAt?: string;
   lastLogin?: string;
   isBuiltin?: boolean;
+  departmentId?: string | null;
+  departmentName?: string | null;
+  jobTitle?: string | null;
+  managerUserId?: string | null;
+  buildingIds?: string[];
+  allowMissingDepartmentException?: boolean;
+  missingDepartmentReason?: string | null;
 }
 
 export type ServerActionKey =
@@ -990,6 +997,11 @@ export interface AccessPolicy {
   emgPermissions?: Partial<Record<import('./types/emergency').EmgPermissionKey, boolean>>;
   // Phase 7: Security Command Center & AI (reuses existing RBAC policies)
   sccPermissions?: Partial<Record<import('./types/commandCenter').SccPermissionKey, boolean>>;
+  // Phase 1 Foundational Extension: Unified Workflow Engine, Approval Matrix & Independent Scopes
+  wfPermissions?: Partial<Record<import('./types/workflow').WfPermissionKey, boolean>>;
+  wfViewScope?: import('./types/workflow').WfViewScope;
+  wfApprovalScope?: import('./types/workflow').WfApprovalScope;
+  wfManagementScope?: import('./types/workflow').WfManagementScope;
 
   // 1. Cisco IOS / IOS-XE Granular Capabilities
   terminalAccess?: 'none' | 'view_only' | 'exec' | 'full';

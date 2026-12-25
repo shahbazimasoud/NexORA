@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Users,
   UserPlus,
@@ -28,6 +28,7 @@ import {
   saveUserToDatabase,
   deleteUserFromDatabase,
   saveLocalGroupsToDatabase,
+  getAuthHeaders,
 } from '../../services/settingsStorage';
 import { ModalHeaderControls } from '../common/ModalHeaderControls';
 import { FieldInfoTooltip } from '../common/FieldInfoTooltip';
@@ -86,6 +87,25 @@ export const LocalUsersTab: React.FC<LocalUsersTabProps> = ({
   const [userSuccessMessage, setUserSuccessMessage] = useState('');
   const [isSavingUser, setIsSavingUser] = useState(false);
   const [isUserMaximized, setIsUserMaximized] = useState(false);
+
+  // Shared Organization Metadata (reuses existing vam_departments & vam_buildings)
+  const [orgDepartments, setOrgDepartments] = useState<Array<{ id: string; name: string }>>([]);
+  const [orgBuildings, setOrgBuildings] = useState<Array<{ id: string; name: string }>>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/wf/metadata', { headers: getAuthHeaders(), cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!active || !d?.success) return;
+        if (Array.isArray(d.departments)) setOrgDepartments(d.departments);
+        if (Array.isArray(d.buildings)) setOrgBuildings(d.buildings);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [userModalOpen]);
 
   // Group Modal State
   const [groupModalOpen, setGroupModalOpen] = useState(false);
@@ -203,6 +223,7 @@ export const LocalUsersTab: React.FC<LocalUsersTabProps> = ({
     setUserError('');
 
     const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 19);
+    const selectedDept = orgDepartments.find((d) => d.id === editingUser.departmentId);
     const updatedUser: LocalUser = {
       id: editingUser.id || `user-${Date.now()}`,
       username: usernameTrimmed,
@@ -214,6 +235,15 @@ export const LocalUsersTab: React.FC<LocalUsersTabProps> = ({
       isBuiltin: editingUser.isBuiltin || false,
       createdAt: editingUser.createdAt || nowStr,
       lastLogin: editingUser.lastLogin || (isNew ? '-' : nowStr),
+      departmentId: editingUser.departmentId || null,
+      departmentName: selectedDept?.name || editingUser.departmentName || null,
+      jobTitle: editingUser.jobTitle?.trim() || null,
+      managerUserId: editingUser.managerUserId || null,
+      buildingIds: Array.isArray(editingUser.buildingIds) ? editingUser.buildingIds : [],
+      allowMissingDepartmentException: Boolean(editingUser.allowMissingDepartmentException),
+      missingDepartmentReason: editingUser.allowMissingDepartmentException
+        ? (editingUser.missingDepartmentReason?.trim() || null)
+        : null,
     };
 
     try {
@@ -1327,6 +1357,125 @@ export const LocalUsersTab: React.FC<LocalUsersTabProps> = ({
                     className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/15 text-white text-xs focus:outline-none focus:border-cyan-400"
                   />
                 </div>
+              </div>
+
+              {/* Organizational Assignment (reuses existing departments & buildings) */}
+              <div className="p-3 rounded-xl bg-slate-800/60 border border-cyan-500/20 space-y-2.5">
+                <div className="text-[11px] font-semibold text-cyan-300">
+                  {isEn ? 'Organizational Assignment (Workflow & Approval Routing)' : 'انتساب سازمانی (مسیریابی گردش کار و تاییدها)'}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-300 mb-1">
+                      {isEn ? 'Department / Unit' : 'دپارتمان / واحد سازمانی'}
+                    </label>
+                    <select
+                      value={editingUser.departmentId || ''}
+                      onChange={(e) => {
+                        const val = e.target.value || null;
+                        const dept = orgDepartments.find((d) => d.id === val);
+                        setEditingUser({
+                          ...editingUser,
+                          departmentId: val,
+                          departmentName: dept?.name || null,
+                        });
+                      }}
+                      className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-white text-xs focus:outline-none focus:border-cyan-400"
+                    >
+                      <option value="">{isEn ? '-- Select Department --' : '-- انتخاب دپارتمان --'}</option>
+                      {orgDepartments.map((d) => (
+                        <option key={d.id} value={d.id}>{d.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-300 mb-1">
+                      {isEn ? 'Job Title / Position' : 'عنوان شغلی'}
+                    </label>
+                    <input
+                      type="text"
+                      value={editingUser.jobTitle || ''}
+                      onChange={(e) => setEditingUser({ ...editingUser, jobTitle: e.target.value })}
+                      placeholder={isEn ? 'e.g. Security Supervisor' : 'مثلاً: سرپرست حراست'}
+                      className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-white text-xs focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-300 mb-1">
+                      {isEn ? 'Direct Manager (Optional)' : 'مدیر مستقیم (اختیاری)'}
+                    </label>
+                    <select
+                      value={editingUser.managerUserId || ''}
+                      onChange={(e) => setEditingUser({ ...editingUser, managerUserId: e.target.value || null })}
+                      className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-white text-xs focus:outline-none focus:border-cyan-400"
+                    >
+                      <option value="">{isEn ? '-- None --' : '-- بدون مدیر مستقیم --'}</option>
+                      {users
+                        .filter((u) => u.id !== editingUser.id)
+                        .map((u) => (
+                          <option key={u.id} value={u.id}>{u.fullName} ({u.username})</option>
+                        ))}
+                    </select>
+                  </div>
+                  {orgBuildings.length > 0 && (
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-300 mb-1">
+                        {isEn ? 'Building Scope' : 'محدوده ساختمان‌ها'}
+                      </label>
+                      <div className="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto">
+                        {orgBuildings.map((b) => {
+                          const selected = (editingUser.buildingIds || []).includes(b.id);
+                          return (
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={() => {
+                                const cur = editingUser.buildingIds || [];
+                                setEditingUser({
+                                  ...editingUser,
+                                  buildingIds: selected ? cur.filter((id) => id !== b.id) : [...cur, b.id],
+                                });
+                              }}
+                              className={`px-2 py-0.5 rounded-md border text-[10px] cursor-pointer transition ${
+                                selected
+                                  ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-200'
+                                  : 'bg-slate-900 border-white/10 text-slate-400'
+                              }`}
+                            >
+                              {b.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {!editingUser.departmentId && (
+                  <div className="space-y-1.5 pt-1 border-t border-white/10">
+                    <label className="flex items-center gap-2 text-[10px] text-amber-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingUser.allowMissingDepartmentException)}
+                        onChange={(e) => setEditingUser({ ...editingUser, allowMissingDepartmentException: e.target.checked })}
+                        className="rounded border-white/20"
+                      />
+                      <span>
+                        {isEn
+                          ? 'Admin exception: allow saving/routing without department'
+                          : 'استثنای مدیریتی: مجاز به ذخیره و مسیریابی بدون دپارتمان'}
+                      </span>
+                    </label>
+                    {editingUser.allowMissingDepartmentException && (
+                      <input
+                        type="text"
+                        value={editingUser.missingDepartmentReason || ''}
+                        onChange={(e) => setEditingUser({ ...editingUser, missingDepartmentReason: e.target.value })}
+                        placeholder={isEn ? 'Reason for missing-department exception...' : 'علت استثنای عدم انتساب به دپارتمان...'}
+                        className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-amber-500/30 text-white text-[11px] focus:outline-none focus:border-amber-400"
+                      />
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Password Fields */}
