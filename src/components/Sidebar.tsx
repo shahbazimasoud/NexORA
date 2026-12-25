@@ -45,6 +45,7 @@ import {
   Eye,
   Siren,
   Building2,
+  Search,
   X
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -835,6 +836,59 @@ export const Sidebar: React.FC<SidebarProps> = ({
       .filter((group) => group.items.length > 0);
   }, [navGroups, effectivePolicy, currentUser, isSuper]);
 
+  const [navSearch, setNavSearch] = useState('');
+  const [focusSearchAfterExpand, setFocusSearchAfterExpand] = useState(false);
+  const navSearchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const normalizeSearchText = useCallback((value: string): string => {
+    return value
+      .toLowerCase()
+      .replace(/ي/g, 'ی')
+      .replace(/ى/g, 'ی')
+      .replace(/ك/g, 'ک')
+      .replace(/[\u200c\u200f\u202a-\u202e]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }, []);
+
+  const normalizedQuery = useMemo(
+    () => normalizeSearchText(navSearch),
+    [navSearch, normalizeSearchText]
+  );
+  const isSearching = normalizedQuery.length > 0;
+
+  const filteredNavGroups = useMemo(() => {
+    if (!isSearching) return visibleNavGroups;
+    return visibleNavGroups
+      .map((group) => {
+        const groupTitle = normalizeSearchText(t(group.titleKey as any) || '');
+        const groupTag = normalizeSearchText(t(group.tagKey as any) || '');
+        const groupMatches =
+          groupTitle.includes(normalizedQuery) || groupTag.includes(normalizedQuery);
+
+        const matchingItems = group.items.filter((item) => {
+          const itemLabel = normalizeSearchText(
+            isEn
+              ? item.customLabelEn || t(item.labelKey as any) || ''
+              : item.customLabelFa || t(item.labelKey as any) || ''
+          );
+          const itemLabelAlt = normalizeSearchText(
+            `${item.customLabelFa || ''} ${item.customLabelEn || ''} ${item.sectionLabelFa || ''} ${item.sectionLabelEn || ''} ${item.badge || ''} ${item.id}`
+          );
+          return itemLabel.includes(normalizedQuery) || itemLabelAlt.includes(normalizedQuery);
+        });
+
+        if (matchingItems.length > 0) {
+          return { ...group, items: matchingItems };
+        }
+        if (groupMatches) {
+          return group;
+        }
+        return null;
+      })
+      .filter((g): g is NavParentGroup => Boolean(g));
+  }, [visibleNavGroups, isSearching, normalizedQuery, normalizeSearchText, t, isEn]);
+
   // Which parent accordions are currently expanded
   const [expandedGroupIds, setExpandedGroupIds] = useState<string[]>([
     'monitor',
@@ -892,8 +946,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   useEffect(() => {
     if (!effectiveCollapsed) {
       closeFlyout();
+      if (focusSearchAfterExpand) {
+        setFocusSearchAfterExpand(false);
+        requestAnimationFrame(() => navSearchInputRef.current?.focus());
+      }
     }
-  }, [effectiveCollapsed, closeFlyout]);
+  }, [effectiveCollapsed, closeFlyout, focusSearchAfterExpand]);
 
   // Compute viewport-safe floating flyout position beside collapsed rail
   useLayoutEffect(() => {
@@ -1207,16 +1265,122 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
 
+        {/* Quick Menu Search Box (Expanded) */}
+        {!effectiveCollapsed && (
+          <div className="mb-2 shrink-0">
+            <div className="relative">
+              <Search
+                className={`w-3.5 h-3.5 pointer-events-none absolute top-1/2 -translate-y-1/2 ${
+                  isRtl ? 'right-2.5' : 'left-2.5'
+                } ${isLightMode ? 'text-slate-400' : 'text-slate-400'}`}
+              />
+              <input
+                ref={navSearchInputRef}
+                type="text"
+                value={navSearch}
+                onChange={(e) => setNavSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setNavSearch('');
+                  } else if (e.key === 'Enter' && isSearching) {
+                    const firstItem = filteredNavGroups[0]?.items[0];
+                    if (firstItem) {
+                      setActiveTab(firstItem.id);
+                      if (isMobileOpen && onCloseMobile) {
+                        onCloseMobile();
+                      }
+                    }
+                  }
+                }}
+                placeholder={isEn ? 'Search menu...' : 'جستجو در منو...'}
+                aria-label={isEn ? 'Search sidebar menu' : 'جستجو در منوی کناری'}
+                className={`w-full py-1.5 rounded-xl text-[11px] border outline-none transition-colors ${
+                  isRtl ? 'pr-8 pl-7 text-right' : 'pl-8 pr-7 text-left'
+                } ${
+                  isLightMode
+                    ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15'
+                    : 'bg-white/[0.04] border-white/10 text-slate-100 placeholder:text-slate-500 focus:bg-white/[0.07] focus:border-cyan-400/50 focus:ring-2 focus:ring-cyan-500/15'
+                }`}
+              />
+              {navSearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNavSearch('');
+                    navSearchInputRef.current?.focus();
+                  }}
+                  className={`absolute top-1/2 -translate-y-1/2 p-0.5 rounded-md transition cursor-pointer ${
+                    isRtl ? 'left-2' : 'right-2'
+                  } ${
+                    isLightMode
+                      ? 'text-slate-400 hover:text-slate-700 hover:bg-slate-200/70'
+                      : 'text-slate-400 hover:text-white hover:bg-white/10'
+                  }`}
+                  title={isEn ? 'Clear search' : 'پاک کردن جستجو'}
+                  aria-label={isEn ? 'Clear search' : 'پاک کردن جستجو'}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Scrollable Navigation Area */}
         <div
           className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-1 custom-scrollbar ${
             effectiveCollapsed ? 'flex flex-col items-center gap-2.5 pt-2' : 'space-y-2'
           }`}
         >
-          {/* Scrollable Navigation Groups */}
+          {/* Collapsed Rail Quick Search Trigger */}
+          {effectiveCollapsed && (
+            <button
+              type="button"
+              onClick={() => {
+                setFocusSearchAfterExpand(true);
+                onToggleCollapse();
+              }}
+              title={isEn ? 'Search menu...' : 'جستجو در منو...'}
+              aria-label={isEn ? 'Search menu' : 'جستجو در منو'}
+              className={`w-11 h-9 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer shrink-0 ${
+                isLightMode
+                  ? 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-indigo-600'
+                  : 'bg-white/[0.04] border-white/10 text-slate-400 hover:bg-white/10 hover:text-cyan-400'
+              }`}
+            >
+              <Search className="w-4 h-4" />
+            </button>
+          )}
 
-          {visibleNavGroups.map((group) => {
-            const isExpanded = expandedGroupIds.includes(group.id);
+          {/* Scrollable Navigation Groups */}
+          {!effectiveCollapsed && isSearching && filteredNavGroups.length === 0 && (
+            <div
+              className={`px-3 py-6 rounded-2xl border text-center space-y-2 ${
+                isLightMode
+                  ? 'border-slate-200 bg-slate-50 text-slate-500'
+                  : 'border-white/10 bg-white/[0.02] text-slate-400'
+              }`}
+            >
+              <Search className="w-5 h-5 mx-auto opacity-50" />
+              <p className="text-[11px] font-medium">
+                {isEn ? 'No matching menu items' : 'آیتمی مطابق جستجو یافت نشد'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setNavSearch('')}
+                className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border cursor-pointer transition ${
+                  isLightMode
+                    ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                    : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+                }`}
+              >
+                {isEn ? 'Clear search' : 'پاک کردن جستجو'}
+              </button>
+            </div>
+          )}
+
+          {(effectiveCollapsed ? visibleNavGroups : filteredNavGroups).map((group) => {
+            const isExpanded = isSearching || expandedGroupIds.includes(group.id);
             const GroupIcon = group.icon;
             const hasActiveChild = group.items.some(
               (i) => i.id === activeTab || (activeTab === 'settings' && i.id === 'general-settings')
