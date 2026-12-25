@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays,
   Car,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -101,6 +102,38 @@ export const VamCalendarSection: React.FC<{
   const [requests, setRequests] = useState<VamVisitRequest[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState<boolean>(false);
+  const [pickerYear, setPickerYear] = useState<number>(() => getInitialMonth(isEn).year);
+  const pickerRef = useRef<HTMLDivElement | null>(null);
+
+  const currentRealMonth = useMemo(() => getInitialMonth(isEn), [isEn]);
+
+  const yearOptions = useMemo(() => {
+    const base = currentRealMonth.year;
+    const min = Math.min(base - 10, monthState.year - 2, pickerYear - 2);
+    const max = Math.max(base + 10, monthState.year + 2, pickerYear + 2);
+    const list: number[] = [];
+    for (let y = min; y <= max; y += 1) list.push(y);
+    return list;
+  }, [currentRealMonth.year, monthState.year, pickerYear]);
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPickerOpen(false);
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [pickerOpen]);
 
   // Sync month calendar system when language switches
   useEffect(() => {
@@ -327,28 +360,133 @@ export const VamCalendarSection: React.FC<{
             </select>
           </div>
 
-          <div
-            className={`inline-flex items-center rounded-xl border overflow-hidden ${
-              isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-white/[0.04] border-white/10'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => shiftMonth(isEn ? -1 : 1)}
-              className="p-2 hover:bg-white/10 cursor-pointer"
-              title={isEn ? 'Previous Month' : 'ماه بعد'}
+          <div ref={pickerRef} className="relative">
+            <div
+              className={`inline-flex items-center rounded-xl border overflow-hidden ${
+                isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-white/[0.04] border-white/10'
+              }`}
             >
-              {isEn ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </button>
-            <span className="px-3 text-xs font-bold min-w-[118px] text-center select-none">{monthTitle}</span>
-            <button
-              type="button"
-              onClick={() => shiftMonth(isEn ? 1 : -1)}
-              className="p-2 hover:bg-white/10 cursor-pointer"
-              title={isEn ? 'Next Month' : 'ماه قبل'}
-            >
-              {isEn ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-            </button>
+              <button
+                type="button"
+                onClick={() => shiftMonth(isEn ? -1 : 1)}
+                className="p-2 hover:bg-white/10 cursor-pointer"
+                title={isEn ? 'Previous Month' : 'ماه بعد'}
+              >
+                {isEn ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPickerYear(monthState.year);
+                  setPickerOpen((prev) => !prev);
+                }}
+                className={`px-3 py-1.5 text-xs font-bold min-w-[132px] text-center select-none inline-flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                  isLightMode ? 'hover:bg-slate-200/70' : 'hover:bg-white/10'
+                }`}
+                aria-expanded={pickerOpen}
+                aria-haspopup="dialog"
+                title={isEn ? 'Click to select month and year' : 'برای انتخاب ماه و سال کلیک کنید'}
+              >
+                <span>{monthTitle}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 opacity-70 transition-transform ${pickerOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => shiftMonth(isEn ? 1 : -1)}
+                className="p-2 hover:bg-white/10 cursor-pointer"
+                title={isEn ? 'Next Month' : 'ماه قبل'}
+              >
+                {isEn ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+              </button>
+            </div>
+
+            {pickerOpen && (
+              <div
+                role="dialog"
+                aria-label={isEn ? 'Select month and year' : 'انتخاب ماه و سال'}
+                className={`absolute top-full mt-2 end-0 z-50 w-72 rounded-2xl border shadow-2xl p-3 space-y-3 ${
+                  isLightMode
+                    ? 'bg-white border-slate-200 text-slate-900'
+                    : 'bg-slate-900 border-white/15 text-slate-100'
+                }`}
+              >
+                {/* Year selector */}
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPickerYear((y) => y + (isEn ? -1 : 1))}
+                    className={`p-1.5 rounded-lg border cursor-pointer ${
+                      isLightMode
+                        ? 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                        : 'bg-white/5 border-white/10 hover:bg-white/10'
+                    }`}
+                    title={isEn ? 'Previous Year' : 'سال بعد'}
+                  >
+                    {isEn ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                  </button>
+
+                  <select
+                    value={pickerYear}
+                    onChange={(e) => setPickerYear(Number(e.target.value))}
+                    className={`${inputCls} text-center font-bold font-mono flex-1 py-1`}
+                    aria-label={isEn ? 'Year' : 'سال'}
+                  >
+                    {yearOptions.map((y) => (
+                      <option key={y} value={y}>
+                        {formatNum(y)}
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={() => setPickerYear((y) => y + (isEn ? 1 : -1))}
+                    className={`p-1.5 rounded-lg border cursor-pointer ${
+                      isLightMode
+                        ? 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                        : 'bg-white/5 border-white/10 hover:bg-white/10'
+                    }`}
+                    title={isEn ? 'Next Year' : 'سال قبل'}
+                  >
+                    {isEn ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+
+                {/* Month grid */}
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(isEn ? GREGORIAN_MONTH_NAMES : JALALI_MONTH_NAMES).map((name, idx) => {
+                    const mNum = idx + 1;
+                    const isActive = pickerYear === monthState.year && mNum === monthState.month;
+                    const isRealCurrent = pickerYear === currentRealMonth.year && mNum === currentRealMonth.month;
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => {
+                          setMonthState({ year: pickerYear, month: mNum });
+                          setPickerOpen(false);
+                        }}
+                        className={`px-2 py-2 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                          isActive
+                            ? 'bg-cyan-500 text-white border-cyan-400 shadow-sm'
+                            : isRealCurrent
+                            ? isLightMode
+                              ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:border-cyan-400'
+                              : 'bg-indigo-500/15 text-indigo-300 border-indigo-400/50 hover:border-cyan-400'
+                            : isLightMode
+                            ? 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-cyan-50 hover:border-cyan-300'
+                            : 'bg-white/[0.04] text-slate-200 border-white/10 hover:bg-white/10 hover:border-cyan-400/50'
+                        }`}
+                      >
+                        {isEn ? name.slice(0, 3) : name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           <button
