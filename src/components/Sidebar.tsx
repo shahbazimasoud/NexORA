@@ -46,7 +46,11 @@ import {
   Siren,
   Building2,
   Search,
-  X
+  X,
+  Bot,
+  Sparkles,
+  TrendingUp,
+  Layers
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
 import { AccessPolicy } from '../types';
@@ -145,7 +149,23 @@ export type ActiveTab =
   | 'emg-live'
   | 'emg-accountability'
   | 'emg-drills'
-  | 'emg-reviews';
+  | 'emg-reviews'
+  | 'scc-dashboard'
+  | 'scc-buildings'
+  | 'scc-timeline'
+  | 'scc-operations'
+  | 'scc-alerts'
+  | 'scc-alerts-critical'
+  | 'scc-alerts-mine'
+  | 'scc-risk'
+  | 'scc-patterns'
+  | 'scc-risk-history'
+  | 'scc-ai-ask'
+  | 'scc-ai-reports'
+  | 'scc-ai-recommendations'
+  | 'scc-analytics'
+  | 'scc-performance'
+  | 'scc-building-reports';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -176,7 +196,7 @@ interface NavItem {
 }
 
 interface NavParentGroup {
-  id: 'monitor' | 'visitor' | 'incident' | 'parking' | 'movement' | 'patrol' | 'keys' | 'emergency' | 'system' | 'settings';
+  id: 'scc' | 'monitor' | 'visitor' | 'incident' | 'parking' | 'movement' | 'patrol' | 'keys' | 'emergency' | 'system' | 'settings';
   titleKey: string;
   tagKey: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -698,6 +718,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ],
     },
     {
+      id: 'scc',
+      titleKey: 'parent_scc_title',
+      tagKey: 'parent_scc_tag',
+      icon: ShieldAlert,
+      colorClass: 'text-cyan-400 border-cyan-500/30 bg-cyan-500/10',
+      items: [
+        { id: 'scc-dashboard', labelKey: 'tab_scc_dashboard', customLabelFa: 'داشبورد فرماندهی امنیت', customLabelEn: 'Executive Overview', icon: LayoutDashboard, badge: null },
+        { id: 'scc-buildings', labelKey: 'tab_scc_buildings', customLabelFa: 'وضعیت ساختمان‌ها و هوش مکانی', customLabelEn: 'Building Overview', sectionLabelFa: 'پایش زنده', sectionLabelEn: 'Live Monitoring', icon: Building2, badge: null },
+        { id: 'scc-timeline', labelKey: 'tab_scc_timeline', customLabelFa: 'خط زمانی عملیاتی', customLabelEn: 'Activity Timeline', icon: Clock, badge: null },
+        { id: 'scc-operations', labelKey: 'tab_scc_operations', customLabelFa: 'عملیات فعال', customLabelEn: 'Active Operations', icon: Layers, badge: null },
+        { id: 'scc-alerts', labelKey: 'tab_scc_alerts', customLabelFa: 'همه هشدارها', customLabelEn: 'All Alerts', sectionLabelFa: 'هشدارها', sectionLabelEn: 'Alerts', icon: BellRing, badge: null },
+        { id: 'scc-alerts-critical', labelKey: 'tab_scc_alerts_critical', customLabelFa: 'هشدارهای بحرانی', customLabelEn: 'Critical Alerts', icon: AlertOctagon, badge: 'Crit' },
+        { id: 'scc-alerts-mine', labelKey: 'tab_scc_alerts_mine', customLabelFa: 'ارجاع‌شده به من', customLabelEn: 'My Assigned Alerts', icon: UserCheck, badge: null },
+        { id: 'scc-risk', labelKey: 'tab_scc_risk', customLabelFa: 'تحلیل ریسک', customLabelEn: 'Risk Overview', sectionLabelFa: 'هوش ریسک', sectionLabelEn: 'Risk Intelligence', icon: ShieldAlert, badge: null },
+        { id: 'scc-patterns', labelKey: 'tab_scc_patterns', customLabelFa: 'الگوهای شناسایی‌شده', customLabelEn: 'Detected Patterns', icon: TrendingUp, badge: null },
+        { id: 'scc-risk-history', labelKey: 'tab_scc_risk_history', customLabelFa: 'تاریخچه ارزیابی ریسک', customLabelEn: 'Risk History', icon: History, badge: null },
+        { id: 'scc-ai-ask', labelKey: 'tab_scc_ai_ask', customLabelFa: 'پرسش از دستیار هوشمند', customLabelEn: 'Ask AI', sectionLabelFa: 'دستیار هوشمند', sectionLabelEn: 'AI Assistant', icon: Bot, badge: 'AI' },
+        { id: 'scc-ai-reports', labelKey: 'tab_scc_ai_reports', customLabelFa: 'گزارش‌های تحلیلی AI', customLabelEn: 'Generated Reports', icon: Sparkles, badge: null },
+        { id: 'scc-ai-recommendations', labelKey: 'tab_scc_ai_recommendations', customLabelFa: 'توصیه‌های مشورتی AI', customLabelEn: 'AI Recommendations', icon: CheckCircle2, badge: null },
+        { id: 'scc-analytics', labelKey: 'tab_scc_analytics', customLabelFa: 'تحلیل‌های امنیتی', customLabelEn: 'Security Analytics', sectionLabelFa: 'گزارش و تحلیل', sectionLabelEn: 'Analytics', icon: BarChart3, badge: null },
+        { id: 'scc-performance', labelKey: 'tab_scc_performance', customLabelFa: 'عملکرد عملیاتی', customLabelEn: 'Operational Performance', icon: Activity, badge: null },
+        { id: 'scc-building-reports', labelKey: 'tab_scc_building_reports', customLabelFa: 'مقایسه ساختمان‌ها', customLabelEn: 'Building Reports', icon: Building2, badge: null },
+      ],
+    },
+    {
       id: 'monitor',
       titleKey: 'parent_monitor_title',
       tagKey: 'parent_monitor_tag',
@@ -899,6 +944,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     'patrol',
     'keys',
     'emergency',
+    'scc',
     'system',
     'settings',
   ]);

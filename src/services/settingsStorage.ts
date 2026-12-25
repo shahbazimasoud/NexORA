@@ -12,6 +12,7 @@ import { hasMovPermission, hasAnyMovPermission } from '../utils/movPermissions';
 import { hasPatPermission, hasAnyPatPermission } from '../utils/patPermissions';
 import { hasKeyPermission, hasAnyKeyPermission } from '../utils/keyPermissions';
 import { hasEmgPermission, hasAnyEmgPermission } from '../utils/emgPermissions';
+import { hasSccPermission, hasAnySccPermission } from '../utils/sccPermissions';
 
 export const STORAGE_KEYS = {
   AD_CONFIG: 'nettopology_ad_config_v1',
@@ -1058,6 +1059,36 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
         hasEmgPermission('emergency.manage_corrective_actions', policy, user) ||
         hasEmgPermission('emergency.view_reports', policy, user)
       );
+    case 'scc-dashboard':
+    case 'scc-buildings':
+    case 'scc-timeline':
+    case 'scc-operations':
+      return hasAnySccPermission(policy, user);
+    case 'scc-alerts':
+    case 'scc-alerts-critical':
+    case 'scc-alerts-mine':
+      return (
+        hasSccPermission('command_center.view', policy, user) ||
+        hasSccPermission('command_center.manage_alerts', policy, user) ||
+        hasSccPermission('command_center.assign_alerts', policy, user) ||
+        hasSccPermission('command_center.escalate_alerts', policy, user)
+      );
+    case 'scc-risk':
+    case 'scc-patterns':
+    case 'scc-risk-history':
+      return hasSccPermission('command_center.view_risk_analysis', policy, user);
+    case 'scc-ai-ask':
+      return hasSccPermission('command_center.use_ai_assistant', policy, user);
+    case 'scc-ai-reports':
+    case 'scc-ai-recommendations':
+      return (
+        hasSccPermission('command_center.generate_ai_reports', policy, user) ||
+        hasSccPermission('command_center.use_ai_assistant', policy, user)
+      );
+    case 'scc-analytics':
+    case 'scc-performance':
+    case 'scc-building-reports':
+      return hasSccPermission('command_center.view_analytics', policy, user);
     case 'settings':
     case 'general-settings':
     case 'settings-services':

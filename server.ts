@@ -56,6 +56,8 @@ import { keyRouter } from './server/keyRoutes';
 import { initKeyTables } from './server/keyDb';
 import { emergencyRouter } from './server/emergencyRoutes';
 import { initEmergencyTables } from './server/emergencyDb';
+import { commandCenterRouter } from './server/commandCenterRoutes';
+import { initCommandCenterStore } from './server/commandCenterDb';
 import { initServerTime } from './server/serverTimeManager';
 import {
   getUpdateChannelStatusDto,
@@ -459,6 +461,7 @@ async function startServer() {
   app.use('/api', patrolRouter);
   app.use('/api', keyRouter);
   app.use('/api', emergencyRouter);
+  app.use('/api', commandCenterRouter);
   app.use('/api', apiRouter);
 
   // Unknown API route handler
@@ -533,6 +536,7 @@ async function startServer() {
   }
   try {
     await initEmergencyTables();
+    initCommandCenterStore();
   } catch (err) {
     console.warn('[EMG] Init tables warning:', (err as any)?.message || err);
   }

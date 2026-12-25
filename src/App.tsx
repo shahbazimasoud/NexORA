@@ -61,6 +61,13 @@ import { EmgCommandPage } from './components/emergency/EmgCommandPage';
 import { EmgAccountabilityPage } from './components/emergency/EmgAccountabilityPage';
 import { EmgDrillsPage } from './components/emergency/EmgDrillsPage';
 import { EmgReviewReportsPage } from './components/emergency/EmgReviewReportsPage';
+import { SccDashboardPage } from './components/commandCenter/SccDashboardPage';
+import { SccMonitoringPage } from './components/commandCenter/SccMonitoringPage';
+import { SccAlertsPage } from './components/commandCenter/SccAlertsPage';
+import { SccRiskPage } from './components/commandCenter/SccRiskPage';
+import { SccAiPage } from './components/commandCenter/SccAiPage';
+import { SccAnalyticsPage } from './components/commandCenter/SccAnalyticsPage';
+import { hasSccPermission } from './utils/sccPermissions';
 import { useLanguage } from './i18n';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UpdateProvider } from './context/UpdateContext';
@@ -160,6 +167,22 @@ const VALID_TABS: ActiveTab[] = [
   'emg-accountability',
   'emg-drills',
   'emg-reviews',
+  'scc-dashboard',
+  'scc-buildings',
+  'scc-timeline',
+  'scc-operations',
+  'scc-alerts',
+  'scc-alerts-critical',
+  'scc-alerts-mine',
+  'scc-risk',
+  'scc-patterns',
+  'scc-risk-history',
+  'scc-ai-ask',
+  'scc-ai-reports',
+  'scc-ai-recommendations',
+  'scc-analytics',
+  'scc-performance',
+  'scc-building-reports',
 ];
 
 function getInitialTheme(): ThemeType {
@@ -1026,6 +1049,143 @@ function MainShell() {
                 <EmgReviewReportsPage isEn={isEn} isLightMode={isLightMode} />
               </div>
             )}
+
+            {/* Phase 7: Security Command Center & AI */}
+            {visitedTabs.includes('scc-dashboard') && isTabAllowed('scc-dashboard', effectivePolicy, user) && (
+              <div className={activeTab === 'scc-dashboard' ? 'contents' : 'hidden'}>
+                <SccDashboardPage
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  canConfigure={hasSccPermission('command_center.configure_dashboards', effectivePolicy, user)}
+                  onNavigate={(tab) => {
+                    if (VALID_TABS.includes(tab as ActiveTab) && isTabAllowed(tab, effectivePolicy, user)) {
+                      setActiveTab(tab as ActiveTab);
+                    }
+                  }}
+                />
+              </div>
+            )}
+            {(['scc-buildings', 'scc-timeline', 'scc-operations'] as ActiveTab[]).some((t) => visitedTabs.includes(t)) &&
+              isTabAllowed('scc-buildings', effectivePolicy, user) && (
+                <div
+                  className={
+                    ['scc-buildings', 'scc-timeline', 'scc-operations'].includes(activeTab) ? 'contents' : 'hidden'
+                  }
+                >
+                  <SccMonitoringPage
+                    isEn={isEn}
+                    isLightMode={isLightMode}
+                    initialView={
+                      activeTab === 'scc-timeline'
+                        ? 'timeline'
+                        : activeTab === 'scc-operations'
+                        ? 'operations'
+                        : 'buildings'
+                    }
+                    onNavigate={(tab) => {
+                      if (VALID_TABS.includes(tab as ActiveTab) && isTabAllowed(tab, effectivePolicy, user)) {
+                        setActiveTab(tab as ActiveTab);
+                      }
+                    }}
+                  />
+                </div>
+              )}
+            {(['scc-alerts', 'scc-alerts-critical', 'scc-alerts-mine'] as ActiveTab[]).some((t) => visitedTabs.includes(t)) &&
+              isTabAllowed('scc-alerts', effectivePolicy, user) && (
+                <div
+                  className={
+                    ['scc-alerts', 'scc-alerts-critical', 'scc-alerts-mine'].includes(activeTab) ? 'contents' : 'hidden'
+                  }
+                >
+                  <SccAlertsPage
+                    isEn={isEn}
+                    isLightMode={isLightMode}
+                    initialView={
+                      activeTab === 'scc-alerts-critical'
+                        ? 'critical'
+                        : activeTab === 'scc-alerts-mine'
+                        ? 'mine'
+                        : 'all'
+                    }
+                    canManageAlerts={hasSccPermission('command_center.manage_alerts', effectivePolicy, user)}
+                    canAssignAlerts={hasSccPermission('command_center.assign_alerts', effectivePolicy, user)}
+                    canEscalateAlerts={hasSccPermission('command_center.escalate_alerts', effectivePolicy, user)}
+                    onNavigate={(tab) => {
+                      if (VALID_TABS.includes(tab as ActiveTab) && isTabAllowed(tab, effectivePolicy, user)) {
+                        setActiveTab(tab as ActiveTab);
+                      }
+                    }}
+                  />
+                </div>
+              )}
+            {(['scc-risk', 'scc-patterns', 'scc-risk-history'] as ActiveTab[]).some((t) => visitedTabs.includes(t)) &&
+              isTabAllowed('scc-risk', effectivePolicy, user) && (
+                <div
+                  className={
+                    ['scc-risk', 'scc-patterns', 'scc-risk-history'].includes(activeTab) ? 'contents' : 'hidden'
+                  }
+                >
+                  <SccRiskPage
+                    isEn={isEn}
+                    isLightMode={isLightMode}
+                    initialView={
+                      activeTab === 'scc-patterns'
+                        ? 'patterns'
+                        : activeTab === 'scc-risk-history'
+                        ? 'history'
+                        : 'overview'
+                    }
+                    onNavigate={(tab) => {
+                      if (VALID_TABS.includes(tab as ActiveTab) && isTabAllowed(tab, effectivePolicy, user)) {
+                        setActiveTab(tab as ActiveTab);
+                      }
+                    }}
+                  />
+                </div>
+              )}
+            {(['scc-ai-ask', 'scc-ai-reports', 'scc-ai-recommendations'] as ActiveTab[]).some((t) => visitedTabs.includes(t)) &&
+              (isTabAllowed('scc-ai-ask', effectivePolicy, user) || isTabAllowed('scc-ai-reports', effectivePolicy, user)) && (
+                <div
+                  className={
+                    ['scc-ai-ask', 'scc-ai-reports', 'scc-ai-recommendations'].includes(activeTab) ? 'contents' : 'hidden'
+                  }
+                >
+                  <SccAiPage
+                    isEn={isEn}
+                    isLightMode={isLightMode}
+                    initialView={
+                      activeTab === 'scc-ai-reports'
+                        ? 'reports'
+                        : activeTab === 'scc-ai-recommendations'
+                        ? 'recommendations'
+                        : 'ask'
+                    }
+                    canGenerateReports={hasSccPermission('command_center.generate_ai_reports', effectivePolicy, user)}
+                    canReviewRecs={hasSccPermission('command_center.manage_alerts', effectivePolicy, user)}
+                  />
+                </div>
+              )}
+            {(['scc-analytics', 'scc-performance', 'scc-building-reports'] as ActiveTab[]).some((t) => visitedTabs.includes(t)) &&
+              isTabAllowed('scc-analytics', effectivePolicy, user) && (
+                <div
+                  className={
+                    ['scc-analytics', 'scc-performance', 'scc-building-reports'].includes(activeTab) ? 'contents' : 'hidden'
+                  }
+                >
+                  <SccAnalyticsPage
+                    isEn={isEn}
+                    isLightMode={isLightMode}
+                    initialView={
+                      activeTab === 'scc-performance'
+                        ? 'performance'
+                        : activeTab === 'scc-building-reports'
+                        ? 'buildings'
+                        : 'security'
+                    }
+                    canExport={hasSccPermission('command_center.export_reports', effectivePolicy, user)}
+                  />
+                </div>
+              )}
 
             {/* Admin & Settings (Super Admin Only) */}
             {isSuperAdmin && (

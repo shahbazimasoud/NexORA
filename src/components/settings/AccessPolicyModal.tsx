@@ -40,6 +40,7 @@ import { MOV_PERMISSIONS_CATALOG } from '../../utils/movPermissions';
 import { PAT_PERMISSIONS_CATALOG } from '../../utils/patPermissions';
 import { KEY_PERMISSIONS_CATALOG } from '../../utils/keyPermissions';
 import { EMG_PERMISSIONS_CATALOG } from '../../utils/emgPermissions';
+import { SCC_PERMISSIONS_CATALOG } from '../../utils/sccPermissions';
 
 export type PolicyModalTab = 'identity' | 'navigation' | 'approvals';
 
@@ -225,6 +226,7 @@ function sanitizeDraft(policy: AccessPolicy): AccessPolicy {
     patPermissions: policy.patPermissions ? { ...policy.patPermissions } : {},
     keyPermissions: policy.keyPermissions ? { ...policy.keyPermissions } : {},
     emgPermissions: policy.emgPermissions ? { ...policy.emgPermissions } : {},
+    sccPermissions: policy.sccPermissions ? { ...policy.sccPermissions } : {},
   };
 }
 
@@ -1394,6 +1396,75 @@ export const AccessPolicyModal: React.FC<AccessPolicyModalProps> = ({
                               })
                             }
                             className="w-3.5 h-3.5 mt-0.5 accent-rose-500 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold truncate">{isEn ? perm.labelEn : perm.labelFa}</div>
+                            <div className="font-mono text-[9px] text-slate-500 truncate">{perm.key}</div>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Phase 7: Security Command Center & AI Permissions */}
+                <div className="space-y-2.5 pt-4 border-t border-white/10">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-cyan-400">
+                      {isEn
+                        ? 'Phase 7: Security Command Center & AI Permissions'
+                        : 'فاز ۷: دسترسی‌های مرکز فرماندهی امنیت و هوش مصنوعی'}
+                    </h4>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const all: Record<string, boolean> = {};
+                          SCC_PERMISSIONS_CATALOG.forEach((p) => { all[p.key] = true; });
+                          setDraftPolicy({ ...draftPolicy, sccPermissions: all as any });
+                        }}
+                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 cursor-pointer"
+                      >
+                        {isEn ? 'Allow All' : 'همه'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDraftPolicy({ ...draftPolicy, sccPermissions: {} })}
+                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white/5 text-slate-400 border border-white/10 cursor-pointer"
+                      >
+                        {isEn ? 'Clear' : 'پاک‌سازی'}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {SCC_PERMISSIONS_CATALOG.map((perm) => {
+                      const checked = Boolean(draftPolicy.sccPermissions?.[perm.key]);
+                      return (
+                        <label
+                          key={perm.key}
+                          className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer text-[11px] ${
+                            checked
+                              ? isLightMode
+                                ? 'bg-cyan-50 border-cyan-300 text-cyan-900'
+                                : 'bg-cyan-500/15 border-cyan-500/40 text-cyan-100'
+                              : isLightMode
+                              ? 'bg-slate-50 border-slate-200 text-slate-600'
+                              : 'bg-slate-900/60 border-white/10 text-slate-400'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) =>
+                              setDraftPolicy({
+                                ...draftPolicy,
+                                sccPermissions: {
+                                  ...(draftPolicy.sccPermissions || {}),
+                                  [perm.key]: e.target.checked,
+                                },
+                              })
+                            }
+                            className="w-3.5 h-3.5 mt-0.5 accent-cyan-500 shrink-0"
                           />
                           <div className="min-w-0">
                             <div className="font-semibold truncate">{isEn ? perm.labelEn : perm.labelFa}</div>

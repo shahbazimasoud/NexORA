@@ -988,6 +988,8 @@ export interface AccessPolicy {
   keyPermissions?: Partial<Record<import('./types/keys').KeyPermissionKey, boolean>>;
   // Phase 6: Emergency Management (reuses existing RBAC policies)
   emgPermissions?: Partial<Record<import('./types/emergency').EmgPermissionKey, boolean>>;
+  // Phase 7: Security Command Center & AI (reuses existing RBAC policies)
+  sccPermissions?: Partial<Record<import('./types/commandCenter').SccPermissionKey, boolean>>;
 
   // 1. Cisco IOS / IOS-XE Granular Capabilities
   terminalAccess?: 'none' | 'view_only' | 'exec' | 'full';
