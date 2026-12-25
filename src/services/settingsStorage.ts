@@ -925,6 +925,7 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
     case 'vam-requests':
       return hasVamPermission('visit_request.view', policy, user);
     case 'vam-today':
+    case 'vam-calendar':
       return hasVamPermission('visit_request.view', policy, user) || hasVamPermission('visit_entry.register', policy, user);
     case 'vam-inside':
       return hasVamPermission('visit_presence.view', policy, user);

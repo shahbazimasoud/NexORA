@@ -11,12 +11,14 @@ import {
   CalendarDays,
   Building2,
   UserCheck,
+  Car,
 } from 'lucide-react';
 import { VamDashboardSummary, VamMetadata } from '../../types/visitor';
 import { fetchVamDashboard, fetchVamMetadata } from '../../services/visitorApi';
 import { StatusBadge, vamInputClass, vamPanelClass } from './VamShared';
+import { VamCalendarSection } from './VamCalendarSection';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
-import { formatPanelDateTime } from '../../utils/dateLocale';
+import { formatPanelDateTime, getLocalIsoDate, toPersianDigits } from '../../utils/dateLocale';
 import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 export const VamDashboardPage: React.FC<{
@@ -41,7 +43,7 @@ export const VamDashboardPage: React.FC<{
     try {
       const [metaRes, dashRes] = await Promise.all([
         fetchVamMetadata(),
-        fetchVamDashboard(filters),
+        fetchVamDashboard({ ...filters, localToday: getLocalIsoDate() }),
       ]);
       setMetadata(metaRes);
       setSummary(dashRes.summary);
@@ -61,8 +63,37 @@ export const VamDashboardPage: React.FC<{
   const panelCls = vamPanelClass(isLightMode);
   const inputCls = vamInputClass(isLightMode);
 
-  const kpis = [
+  const todayVehicles = summary?.todayVehiclesCount ?? 0;
+  const todayVehiclesWithPlate = summary?.todayVehiclesWithPlateCount ?? 0;
+  const todayVehiclesWithoutPlate = summary?.todayVehiclesWithoutPlateCount ?? 0;
+  const formatNum = (n: number) => (isEn ? String(n) : toPersianDigits(n));
+
+  const kpis: Array<{
+    labelEn: string;
+    labelFa: string;
+    value: number;
+    subtitle?: string;
+    icon: React.ComponentType<{ className?: string }>;
+    color: string;
+    bg: string;
+    highlight?: boolean;
+    tab?: string;
+    scrollToId?: string;
+  }> = [
     { labelEn: "Today's Total Visits", labelFa: 'کل ملاقات‌های امروز', value: summary?.todayTotalVisits ?? 0, icon: CalendarDays, color: 'text-cyan-400', bg: 'bg-cyan-500/15 border-cyan-500/30', tab: 'vam-today' },
+    {
+      labelEn: "Today's Visit Vehicles (Parking)",
+      labelFa: 'خودروهای ملاقات‌های امروز (پارکینگ موردنیاز)',
+      value: todayVehicles,
+      subtitle: isEn
+        ? `${todayVehiclesWithPlate} with plate · ${todayVehiclesWithoutPlate} no plate`
+        : `${toPersianDigits(todayVehiclesWithPlate)} با پلاک · ${toPersianDigits(todayVehiclesWithoutPlate)} بدون پلاک`,
+      icon: Car,
+      color: 'text-amber-400',
+      bg: 'bg-amber-500/20 border-amber-500/40',
+      highlight: true,
+      scrollToId: 'vam-dashboard-calendar',
+    },
     { labelEn: 'Currently Inside', labelFa: 'افراد حاضر در سازمان', value: summary?.currentlyInside ?? 0, icon: UserCheck, color: 'text-emerald-400', bg: 'bg-emerald-500/15 border-emerald-500/30', tab: 'vam-inside' },
     { labelEn: 'Pending Approvals', labelFa: 'در انتظار تایید', value: summary?.pendingApprovals ?? 0, icon: Clock, color: 'text-amber-400', bg: 'bg-amber-500/15 border-amber-500/30', tab: 'vam-requests' },
     { labelEn: 'Approved Visits', labelFa: 'ملاقات‌های تایید شده', value: summary?.approvedVisits ?? 0, icon: CheckCircle2, color: 'text-sky-400', bg: 'bg-sky-500/15 border-sky-500/30', tab: 'vam-requests' },
@@ -122,27 +153,50 @@ export const VamDashboardPage: React.FC<{
       </div>
 
       {/* Operational KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         {kpis.map((k) => {
           const Icon = k.icon;
           return (
             <button
               key={k.labelEn}
               type="button"
-              onClick={() => onNavigate?.(k.tab)}
-              className={`p-4 rounded-2xl ${panelCls} text-start flex items-center justify-between gap-3 hover:border-cyan-500/40 transition cursor-pointer`}
+              onClick={() => {
+                if (k.scrollToId) {
+                  document.getElementById(k.scrollToId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else if (k.tab) {
+                  onNavigate?.(k.tab);
+                }
+              }}
+              className={`p-4 rounded-2xl ${panelCls} text-start flex items-center justify-between gap-3 transition cursor-pointer ${
+                k.highlight ? 'border-amber-500/40 hover:border-amber-400' : 'hover:border-cyan-500/40'
+              }`}
             >
-              <div>
-                <div className="text-xs text-slate-400">{isEn ? k.labelEn : k.labelFa}</div>
-                <div className="text-2xl font-bold font-mono tabular-nums mt-1">{k.value}</div>
+              <div className="min-w-0">
+                <div className="text-xs text-slate-400 truncate">{isEn ? k.labelEn : k.labelFa}</div>
+                <div className={`text-2xl font-bold font-mono tabular-nums mt-1 ${k.highlight ? 'text-amber-400' : ''}`}>
+                  {formatNum(k.value)}
+                </div>
+                {k.subtitle && (
+                  <div className="text-[10px] text-amber-300/90 mt-1 font-medium">{k.subtitle}</div>
+                )}
               </div>
-              <div className={`p-3 rounded-xl border ${k.bg}`}>
+              <div className={`p-3 rounded-xl border shrink-0 ${k.bg}`}>
                 <Icon className={`w-5 h-5 ${k.color}`} />
               </div>
             </button>
           );
         })}
       </div>
+
+      {/* Visits & Parking Calendar */}
+      <VamCalendarSection
+        sectionId="vam-dashboard-calendar"
+        isEn={isEn}
+        isLightMode={isLightMode}
+        metadata={metadata}
+        onNavigate={onNavigate}
+        defaultBuildingId={filters.buildingId}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Building Breakdown */}

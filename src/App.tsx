@@ -21,6 +21,7 @@ import { VamDashboardPage } from './components/visitor/VamDashboardPage';
 import { VamVisitorsPage } from './components/visitor/VamVisitorsPage';
 import { VamRequestsPage } from './components/visitor/VamRequestsPage';
 import { VamGuardOpsPage } from './components/visitor/VamGuardOpsPage';
+import { VamCalendarPage } from './components/visitor/VamCalendarSection';
 import { VamRestrictionsPage } from './components/visitor/VamRestrictionsPage';
 import { VamVehiclesPage } from './components/visitor/VamVehiclesPage';
 import { IncDashboardPage } from './components/incident/IncDashboardPage';
@@ -116,6 +117,7 @@ const VALID_TABS: ActiveTab[] = [
   'vam-visitors',
   'vam-requests',
   'vam-today',
+  'vam-calendar',
   'vam-inside',
   'vam-history',
   'vam-restrictions',
@@ -583,6 +585,20 @@ function MainShell() {
             {visitedTabs.includes('vam-today') && isTabAllowed('vam-today', effectivePolicy, user) && (
               <div className={activeTab === 'vam-today' ? 'contents' : 'hidden'}>
                 <VamGuardOpsPage mode="today" isEn={isEn} isLightMode={isLightMode} />
+              </div>
+            )}
+
+            {visitedTabs.includes('vam-calendar') && isTabAllowed('vam-calendar', effectivePolicy, user) && (
+              <div className={activeTab === 'vam-calendar' ? 'contents' : 'hidden'}>
+                <VamCalendarPage
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  onNavigate={(tab) => {
+                    if (VALID_TABS.includes(tab as ActiveTab) && isTabAllowed(tab, effectivePolicy, user)) {
+                      setActiveTab(tab as ActiveTab);
+                    }
+                  }}
+                />
               </div>
             )}
 

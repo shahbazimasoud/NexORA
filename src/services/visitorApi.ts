@@ -64,6 +64,7 @@ export async function deleteVamBuilding(id: string): Promise<{ building: VamBuil
 export async function fetchVamDashboard(filters?: {
   dateFrom?: string;
   dateTo?: string;
+  localToday?: string;
   buildingId?: string;
   departmentId?: string;
   host?: string;
@@ -301,6 +302,7 @@ export async function createVamRequest(payload: {
   expectedDeparture: string;
   purpose: string;
   notes?: string;
+  hasVehicle?: boolean;
   vehiclePlate?: string;
   isDraft?: boolean;
   isUnscheduled?: boolean;
@@ -321,6 +323,7 @@ export async function updateVamRequest(
     expectedDeparture?: string;
     purpose?: string;
     notes?: string | null;
+    hasVehicle?: boolean;
     vehiclePlate?: string | null;
   }
 ): Promise<{ request: VamVisitRequest }> {

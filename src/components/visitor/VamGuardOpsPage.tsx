@@ -16,7 +16,7 @@ import {
   Edit3,
 } from 'lucide-react';
 import { ModalHeader } from '../common/ModalHeader';
-import { LicensePlateInput } from '../common/LicensePlateInput';
+import { LicensePlateDisplay, LicensePlateInput } from '../common/LicensePlateInput';
 import {
   VamAccessPass,
   VamMetadata,
@@ -35,7 +35,7 @@ import {
 } from '../../services/visitorApi';
 import { AccessPassModal, PersonFormModal, VisitRequestModal } from './VamModals';
 import { StatusBadge, vamInputClass, vamPanelClass } from './VamShared';
-import { formatPanelDateTime, formatPanelTime, formatPanelTimeString, getLocalIsoDate } from '../../utils/dateLocale';
+import { formatPanelDateTime, formatPanelTime, formatPanelTimeString, getLocalIsoDate, toPersianDigits } from '../../utils/dateLocale';
 import { useTabRefresh } from '../../hooks/useTabRefresh';
 
 const EVENT_TYPE_LABELS: Record<string, { fa: string; en: string }> = {
@@ -420,6 +420,56 @@ export const VamGuardOpsPage: React.FC<{
         )}
       </div>
 
+      {/* Today's Parking Demand Summary Banner */}
+      {mode === 'today' && (() => {
+        const activeToday = requests.filter(
+          (r) => r.status !== 'rejected' && r.status !== 'cancelled' && r.status !== 'expired'
+        );
+        const vehRequests = activeToday.filter(
+          (r) => Boolean(r.hasVehicle || (r.vehiclePlate && r.vehiclePlate.trim()))
+        );
+        const withPlateCount = vehRequests.filter(
+          (r) => Boolean(r.vehiclePlate && r.vehiclePlate.trim())
+        ).length;
+        const withoutPlateCount = vehRequests.length - withPlateCount;
+        const fmt = (n: number) => (isEn ? String(n) : toPersianDigits(n));
+        return (
+          <div
+            className={`rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
+              isLightMode
+                ? 'bg-amber-50 border-amber-200 text-amber-900'
+                : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 text-xs font-bold">
+              <div className="p-2 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-400">
+                <Car className="w-4 h-4" />
+              </div>
+              <div>
+                <div>
+                  {isEn
+                    ? `${fmt(vehRequests.length)} vehicle(s) expected for today's visits`
+                    : `${fmt(vehRequests.length)} خودرو برای ملاقات‌های امروز ثبت شده است`}
+                </div>
+                <div className={`text-[11px] font-normal ${isLightMode ? 'text-amber-800/80' : 'text-amber-200/80'}`}>
+                  {isEn
+                    ? 'Please reserve sufficient parking spaces for scheduled visitors.'
+                    : 'لطفاً به همین تعداد فضای پارکینگ آزاد برای مراجعان امروز در نظر بگیرید.'}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+              <span className="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300">
+                {isEn ? `${fmt(withPlateCount)} with plate` : `${fmt(withPlateCount)} دارای پلاک`}
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-orange-500/15 border border-orange-500/30 text-orange-300">
+                {isEn ? `${fmt(withoutPlateCount)} without plate` : `${fmt(withoutPlateCount)} بدون پلاک`}
+              </span>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Main Content */}
       {mode === 'history' ? (
         <div className={`${panelCls} rounded-2xl overflow-hidden`}>
@@ -570,8 +620,11 @@ export const VamGuardOpsPage: React.FC<{
                       <td className="px-3 py-2.5">{req.buildingName || '—'}</td>
                       <td className="px-3 py-2.5 font-mono text-[11px]">
                         {req.vehiclePlate ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/25">
-                            <Car className="w-3 h-3" /> {req.vehiclePlate}
+                          <LicensePlateDisplay value={req.vehiclePlate} />
+                        ) : req.hasVehicle ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold font-sans">
+                            <Car className="w-3 h-3 shrink-0" />
+                            {isEn ? 'Has vehicle (no plate)' : 'خودرو دارد (بدون پلاک)'}
                           </span>
                         ) : (
                           '—'

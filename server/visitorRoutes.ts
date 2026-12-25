@@ -225,10 +225,12 @@ visitorRouter.get('/vam/dashboard', async (req: Request, res: Response) => {
   const summary = getDashboardSummary({
     dateFrom: req.query.dateFrom as string,
     dateTo: req.query.dateTo as string,
+    localToday: req.query.localToday as string,
     buildingId: req.query.buildingId as string,
     departmentId: req.query.departmentId as string,
     host: req.query.host as string,
     status: req.query.status as string,
+    allowedBuildingIds: getAllowedBuildingIds(ctx),
     canViewSensitive,
   });
   res.json({ success: true, summary });

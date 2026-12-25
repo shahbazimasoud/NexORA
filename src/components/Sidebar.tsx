@@ -99,6 +99,7 @@ export type ActiveTab =
   | 'vam-visitors'
   | 'vam-requests'
   | 'vam-today'
+  | 'vam-calendar'
   | 'vam-inside'
   | 'vam-history'
   | 'vam-restrictions'
@@ -368,6 +369,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           customLabelEn: "Today's Visits",
           icon: QrCode,
           badge: 'Gate',
+        },
+        {
+          id: 'vam-calendar',
+          labelKey: 'tab_vam_calendar',
+          customLabelFa: 'تقویم ملاقات و پارکینگ',
+          customLabelEn: 'Visits & Parking Calendar',
+          icon: CalendarDays,
+          badge: null,
         },
         {
           id: 'vam-inside',

@@ -98,10 +98,15 @@ export const PersonFormModal: React.FC<{
   const [expectedArrival, setExpectedArrival] = useState('09:00');
   const [expectedDeparture, setExpectedDeparture] = useState('17:00');
   const [purpose, setPurpose] = useState('');
+  const [hasVehicle, setHasVehicle] = useState(false);
   const [vehiclePlate, setVehiclePlate] = useState('');
   const [visitNotes, setVisitNotes] = useState('');
 
-  const resetNewVisitFields = () => {
+  const resetNewVisitFields = (basePerson?: VamPerson | null) => {
+    const targetPerson = basePerson !== undefined ? basePerson : personToEdit;
+    const personHasVeh = Boolean(
+      targetPerson?.hasVehicle || (targetPerson?.defaultVehiclePlate && targetPerson.defaultVehiclePlate.trim())
+    );
     setBuildingId(metadata?.buildings[0]?.id || '');
     setDepartmentName(metadata?.departments[0]?.name || '');
     setHostName(metadata?.hosts[0]?.fullName || '');
@@ -109,11 +114,13 @@ export const PersonFormModal: React.FC<{
     setExpectedArrival('09:00');
     setExpectedDeparture('17:00');
     setPurpose('');
-    setVehiclePlate('');
+    setHasVehicle(personHasVeh);
+    setVehiclePlate(personHasVeh ? targetPerson?.defaultVehiclePlate || '' : '');
     setVisitNotes('');
   };
 
   const applyVisitToForm = (visit: VamVisitRequest) => {
+    const visitHasVeh = Boolean(visit.hasVehicle || (visit.vehiclePlate && visit.vehiclePlate.trim()));
     setBuildingId(visit.buildingId || metadata?.buildings[0]?.id || '');
     setDepartmentName(visit.departmentName || '');
     setHostName(visit.hostName || '');
@@ -121,7 +128,8 @@ export const PersonFormModal: React.FC<{
     setExpectedArrival(visit.expectedArrival || '09:00');
     setExpectedDeparture(visit.expectedDeparture || '17:00');
     setPurpose(visit.purpose || '');
-    setVehiclePlate(visit.vehiclePlate || '');
+    setHasVehicle(visitHasVeh);
+    setVehiclePlate(visitHasVeh ? visit.vehiclePlate || '' : '');
     setVisitNotes(visit.notes || '');
   };
 
@@ -143,7 +151,7 @@ export const PersonFormModal: React.FC<{
       setCategory(personToEdit.category || 'visitor');
       setNotes(personToEdit.notes === '[Restricted]' ? '' : personToEdit.notes || '');
       setCreateVisitEnabled(false);
-      resetNewVisitFields();
+      resetNewVisitFields(personToEdit);
 
       if (includeVisitRequestOption && canViewVisits) {
         let cancelled = false;
@@ -160,7 +168,7 @@ export const PersonFormModal: React.FC<{
               applyVisitToForm(preferred);
             } else {
               setVisitSectionMode('new');
-              resetNewVisitFields();
+              resetNewVisitFields(personToEdit);
             }
           })
           .catch(() => {
@@ -182,7 +190,7 @@ export const PersonFormModal: React.FC<{
       setCategory('visitor');
       setNotes('');
       setCreateVisitEnabled(Boolean(includeVisitRequestOption && canCreateVisit));
-      resetNewVisitFields();
+      resetNewVisitFields(null);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, personToEdit, includeVisitRequestOption, canCreateVisit, canViewVisits]);
@@ -229,7 +237,8 @@ export const PersonFormModal: React.FC<{
         hostName.trim() !== (selectedVisit.hostName || '').trim() ||
         departmentName.trim() !== (selectedVisit.departmentName || '').trim() ||
         purpose.trim() !== (selectedVisit.purpose || '').trim() ||
-        vehiclePlate.trim() !== (selectedVisit.vehiclePlate || '').trim() ||
+        hasVehicle !== Boolean(selectedVisit.hasVehicle || (selectedVisit.vehiclePlate && selectedVisit.vehiclePlate.trim())) ||
+        (hasVehicle ? vehiclePlate.trim() : '') !== (selectedVisit.vehiclePlate || '').trim() ||
         visitNotes.trim() !== (selectedVisit.notes || '').trim())
   );
 
@@ -280,6 +289,8 @@ export const PersonFormModal: React.FC<{
             idType,
             company: company.trim(),
             category,
+            hasVehicle,
+            defaultVehiclePlate: hasVehicle ? vehiclePlate.trim() || null : null,
           };
           if (nationalId.trim()) payload.nationalId = nationalId.trim();
           if (phone.trim()) payload.phone = phone.trim();
@@ -297,6 +308,8 @@ export const PersonFormModal: React.FC<{
           idType,
           company: company.trim(),
           category,
+          hasVehicle,
+          defaultVehiclePlate: hasVehicle ? vehiclePlate.trim() || null : null,
         };
         if (nationalId.trim()) payload.nationalId = nationalId.trim();
         if (phone.trim()) payload.phone = phone.trim();
@@ -322,7 +335,8 @@ export const PersonFormModal: React.FC<{
           expectedArrival,
           expectedDeparture,
           purpose: purpose.trim(),
-          vehiclePlate: vehiclePlate.trim() || undefined,
+          hasVehicle,
+          vehiclePlate: hasVehicle ? vehiclePlate.trim() || undefined : undefined,
           notes: visitNotes.trim() || undefined,
           isUnscheduled: false,
         });
@@ -345,7 +359,8 @@ export const PersonFormModal: React.FC<{
           expectedArrival,
           expectedDeparture,
           purpose: purpose.trim(),
-          vehiclePlate: vehiclePlate.trim() || null,
+          hasVehicle,
+          vehiclePlate: hasVehicle ? vehiclePlate.trim() || null : null,
           notes: visitNotes.trim() || null,
         });
       }
@@ -361,6 +376,11 @@ export const PersonFormModal: React.FC<{
 
   const inputCls = vamInputClass(isLightMode);
   const visitFieldsDisabled = Boolean(personToEdit) && visitSectionMode === 'edit' && !canEditSelectedVisit;
+  const isVisitFormExpanded =
+    showVisitSection &&
+    ((!personToEdit && createVisitEnabled) ||
+      (Boolean(personToEdit) && visitSectionMode === 'new' && createVisitEnabled) ||
+      (Boolean(personToEdit) && visitSectionMode === 'edit' && Boolean(selectedVisit)));
 
   const submitLabel = saving
     ? isEn
@@ -480,6 +500,43 @@ export const PersonFormModal: React.FC<{
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Notes' : 'یادداشت'}</label>
               <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inputCls} disabled={Boolean(createdPerson) || !canSavePersonProfile} />
             </div>
+            {!isVisitFormExpanded && (
+              <div
+                className={`sm:col-span-2 rounded-xl border p-3 space-y-2.5 ${
+                  isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-white/[0.03] border-white/10'
+                }`}
+              >
+                <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={hasVehicle}
+                    disabled={Boolean(createdPerson) || !canSavePersonProfile}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setHasVehicle(checked);
+                      if (!checked) setVehiclePlate('');
+                    }}
+                    className="accent-cyan-500 w-4 h-4 rounded"
+                  />
+                  <Car className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span>{isEn ? 'Has vehicle (reserve parking space)' : 'خودرو دارد (جهت رزرو و مدیریت پارکینگ)'}</span>
+                </label>
+                {hasVehicle && (
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-slate-400">
+                      {isEn ? 'Vehicle Plate (Optional)' : 'پلاک خودرو (اختیاری)'}
+                    </label>
+                    <LicensePlateInput
+                      value={vehiclePlate}
+                      onChange={setVehiclePlate}
+                      isEn={isEn}
+                      isLightMode={isLightMode}
+                      disabled={Boolean(createdPerson) || !canSavePersonProfile}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Integrated Visit Request / Edit Visit Dates Section */}
@@ -699,15 +756,40 @@ export const PersonFormModal: React.FC<{
                       required={shouldCreateNewVisit || shouldUpdateExistingVisit}
                     />
                   </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Vehicle Plate (Optional)' : 'پلاک خودرو (اختیاری)'}</label>
-                    <LicensePlateInput
-                      value={vehiclePlate}
-                      onChange={setVehiclePlate}
-                      isEn={isEn}
-                      isLightMode={isLightMode}
-                      disabled={visitFieldsDisabled}
-                    />
+                  <div
+                    className={`sm:col-span-2 rounded-xl border p-3 space-y-2.5 ${
+                      isLightMode ? 'bg-white border-indigo-200/80' : 'bg-black/20 border-white/10'
+                    }`}
+                  >
+                    <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={hasVehicle}
+                        disabled={visitFieldsDisabled}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setHasVehicle(checked);
+                          if (!checked) setVehiclePlate('');
+                        }}
+                        className="accent-cyan-500 w-4 h-4 rounded"
+                      />
+                      <Car className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span>{isEn ? 'Has vehicle (reserve parking space)' : 'خودرو دارد (جهت رزرو و مدیریت پارکینگ)'}</span>
+                    </label>
+                    {hasVehicle && (
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-semibold text-slate-400">
+                          {isEn ? 'Vehicle Plate (Optional)' : 'پلاک خودرو (اختیاری)'}
+                        </label>
+                        <LicensePlateInput
+                          value={vehiclePlate}
+                          onChange={setVehiclePlate}
+                          isEn={isEn}
+                          isLightMode={isLightMode}
+                          disabled={visitFieldsDisabled}
+                        />
+                      </div>
+                    )}
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Visit Notes' : 'توضیحات مراجعه'}</label>
@@ -758,6 +840,7 @@ export const VisitRequestModal: React.FC<{
   const [expectedArrival, setExpectedArrival] = useState(() => (isUnscheduled ? getLocalTimeString() : '09:00'));
   const [expectedDeparture, setExpectedDeparture] = useState('17:00');
   const [purpose, setPurpose] = useState('');
+  const [hasVehicle, setHasVehicle] = useState(false);
   const [vehiclePlate, setVehiclePlate] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
@@ -775,8 +858,13 @@ export const VisitRequestModal: React.FC<{
           ? getLocalTimeString(departureDate)
           : '23:59'
         : '17:00';
+    const initialPid = defaultPersonId || persons[0]?.id || '';
+    const initialPerson = persons.find((p) => p.id === initialPid);
+    const initialHasVeh = Boolean(
+      initialPerson?.hasVehicle || (initialPerson?.defaultVehiclePlate && initialPerson.defaultVehiclePlate.trim())
+    );
     setError(null);
-    setPersonId(defaultPersonId || persons[0]?.id || '');
+    setPersonId(initialPid);
     setBuildingId(metadata?.buildings[0]?.id || '');
     setDepartmentName(isUnscheduled ? '' : metadata?.departments[0]?.name || '');
     setHostName(isUnscheduled ? '' : metadata?.hosts[0]?.fullName || '');
@@ -784,7 +872,8 @@ export const VisitRequestModal: React.FC<{
     setExpectedArrival(isUnscheduled ? localNowTime : '09:00');
     setExpectedDeparture(defaultDeparture);
     setPurpose('');
-    setVehiclePlate('');
+    setHasVehicle(initialHasVeh);
+    setVehiclePlate(initialHasVeh ? initialPerson?.defaultVehiclePlate || '' : '');
     setNotes('');
   }, [isOpen, defaultPersonId, isUnscheduled, persons, metadata]);
 
@@ -813,7 +902,8 @@ export const VisitRequestModal: React.FC<{
         expectedArrival,
         expectedDeparture,
         purpose: purpose.trim(),
-        vehiclePlate: vehiclePlate.trim() || undefined,
+        hasVehicle,
+        vehiclePlate: hasVehicle ? vehiclePlate.trim() || undefined : undefined,
         notes: notes.trim() || undefined,
         isUnscheduled,
       });
@@ -848,7 +938,21 @@ export const VisitRequestModal: React.FC<{
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Visitor / Person *' : 'مراجع / شخص *'}</label>
-              <select value={personId} onChange={(e) => setPersonId(e.target.value)} className={inputCls} required>
+              <select
+                value={personId}
+                onChange={(e) => {
+                  const nextPid = e.target.value;
+                  setPersonId(nextPid);
+                  const nextPerson = persons.find((p) => p.id === nextPid);
+                  const nextHasVeh = Boolean(
+                    nextPerson?.hasVehicle || (nextPerson?.defaultVehiclePlate && nextPerson.defaultVehiclePlate.trim())
+                  );
+                  setHasVehicle(nextHasVeh);
+                  setVehiclePlate(nextHasVeh ? nextPerson?.defaultVehiclePlate || '' : '');
+                }}
+                className={inputCls}
+                required
+              >
                 <option value="">{isEn ? 'Select a person...' : 'انتخاب شخص...'}</option>
                 {persons.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -906,14 +1010,38 @@ export const VisitRequestModal: React.FC<{
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Visit Purpose *' : 'هدف مراجعه *'}</label>
               <input value={purpose} onChange={(e) => setPurpose(e.target.value)} className={inputCls} required />
             </div>
-            <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Vehicle Plate (Optional)' : 'پلاک خودرو (اختیاری)'}</label>
-              <LicensePlateInput
-                value={vehiclePlate}
-                onChange={setVehiclePlate}
-                isEn={isEn}
-                isLightMode={isLightMode}
-              />
+            <div
+              className={`sm:col-span-2 rounded-xl border p-3 space-y-2.5 ${
+                isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-white/[0.03] border-white/10'
+              }`}
+            >
+              <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={hasVehicle}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setHasVehicle(checked);
+                    if (!checked) setVehiclePlate('');
+                  }}
+                  className="accent-cyan-500 w-4 h-4 rounded"
+                />
+                <Car className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <span>{isEn ? 'Has vehicle (reserve parking space)' : 'خودرو دارد (جهت رزرو و مدیریت پارکینگ)'}</span>
+              </label>
+              {hasVehicle && (
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-slate-400">
+                    {isEn ? 'Vehicle Plate (Optional)' : 'پلاک خودرو (اختیاری)'}
+                  </label>
+                  <LicensePlateInput
+                    value={vehiclePlate}
+                    onChange={setVehiclePlate}
+                    isEn={isEn}
+                    isLightMode={isLightMode}
+                  />
+                </div>
+              )}
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Notes' : 'توضیحات'}</label>

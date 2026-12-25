@@ -678,6 +678,8 @@ export function createPerson(
     category: input.category || 'visitor',
     avatarUrl: input.avatarUrl || '',
     notes: input.notes ? String(input.notes).trim() : null,
+    hasVehicle: Boolean(input.hasVehicle || (input.defaultVehiclePlate && String(input.defaultVehiclePlate).trim())),
+    defaultVehiclePlate: input.defaultVehiclePlate ? String(input.defaultVehiclePlate).trim() || null : null,
     linkedUserId: input.linkedUserId || null,
     isArchived: false,
     createdBy: actorId,
@@ -705,6 +707,15 @@ export function updatePerson(
   if (input.company !== undefined) person.company = String(input.company).trim();
   if (input.category !== undefined) person.category = input.category;
   if (input.notes !== undefined && canViewSensitive) person.notes = input.notes ? String(input.notes).trim() : null;
+  if (input.hasVehicle !== undefined) {
+    person.hasVehicle = Boolean(input.hasVehicle);
+    if (!person.hasVehicle) person.defaultVehiclePlate = null;
+  }
+  if (input.defaultVehiclePlate !== undefined) {
+    const cleanDefPlate = input.defaultVehiclePlate ? String(input.defaultVehiclePlate).trim() : '';
+    person.defaultVehiclePlate = cleanDefPlate || null;
+    if (cleanDefPlate) person.hasVehicle = true;
+  }
   person.updatedAt = nowIso();
   saveFallbackStore(store);
   return { before: enrichPerson(vam, before, false), after: enrichPerson(vam, person, canViewSensitive) };
@@ -977,6 +988,7 @@ export function createVisitRequest(
     expectedDeparture: string;
     purpose: string;
     notes?: string;
+    hasVehicle?: boolean;
     vehiclePlate?: string;
     isDraft?: boolean;
     isUnscheduled?: boolean;
@@ -999,6 +1011,7 @@ export function createVisitRequest(
   // Vehicle association if plate entered
   let vehicleId: string | null = null;
   const cleanPlate = input.vehiclePlate ? String(input.vehiclePlate).trim() : '';
+  const hasVehicle = Boolean(input.hasVehicle || cleanPlate);
   if (cleanPlate) {
     const norm = normalizePlate(cleanPlate);
     let veh = vam.vehicles.find((x) => x.normalizedPlate === norm);
@@ -1046,8 +1059,9 @@ export function createVisitRequest(
     expectedDeparture: String(input.expectedDeparture || '17:00'),
     purpose: String(input.purpose || '').trim(),
     notes: input.notes ? String(input.notes).trim() : null,
-    vehiclePlate: cleanPlate || null,
-    vehicleId,
+    hasVehicle,
+    vehiclePlate: hasVehicle ? cleanPlate || null : null,
+    vehicleId: hasVehicle ? vehicleId : null,
     isUnscheduled: Boolean(input.isUnscheduled),
     isExceptional: Boolean(activeEx),
     exceptionAuthId: activeEx?.id || null,
@@ -1098,6 +1112,7 @@ export function updateVisitRequest(
     expectedDeparture?: string;
     purpose?: string;
     notes?: string | null;
+    hasVehicle?: boolean;
     vehiclePlate?: string | null;
   },
   actor: { id: string; fullName: string },
@@ -1185,29 +1200,42 @@ export function updateVisitRequest(
     req.notes = input.notes ? String(input.notes).trim() : null;
   }
 
-  if (input.vehiclePlate !== undefined) {
-    const cleanPlate = input.vehiclePlate ? String(input.vehiclePlate).trim() : '';
-    req.vehiclePlate = cleanPlate || null;
-    if (cleanPlate) {
-      const norm = normalizePlate(cleanPlate);
-      let veh = vam.vehicles.find((x) => x.normalizedPlate === norm);
-      if (!veh) {
-        veh = {
-          id: makeId('veh'),
-          organizationId: req.organizationId,
-          licensePlate: cleanPlate,
-          normalizedPlate: norm,
-          personId: req.personId,
-          parkingAuthorized: false,
-          createdBy: actor.id,
-          createdAt: ts,
-          updatedAt: ts,
-        };
-        vam.vehicles.push(veh);
+  if (input.hasVehicle === false) {
+    req.hasVehicle = false;
+    req.vehiclePlate = null;
+    req.vehicleId = null;
+  } else {
+    if (input.hasVehicle === true) {
+      req.hasVehicle = true;
+    }
+    if (input.vehiclePlate !== undefined) {
+      const cleanPlate = input.vehiclePlate ? String(input.vehiclePlate).trim() : '';
+      req.vehiclePlate = cleanPlate || null;
+      if (cleanPlate) {
+        req.hasVehicle = true;
+        const norm = normalizePlate(cleanPlate);
+        let veh = vam.vehicles.find((x) => x.normalizedPlate === norm);
+        if (!veh) {
+          veh = {
+            id: makeId('veh'),
+            organizationId: req.organizationId,
+            licensePlate: cleanPlate,
+            normalizedPlate: norm,
+            personId: req.personId,
+            parkingAuthorized: false,
+            createdBy: actor.id,
+            createdAt: ts,
+            updatedAt: ts,
+          };
+          vam.vehicles.push(veh);
+        }
+        req.vehicleId = veh.id;
+      } else {
+        req.vehicleId = null;
+        if (input.hasVehicle === undefined) {
+          req.hasVehicle = false;
+        }
       }
-      req.vehicleId = veh.id;
-    } else {
-      req.vehicleId = null;
     }
   }
 
@@ -2154,16 +2182,24 @@ export function recordVehicleAccess(
 export function getDashboardSummary(filters: {
   dateFrom?: string;
   dateTo?: string;
+  localToday?: string;
   buildingId?: string;
   departmentId?: string;
   host?: string;
   status?: string;
+  allowedBuildingIds?: string[];
   canViewSensitive: boolean;
 }): VamDashboardSummary {
   const { vam } = getSlice();
-  const today = new Date().toISOString().slice(0, 10);
+  const today =
+    filters.localToday && /^\d{4}-\d{2}-\d{2}$/.test(filters.localToday)
+      ? filters.localToday
+      : new Date().toISOString().slice(0, 10);
 
   const filteredVisits = vam.visitRequests.filter((v) => {
+    if (filters.allowedBuildingIds && filters.allowedBuildingIds.length > 0) {
+      if (!filters.allowedBuildingIds.includes(v.buildingId)) return false;
+    }
     if (filters.dateFrom && v.visitDate < filters.dateFrom) return false;
     if (filters.dateTo && v.visitDate > filters.dateTo) return false;
     if (filters.buildingId && filters.buildingId !== 'all' && v.buildingId !== filters.buildingId) return false;
@@ -2174,6 +2210,12 @@ export function getDashboardSummary(filters: {
   });
 
   const todayVisits = filteredVisits.filter((v) => v.visitDate === today);
+  const todayActiveVisits = todayVisits.filter(
+    (v) => v.status !== 'rejected' && v.status !== 'cancelled' && v.status !== 'expired'
+  );
+  const todayVehicles = todayActiveVisits.filter((v) => Boolean(v.hasVehicle || (v.vehiclePlate && v.vehiclePlate.trim())));
+  const todayVehiclesWithPlateCount = todayVehicles.filter((v) => Boolean(v.vehiclePlate && v.vehiclePlate.trim())).length;
+  const todayVehiclesWithoutPlateCount = todayVehicles.length - todayVehiclesWithPlateCount;
   const currentlyInsideList = filteredVisits
     .filter((v) => v.status === 'checked_in')
     .map((v) => enrichVisitRequest(vam, v, filters.canViewSensitive));
@@ -2182,12 +2224,14 @@ export function getDashboardSummary(filters: {
     (v) => v.status === 'checked_in' && v.visitDate < today
   ).length;
 
-  const byBuilding = vam.buildings.map((b) => ({
-    buildingId: b.id,
-    buildingName: b.name,
-    total: filteredVisits.filter((v) => v.buildingId === b.id).length,
-    inside: filteredVisits.filter((v) => v.buildingId === b.id && v.status === 'checked_in').length,
-  }));
+  const byBuilding = vam.buildings
+    .filter((b) => !filters.allowedBuildingIds || filters.allowedBuildingIds.length === 0 || filters.allowedBuildingIds.includes(b.id))
+    .map((b) => ({
+      buildingId: b.id,
+      buildingName: b.name,
+      total: filteredVisits.filter((v) => v.buildingId === b.id).length,
+      inside: filteredVisits.filter((v) => v.buildingId === b.id && v.status === 'checked_in').length,
+    }));
 
   const statusCounts: Record<string, number> = {};
   for (const v of filteredVisits) {
@@ -2204,6 +2248,9 @@ export function getDashboardSummary(filters: {
 
   return {
     todayTotalVisits: todayVisits.length,
+    todayVehiclesCount: todayVehicles.length,
+    todayVehiclesWithPlateCount,
+    todayVehiclesWithoutPlateCount,
     currentlyInside: currentlyInsideList.length,
     pendingApprovals: filteredVisits.filter((v) => v.status === 'pending_approval').length,
     approvedVisits: filteredVisits.filter((v) => v.status === 'approved').length,

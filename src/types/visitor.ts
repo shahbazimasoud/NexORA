@@ -140,6 +140,8 @@ export interface VamPerson {
   company?: string;
   category: VamPersonCategory;
   avatarUrl?: string;
+  hasVehicle?: boolean;
+  defaultVehiclePlate?: string | null;
   notes?: string | null;
   linkedUserId?: string | null;
   isArchived: boolean;
@@ -208,6 +210,7 @@ export interface VamVisitRequest {
   expectedDeparture: string;
   purpose: string;
   notes?: string | null;
+  hasVehicle?: boolean;
   vehiclePlate?: string | null;
   vehicleId?: string | null;
   isUnscheduled: boolean;
@@ -348,6 +351,9 @@ export interface VamVisitEvent {
 
 export interface VamDashboardSummary {
   todayTotalVisits: number;
+  todayVehiclesCount: number;
+  todayVehiclesWithPlateCount: number;
+  todayVehiclesWithoutPlateCount: number;
   currentlyInside: number;
   pendingApprovals: number;
   approvedVisits: number;
