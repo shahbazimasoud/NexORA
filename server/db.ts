@@ -7974,6 +7974,7 @@ export interface PanelGeneralSettings {
   faviconPreset?: 'network' | 'shield' | 'server' | 'router' | 'cpu' | 'globe';
   defaultTheme: 'obsidian' | 'emerald' | 'cobalt' | 'rose' | 'amber' | 'light' | 'google-light' | 'google-dark';
   defaultLanguage: 'fa' | 'en';
+  defaultPlateFormat?: 'iran' | 'eu' | 'de' | 'uk' | 'us' | 'tr' | 'ae' | 'custom';
   telemetryRefreshIntervalSec: number;
   sessionInactivityTimeoutMin: number;
   sessionTimeoutMode?: 'idle' | 'fixed';
@@ -8009,6 +8010,7 @@ export const DEFAULT_GENERAL_SETTINGS: PanelGeneralSettings = {
   faviconPreset: 'network',
   defaultTheme: 'obsidian',
   defaultLanguage: 'fa',
+  defaultPlateFormat: 'iran',
   telemetryRefreshIntervalSec: 10,
   sessionInactivityTimeoutMin: 60,
   sessionTimeoutMode: 'idle',
@@ -8110,6 +8112,9 @@ export async function saveGeneralSettings(settings: Partial<PanelGeneralSettings
     faviconPreset: (settings.faviconPreset as any) || current.faviconPreset || 'network',
     defaultTheme: (settings.defaultTheme as any) || current.defaultTheme || 'obsidian',
     defaultLanguage: (settings.defaultLanguage as any) || current.defaultLanguage || 'fa',
+    defaultPlateFormat: (['iran', 'eu', 'de', 'uk', 'us', 'tr', 'ae', 'custom'].includes(String(settings.defaultPlateFormat))
+      ? settings.defaultPlateFormat
+      : (current.defaultPlateFormat || 'iran')) as any,
     telemetryRefreshIntervalSec: settings.telemetryRefreshIntervalSec !== undefined && Number.isFinite(Number(settings.telemetryRefreshIntervalSec))
       ? Math.max(0, Number(settings.telemetryRefreshIntervalSec))
       : (current.telemetryRefreshIntervalSec ?? 10),

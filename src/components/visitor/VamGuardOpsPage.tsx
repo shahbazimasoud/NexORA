@@ -16,6 +16,7 @@ import {
   Edit3,
 } from 'lucide-react';
 import { ModalHeader } from '../common/ModalHeader';
+import { LicensePlateInput } from '../common/LicensePlateInput';
 import {
   VamAccessPass,
   VamMetadata,
@@ -666,10 +667,11 @@ export const VamGuardOpsPage: React.FC<{
                 <label className="block text-[11px] font-semibold mb-1">
                   {isEn ? 'Observed Vehicle Plate (Optional)' : 'پلاک مشاهده‌شده خودرو (اختیاری)'}
                 </label>
-                <input
+                <LicensePlateInput
                   value={observedPlate}
-                  onChange={(e) => setObservedPlate(e.target.value)}
-                  className={`${inputCls} font-mono`}
+                  onChange={setObservedPlate}
+                  isEn={isEn}
+                  isLightMode={isLightMode}
                   placeholder={actionModal.request.vehiclePlate || 'e.g. 12A345-67'}
                 />
                 {actionModal.request.vehiclePlate && observedPlate.trim() && observedPlate.trim().toUpperCase() !== actionModal.request.vehiclePlate.toUpperCase() && (

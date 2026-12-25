@@ -10,6 +10,7 @@ import {
 } from '../../services/parkingApi';
 import { PrkMetadata, PrkSpace, PrkViolation, PrkViolationType } from '../../types/parking';
 import { PrkBadge, prkInputClass, prkPanelClass, PRK_VIOLATION_TYPE_LABELS } from './PrkShared';
+import { LicensePlateInput } from '../common/LicensePlateInput';
 
 interface Props {
   isLightMode: boolean;
@@ -138,7 +139,16 @@ export const PrkViolationsPage: React.FC<Props> = ({ isLightMode }) => {
                 <option value="">{isEn ? 'Space (optional)' : 'فضا (اختیاری)'}</option>
                 {spaces.filter((s) => s.areaId === form.areaId).map((s) => <option key={s.id} value={s.id}>{s.spaceNumber}</option>)}
               </select>
-              <input required placeholder={isEn ? 'License Plate' : 'پلاک خودرو'} value={form.licensePlate} onChange={(e) => setForm({ ...form, licensePlate: e.target.value })} className={prkInputClass(isLightMode)} />
+              <div>
+                <label className="text-[11px] font-semibold block mb-1">{isEn ? 'License Plate *' : 'پلاک خودرو *'}</label>
+                <LicensePlateInput
+                  value={form.licensePlate}
+                  onChange={(v) => setForm({ ...form, licensePlate: v })}
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                  required
+                />
+              </div>
               <select value={form.violationType} onChange={(e) => setForm({ ...form, violationType: e.target.value as PrkViolationType })} className={prkInputClass(isLightMode)}>
                 {Object.entries(PRK_VIOLATION_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{isEn ? v.en : v.fa}</option>)}
               </select>

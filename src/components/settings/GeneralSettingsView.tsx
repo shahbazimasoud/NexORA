@@ -67,6 +67,7 @@ import {
   DEFAULT_PANEL_GENERAL_SETTINGS
 } from '../../services/settingsStorage';
 import { FieldInfoTooltip } from '../common/FieldInfoTooltip';
+import { LicensePlatePreview, PLATE_FORMAT_OPTIONS } from '../common/LicensePlateInput';
 import {
   resolveFaviconUrl,
   updateDocumentFavicon,
@@ -2260,6 +2261,46 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                     <span>English (LTR)</span>
                     {formData.defaultLanguage === 'en' && <Check className="w-3.5 h-3.5 text-emerald-400 ml-1" />}
                   </button>
+                </div>
+              </div>
+
+              {/* Default License Plate Format Selector */}
+              <div className="space-y-2 pt-2 border-t border-white/10">
+                <label className={`text-xs font-semibold flex items-center justify-between gap-2 ${isLightMode ? 'text-slate-700' : 'text-slate-300'}`}>
+                  <span>{isEn ? 'Default License Plate Format' : 'قالب پیش‌فرض پلاک خودرو'}</span>
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-400 border border-teal-500/30 uppercase">
+                    {formData.defaultPlateFormat || 'iran'}
+                  </span>
+                </label>
+                <p className={`text-[11px] ${isLightMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                  {isEn
+                    ? 'Sets the default visual plate input across Visitor & Parking forms (operators can still switch per vehicle).'
+                    : 'قالب پیش‌فرض کادر پلاک در تمام فرم‌های مراجعات و پارکینگ (کاربر در هر فرم نیز می‌تواند نوع/کشور پلاک را تغییر دهد).'}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                  {PLATE_FORMAT_OPTIONS.map((opt) => {
+                    const selected = (formData.defaultPlateFormat || 'iran') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setFormData({ ...formData, defaultPlateFormat: opt.id })}
+                        className={`flex flex-col items-center justify-between gap-2 p-2.5 rounded-xl border text-[11px] font-semibold transition cursor-pointer ${
+                          selected
+                            ? 'bg-teal-600/20 border-teal-500 text-teal-300 font-bold shadow-sm'
+                            : isLightMode
+                              ? 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                              : 'bg-slate-900 border-white/10 text-slate-300 hover:bg-white/5 hover:text-white'
+                        }`}
+                      >
+                        <LicensePlatePreview format={opt.id} isEn={isEn} />
+                        <span className="truncate w-full text-center flex items-center justify-center gap-1">
+                          {selected && <Check className="w-3 h-3 text-teal-400 shrink-0" />}
+                          <span>{isEn ? opt.labelEn : opt.labelFa}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

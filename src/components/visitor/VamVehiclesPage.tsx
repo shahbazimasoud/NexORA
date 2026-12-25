@@ -12,6 +12,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { ModalHeader } from '../common/ModalHeader';
+import { LicensePlateDisplay, LicensePlateInput } from '../common/LicensePlateInput';
 import { VamMetadata, VamPerson, VamVehicle, VamVisitEvent } from '../../types/visitor';
 import {
   fetchVamEvents,
@@ -234,7 +235,7 @@ export const VamVehiclesPage: React.FC<{
                 ) : (
                   vehicles.map((v) => (
                     <tr key={v.id} className={isLightMode ? 'hover:bg-slate-50' : 'hover:bg-white/[0.03]'}>
-                      <td className="px-3 py-2.5 font-mono font-bold text-sky-400">{v.licensePlate}</td>
+                      <td className="px-3 py-2.5"><LicensePlateDisplay value={v.licensePlate} /></td>
                       <td className="px-3 py-2.5">{[v.makeModel, v.color].filter(Boolean).join(' · ') || '—'}</td>
                       <td className="px-3 py-2.5">{v.personName || '—'}</td>
                       <td className="px-3 py-2.5">
@@ -375,7 +376,12 @@ export const VamVehiclesPage: React.FC<{
               )}
               <div>
                 <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Observed Plate (manual check)' : 'پلاک مشاهده‌شده'}</label>
-                <input value={observedPlate} onChange={(e) => setObservedPlate(e.target.value)} className={`${inputCls} font-mono`} />
+                <LicensePlateInput
+                  value={observedPlate}
+                  onChange={setObservedPlate}
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                />
               </div>
             </div>
             <div className="px-5 py-3 border-t border-white/10 flex justify-end gap-2">

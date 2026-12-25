@@ -10,6 +10,7 @@ import {
 import { PrkMetadata, PrkPermission, PrkPermissionType } from '../../types/parking';
 import { PrkBadge, prkInputClass, prkPanelClass, PRK_PERMISSION_TYPE_LABELS } from './PrkShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { LicensePlateDisplay, LicensePlateInput } from '../common/LicensePlateInput';
 import { formatPanelDate } from '../../utils/dateLocale';
 import { useTabRefresh } from '../../hooks/useTabRefresh';
 
@@ -23,6 +24,7 @@ export const PrkPermissionsPage: React.FC<Props> = ({ isLightMode }) => {
   const [meta, setMeta] = useState<PrkMetadata | null>(null);
   const [items, setItems] = useState<PrkPermission[]>([]);
   const [search, setSearch] = useState('');
+  const [plateDraft, setPlateDraft] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [form, setForm] = useState({
@@ -62,13 +64,17 @@ export const PrkPermissionsPage: React.FC<Props> = ({ isLightMode }) => {
     e.preventDefault();
     const area = meta?.areas.find((a) => a.id === form.areaId);
     if (!area) { setMsg({ type: 'err', text: isEn ? 'Select a parking area' : 'محدوده پارکینگ را انتخاب کنید' }); return; }
+    const parsedList = form.plateText.split(',').map((s) => s.trim()).filter(Boolean);
+    const mergedPlates = Array.from(
+      new Set([...parsedList, ...(plateDraft.trim() ? [plateDraft.trim()] : [])])
+    );
     try {
       await createPrkPermission({
         subjectType: subjectTab,
         personId: form.personId || undefined,
         personName: form.personName,
         visitRequestId: subjectTab === 'visitor' ? form.visitRequestId || undefined : undefined,
-        vehiclePlates: form.plateText.split(',').map((s) => s.trim()).filter(Boolean),
+        vehiclePlates: mergedPlates,
         organizationId: area.organizationId,
         buildingId: area.buildingId,
         areaId: area.id,
@@ -80,6 +86,7 @@ export const PrkPermissionsPage: React.FC<Props> = ({ isLightMode }) => {
         maxSimultaneousVehicles: form.maxSimultaneousVehicles,
         notes: form.notes,
       });
+      setPlateDraft('');
       setShowModal(false);
       setMsg({ type: 'ok', text: isEn ? 'Parking permission created.' : 'درخواست مجوز پارکینگ ثبت شد.' });
       await load();
@@ -236,9 +243,61 @@ export const PrkPermissionsPage: React.FC<Props> = ({ isLightMode }) => {
                   {(meta?.areas || []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
               </div>
-              <div>
-                <label className="text-[11px] font-semibold block mb-1">{isEn ? 'License Plate(s)' : 'پلاک خودرو (با ویرگول جدا کنید)'}</label>
-                <input value={form.plateText} onChange={(e) => setForm({ ...form, plateText: e.target.value })} placeholder="12A345-67" className={prkInputClass(isLightMode)} />
+              <div className="sm:col-span-2 space-y-2">
+                <label className="text-[11px] font-semibold block">{isEn ? 'License Plate(s)' : 'پلاک خودرو (امکان ثبت چند پلاک)'}</label>
+                <div className="flex flex-wrap items-start gap-2">
+                  <div className="flex-1 min-w-[260px]">
+                    <LicensePlateInput
+                      value={plateDraft}
+                      onChange={setPlateDraft}
+                      isEn={isEn}
+                      isLightMode={isLightMode}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = plateDraft.trim();
+                      if (!next) return;
+                      const list = form.plateText.split(',').map((s) => s.trim()).filter(Boolean);
+                      if (!list.includes(next)) {
+                        setForm({ ...form, plateText: [...list, next].join(', ') });
+                      }
+                      setPlateDraft('');
+                    }}
+                    className="mt-6 px-3 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    {isEn ? 'Add' : 'افزودن'}
+                  </button>
+                </div>
+                {form.plateText.split(',').map((s) => s.trim()).filter(Boolean).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {form.plateText
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean)
+                      .map((pl) => (
+                        <span key={pl} className="inline-flex items-center gap-1">
+                          <LicensePlateDisplay value={pl} />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = form.plateText
+                                .split(',')
+                                .map((s) => s.trim())
+                                .filter((s) => s && s !== pl);
+                              setForm({ ...form, plateText: next.join(', ') });
+                            }}
+                            className="p-0.5 rounded bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 cursor-pointer"
+                            title={isEn ? 'Remove' : 'حذف'}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                  </div>
+                )}
               </div>
               {subjectTab !== 'visitor' && (
                 <div>

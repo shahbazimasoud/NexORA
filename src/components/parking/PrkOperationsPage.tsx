@@ -14,6 +14,7 @@ import {
 import { PrkMetadata, PrkOccupancyEvent, PrkOccupancyStatus, PrkReservation, PrkSpace } from '../../types/parking';
 import { PrkBadge, prkInputClass, prkPanelClass, PRK_OCCUPANCY_LABELS } from './PrkShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { LicensePlateInput } from '../common/LicensePlateInput';
 import { formatPanelDate, formatPanelDateTime, formatPanelTimeString } from '../../utils/dateLocale';
 import { useTabRefresh } from '../../hooks/useTabRefresh';
 
@@ -178,21 +179,38 @@ export const PrkOperationsPage: React.FC<Props> = ({ isLightMode }) => {
 
       {tab === 'gate' && (
         <div className={`p-5 rounded-2xl ${prkPanelClass(isLightMode)} space-y-4`}>
-          <form onSubmit={handleValidate} className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <select value={selectedAreaId} onChange={(e) => setSelectedAreaId(e.target.value)} className={prkInputClass(isLightMode)}>
-              {(meta?.areas || []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
-            <input required value={plateQuery} onChange={(e) => setPlateQuery(e.target.value)} placeholder={isEn ? 'License plate (e.g. 12A345-67)' : 'شماره پلاک خودرو...'} className={prkInputClass(isLightMode)} />
-            <select value={selectedSpaceId} onChange={(e) => setSelectedSpaceId(e.target.value)} className={prkInputClass(isLightMode)}>
-              <option value="">{isEn ? 'Any / General Space' : 'فضای عمومی / اختیاری'}</option>
-              {spaces.filter((s) => !selectedAreaId || s.areaId === selectedAreaId).map((s) => (
-                <option key={s.id} value={s.id}>{s.spaceNumber} ({s.recordedOccupancyStatus})</option>
-              ))}
-            </select>
-            <button type="submit" className="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white flex items-center justify-center gap-1.5 cursor-pointer">
-              <Search className="w-3.5 h-3.5" />
-              {isEn ? 'Validate Vehicle' : 'بررسی مجوز خودرو'}
-            </button>
+          <form onSubmit={handleValidate} className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+              <div>
+                <label className="text-[11px] font-semibold block mb-1">{isEn ? 'Parking Area' : 'محدوده پارکینگ'}</label>
+                <select value={selectedAreaId} onChange={(e) => setSelectedAreaId(e.target.value)} className={prkInputClass(isLightMode)}>
+                  {(meta?.areas || []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold block mb-1">{isEn ? 'Space (Optional)' : 'فضای پارک (اختیاری)'}</label>
+                <select value={selectedSpaceId} onChange={(e) => setSelectedSpaceId(e.target.value)} className={prkInputClass(isLightMode)}>
+                  <option value="">{isEn ? 'Any / General Space' : 'فضای عمومی / اختیاری'}</option>
+                  {spaces.filter((s) => !selectedAreaId || s.areaId === selectedAreaId).map((s) => (
+                    <option key={s.id} value={s.id}>{s.spaceNumber} ({s.recordedOccupancyStatus})</option>
+                  ))}
+                </select>
+              </div>
+              <button type="submit" className="px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-600 text-white flex items-center justify-center gap-1.5 cursor-pointer">
+                <Search className="w-3.5 h-3.5" />
+                {isEn ? 'Validate Vehicle' : 'بررسی مجوز خودرو'}
+              </button>
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold block mb-1">{isEn ? 'License Plate' : 'شماره پلاک خودرو'}</label>
+              <LicensePlateInput
+                value={plateQuery}
+                onChange={setPlateQuery}
+                isEn={isEn}
+                isLightMode={isLightMode}
+                required
+              />
+            </div>
           </form>
 
           {validation && (
@@ -357,7 +375,15 @@ export const PrkOperationsPage: React.FC<Props> = ({ isLightMode }) => {
                 {spaces.filter((s) => s.areaId === resForm.areaId).map((s) => <option key={s.id} value={s.id}>{s.spaceNumber} ({s.category})</option>)}
               </select>
               <input required placeholder={isEn ? 'Person Name' : 'نام شخص'} value={resForm.personName} onChange={(e) => setResForm({ ...resForm, personName: e.target.value })} className={prkInputClass(isLightMode)} />
-              <input placeholder={isEn ? 'License Plate' : 'پلاک خودرو'} value={resForm.licensePlate} onChange={(e) => setResForm({ ...resForm, licensePlate: e.target.value })} className={prkInputClass(isLightMode)} />
+              <div>
+                <label className="text-[11px] font-semibold block mb-1">{isEn ? 'License Plate' : 'پلاک خودرو'}</label>
+                <LicensePlateInput
+                  value={resForm.licensePlate}
+                  onChange={(v) => setResForm({ ...resForm, licensePlate: v })}
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                />
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 <LocalizedDateInput isEn={isEn} required value={resForm.requestedDate} onChange={(v) => setResForm({ ...resForm, requestedDate: v })} className={prkInputClass(isLightMode)} />
                 <input type="time" required value={resForm.startTime} onChange={(e) => setResForm({ ...resForm, startTime: e.target.value })} className={prkInputClass(isLightMode)} />

@@ -11,6 +11,7 @@ import {
 import { PrkAssignment, PrkMetadata, PrkSpace } from '../../types/parking';
 import { PrkBadge, prkInputClass, prkPanelClass } from './PrkShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
+import { LicensePlateInput } from '../common/LicensePlateInput';
 import { formatPanelDate } from '../../utils/dateLocale';
 import { useTabRefresh } from '../../hooks/useTabRefresh';
 
@@ -194,7 +195,12 @@ export const PrkAssignmentsPage: React.FC<Props> = ({ isLightMode }) => {
               </div>
               <div>
                 <label className="text-[11px] font-semibold block mb-1">{isEn ? 'License Plate (Optional)' : 'پلاک خودرو (اختیاری)'}</label>
-                <input value={form.licensePlate} onChange={(e) => setForm({ ...form, licensePlate: e.target.value })} className={prkInputClass(isLightMode)} />
+                <LicensePlateInput
+                  value={form.licensePlate}
+                  onChange={(v) => setForm({ ...form, licensePlate: v })}
+                  isEn={isEn}
+                  isLightMode={isLightMode}
+                />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>

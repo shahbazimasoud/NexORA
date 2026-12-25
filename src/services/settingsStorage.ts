@@ -359,6 +359,7 @@ export const DEFAULT_PANEL_GENERAL_SETTINGS: PanelGeneralSettings = {
   faviconPreset: 'network',
   defaultTheme: 'obsidian',
   defaultLanguage: 'fa',
+  defaultPlateFormat: 'iran',
   telemetryRefreshIntervalSec: 0,
   sessionInactivityTimeoutMin: 60,
   sessionTimeoutMode: 'idle',
@@ -575,6 +576,7 @@ export function areSettingsEqual(a: PanelGeneralSettings | null | undefined, b: 
   return (
     a.defaultTheme === b.defaultTheme &&
     a.defaultLanguage === b.defaultLanguage &&
+    (a.defaultPlateFormat || 'iran') === (b.defaultPlateFormat || 'iran') &&
     a.panelTitle === b.panelTitle &&
     a.panelSubtitle === b.panelSubtitle &&
     a.faviconType === b.faviconType &&

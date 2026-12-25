@@ -9066,6 +9066,8 @@ export interface LoginUploadedImage {
   height?: number;
 }
 
+export type LicensePlateFormat = 'iran' | 'eu' | 'de' | 'uk' | 'us' | 'tr' | 'ae' | 'custom';
+
 export interface PanelGeneralSettings {
   panelPort: number;
   panelTitle: string;
@@ -9078,6 +9080,7 @@ export interface PanelGeneralSettings {
   faviconPreset?: 'network' | 'shield' | 'server' | 'router' | 'cpu' | 'globe';
   defaultTheme: 'obsidian' | 'emerald' | 'cobalt' | 'rose' | 'amber' | 'light' | 'google-dark';
   defaultLanguage: 'fa' | 'en';
+  defaultPlateFormat?: LicensePlateFormat;
   telemetryRefreshIntervalSec: number;
   sessionInactivityTimeoutMin: number;
   sessionTimeoutMode?: 'idle' | 'fixed';

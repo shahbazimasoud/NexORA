@@ -11,6 +11,7 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { ModalHeader } from '../common/ModalHeader';
+import { LicensePlateInput } from '../common/LicensePlateInput';
 import {
   VamAccessPass,
   VamAccessRestriction,
@@ -698,13 +699,13 @@ export const PersonFormModal: React.FC<{
                       required={shouldCreateNewVisit || shouldUpdateExistingVisit}
                     />
                   </div>
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Vehicle Plate (Optional)' : 'پلاک خودرو (اختیاری)'}</label>
-                    <input
+                    <LicensePlateInput
                       value={vehiclePlate}
-                      onChange={(e) => setVehiclePlate(e.target.value)}
-                      className={inputCls}
-                      placeholder="e.g. 12A345-67"
+                      onChange={setVehiclePlate}
+                      isEn={isEn}
+                      isLightMode={isLightMode}
                       disabled={visitFieldsDisabled}
                     />
                   </div>
@@ -905,9 +906,14 @@ export const VisitRequestModal: React.FC<{
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Visit Purpose *' : 'هدف مراجعه *'}</label>
               <input value={purpose} onChange={(e) => setPurpose(e.target.value)} className={inputCls} required />
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Vehicle Plate (Optional)' : 'پلاک خودرو (اختیاری)'}</label>
-              <input value={vehiclePlate} onChange={(e) => setVehiclePlate(e.target.value)} className={inputCls} placeholder="e.g. 12A345-67" />
+              <LicensePlateInput
+                value={vehiclePlate}
+                onChange={setVehiclePlate}
+                isEn={isEn}
+                isLightMode={isLightMode}
+              />
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Notes' : 'توضیحات'}</label>
@@ -1319,7 +1325,13 @@ export const VehicleFormModal: React.FC<{
           {error && <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">{error}</div>}
           <div>
             <label className="block text-[11px] font-semibold mb-1">{isEn ? 'License Plate *' : 'شماره پلاک *'}</label>
-            <input value={licensePlate} onChange={(e) => setLicensePlate(e.target.value)} className={inputCls} required />
+            <LicensePlateInput
+              value={licensePlate}
+              onChange={setLicensePlate}
+              isEn={isEn}
+              isLightMode={isLightMode}
+              required
+            />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
