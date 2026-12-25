@@ -7,6 +7,7 @@ import {
   PrkOccupancyEvent,
   PrkOccupancySource,
   PrkOccupancyStatus,
+  PrkParkingType,
   PrkPermission,
   PrkPermissionType,
   PrkReservation,
@@ -67,6 +68,15 @@ export const fetchPrkAreas = (filters?: Record<string, string>): Promise<{ areas
 
 export const savePrkArea = (payload: Partial<PrkArea>): Promise<{ area: PrkArea }> =>
   prkFetch('/areas', { method: 'POST', body: JSON.stringify(payload) });
+
+export const fetchPrkParkingTypes = (): Promise<{ parkingTypes: PrkParkingType[] }> =>
+  prkFetch('/parking-types');
+
+export const savePrkParkingType = (payload: Partial<PrkParkingType>): Promise<{ parkingType: PrkParkingType }> =>
+  prkFetch('/parking-types', { method: 'POST', body: JSON.stringify(payload) });
+
+export const deletePrkParkingType = (id: string): Promise<{ parkingType: PrkParkingType }> =>
+  prkFetch(`/parking-types/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
 export const fetchPrkZones = (areaId?: string): Promise<{ zones: PrkZone[] }> =>
   prkFetch(`/zones${areaId ? `?areaId=${encodeURIComponent(areaId)}` : ''}`);

@@ -527,27 +527,59 @@ export function upsertBuilding(input: Partial<VamBuilding>): VamBuilding {
   if (input.id) {
     const existing = vam.buildings.find((b) => b.id === input.id);
     if (!existing) throw new Error('Building not found');
-    existing.name = String(input.name || existing.name).trim();
-    existing.code = String(input.code || existing.code).trim();
+    const nextName = input.name !== undefined ? String(input.name).trim() : existing.name;
+    if (!nextName) throw new Error('Building name is required');
+    existing.name = nextName;
+    if (input.code !== undefined) {
+      const nextCode = String(input.code).trim().toUpperCase();
+      if (nextCode) existing.code = nextCode;
+    }
+    if (input.organizationId !== undefined && input.organizationId) {
+      existing.organizationId = String(input.organizationId).trim();
+    }
     existing.address = input.address !== undefined ? String(input.address).trim() : existing.address;
     existing.isActive = input.isActive !== undefined ? Boolean(input.isActive) : existing.isActive;
     existing.updatedAt = ts;
     saveFallbackStore(store);
     return existing;
   }
+  const cleanName = String(input.name || '').trim();
+  if (!cleanName) throw new Error('Building name is required');
+  const cleanCode = String(input.code || 'BLDG').trim().toUpperCase() || 'BLDG';
   const created: VamBuilding = {
     id: makeId('bldg'),
     organizationId: input.organizationId || DEFAULT_ORG_ID,
-    name: String(input.name || '').trim(),
-    code: String(input.code || 'BLDG').trim().toUpperCase(),
+    name: cleanName,
+    code: cleanCode,
     address: String(input.address || '').trim(),
-    isActive: true,
+    isActive: input.isActive !== undefined ? Boolean(input.isActive) : true,
     createdAt: ts,
     updatedAt: ts,
   };
   vam.buildings.push(created);
   saveFallbackStore(store);
   return created;
+}
+
+export function deleteBuilding(buildingId: string): VamBuilding {
+  const { store, vam } = getSlice();
+  const idx = vam.buildings.findIndex((b) => b.id === buildingId);
+  if (idx === -1) {
+    const err: any = new Error('Building not found');
+    err.statusCode = 404;
+    throw err;
+  }
+  const usedInVisits = vam.visitRequests.some((v) => v.buildingId === buildingId);
+  const usedInPrkAreas = Array.isArray((store as any).prk_store?.areas)
+    && (store as any).prk_store.areas.some((a: any) => a.buildingId === buildingId);
+  if (usedInVisits || usedInPrkAreas) {
+    const err: any = new Error('Cannot delete a building that has linked visits or parking areas. Deactivate it instead.');
+    err.statusCode = 409;
+    throw err;
+  }
+  const [removed] = vam.buildings.splice(idx, 1);
+  saveFallbackStore(store);
+  return removed;
 }
 
 // ==============================================================================

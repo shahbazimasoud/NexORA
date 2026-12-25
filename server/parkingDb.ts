@@ -21,6 +21,7 @@ import {
   PrkOccupancySource,
   PrkOccupancyStatus,
   PrkOperationalStatus,
+  PrkParkingType,
   PrkPermission,
   PrkPermissionStatus,
   PrkPermissionType,
@@ -42,6 +43,19 @@ interface PrkStoreSlice {
   reservations: PrkReservation[];
   occupancyEvents: PrkOccupancyEvent[];
   violations: PrkViolation[];
+  parkingTypes?: PrkParkingType[];
+}
+
+function defaultParkingTypes(): PrkParkingType[] {
+  const ts = nowIso();
+  return [
+    { id: 'ptype-mixed', code: 'mixed', labelFa: 'ترکیبی', labelEn: 'Mixed', description: 'ترکیبی از فضاهای عمومی، اختصاصی و مراجعان', isActive: true, isSystem: true, createdAt: ts, updatedAt: ts },
+    { id: 'ptype-dedicated', code: 'dedicated', labelFa: 'اختصاصی', labelEn: 'Dedicated', description: 'فضاهای اختصاصی پرسنل یا مدیران', isActive: true, isSystem: true, createdAt: ts, updatedAt: ts },
+    { id: 'ptype-general', code: 'general', labelFa: 'عمومی', labelEn: 'General', description: 'پارکینگ عمومی کارکنان', isActive: true, isSystem: true, createdAt: ts, updatedAt: ts },
+    { id: 'ptype-visitor', code: 'visitor', labelFa: 'مراجعان', labelEn: 'Visitor', description: 'ویژه مهمانان و مراجعان سازمان', isActive: true, isSystem: true, createdAt: ts, updatedAt: ts },
+    { id: 'ptype-ev', code: 'ev', labelFa: 'شارژ برقی (EV)', labelEn: 'EV Charging', description: 'مجهز به ایستگاه شارژ خودرو برقی', isActive: true, isSystem: true, createdAt: ts, updatedAt: ts },
+    { id: 'ptype-motorcycle', code: 'motorcycle', labelFa: 'موتورسیکلت', labelEn: 'Motorcycle', description: 'فضای پارک موتورسیکلت و دوچرخه', isActive: true, isSystem: true, createdAt: ts, updatedAt: ts },
+  ];
 }
 
 function nowIso(): string {
@@ -76,6 +90,7 @@ function createEmptySlice(): PrkStoreSlice {
     reservations: [],
     occupancyEvents: [],
     violations: [],
+    parkingTypes: defaultParkingTypes(),
   };
 }
 
@@ -88,6 +103,10 @@ function getSlice(): { store: any; prk: PrkStoreSlice } {
   const prk = store.prk_store as PrkStoreSlice;
   if (!Array.isArray(prk.areas)) prk.areas = [];
   if (!Array.isArray(prk.zones)) prk.zones = [];
+  if (!Array.isArray(prk.parkingTypes) || prk.parkingTypes.length === 0) {
+    prk.parkingTypes = defaultParkingTypes();
+    saveFallbackStore(store);
+  }
   if (!Array.isArray(prk.spaces)) prk.spaces = [];
   if (!Array.isArray(prk.permissions)) prk.permissions = [];
   if (!Array.isArray(prk.assignments)) prk.assignments = [];
@@ -231,6 +250,7 @@ export async function getPrkMetadataData(allowedBuildingIds: string[] | null = n
   return {
     organizations: vam.organizations || [],
     buildings,
+    parkingTypes: prk.parkingTypes || defaultParkingTypes(),
     persons: persons.map((p: any) => ({
       id: p.id,
       fullName: p.fullName,
@@ -268,6 +288,112 @@ export async function getPrkMetadataData(allowedBuildingIds: string[] | null = n
       })),
     areas,
   };
+}
+
+export function listParkingTypes(): PrkParkingType[] {
+  const { prk } = getSlice();
+  return prk.parkingTypes || defaultParkingTypes();
+}
+
+export function upsertParkingType(input: Partial<PrkParkingType>): PrkParkingType {
+  const { store, prk } = getSlice();
+  if (!Array.isArray(prk.parkingTypes)) prk.parkingTypes = defaultParkingTypes();
+  const ts = nowIso();
+
+  if (input.id) {
+    const existing = prk.parkingTypes.find((t) => t.id === input.id);
+    if (!existing) {
+      const err: any = new Error('Parking type not found');
+      err.statusCode = 404;
+      throw err;
+    }
+    const nextFa = input.labelFa !== undefined ? String(input.labelFa).trim() : existing.labelFa;
+    const nextEn = input.labelEn !== undefined ? String(input.labelEn).trim() : existing.labelEn;
+    if (!nextFa && !nextEn) {
+      const err: any = new Error('Parking type label is required');
+      err.statusCode = 400;
+      throw err;
+    }
+    existing.labelFa = nextFa || existing.labelFa;
+    existing.labelEn = nextEn || existing.labelEn;
+    if (input.description !== undefined) existing.description = String(input.description).trim();
+    if (input.isActive !== undefined) existing.isActive = Boolean(input.isActive);
+    // Keep code immutable for system types so existing area links never break
+    if (!existing.isSystem && input.code !== undefined) {
+      const cleanCode = String(input.code).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
+      if (cleanCode && cleanCode !== existing.code) {
+        const dup = prk.parkingTypes.some((t) => t.id !== existing.id && t.code.toLowerCase() === cleanCode);
+        if (dup) {
+          const err: any = new Error('Parking type code already exists');
+          err.statusCode = 409;
+          throw err;
+        }
+        existing.code = cleanCode;
+      }
+    }
+    existing.updatedAt = ts;
+    persist(store);
+    return existing;
+  }
+
+  const labelFa = String(input.labelFa || '').trim();
+  const labelEn = String(input.labelEn || '').trim();
+  if (!labelFa && !labelEn) {
+    const err: any = new Error('Parking type label is required');
+    err.statusCode = 400;
+    throw err;
+  }
+  const rawCode = String(input.code || labelEn || `type_${Date.now().toString(36)}`)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const code = rawCode || `type_${Date.now().toString(36)}`;
+  if (prk.parkingTypes.some((t) => t.code.toLowerCase() === code)) {
+    const err: any = new Error(`Parking type code "${code}" already exists`);
+    err.statusCode = 409;
+    throw err;
+  }
+
+  const created: PrkParkingType = {
+    id: makeId('ptype'),
+    code,
+    labelFa: labelFa || labelEn,
+    labelEn: labelEn || labelFa,
+    description: String(input.description || '').trim(),
+    isActive: input.isActive !== undefined ? Boolean(input.isActive) : true,
+    isSystem: false,
+    createdAt: ts,
+    updatedAt: ts,
+  };
+  prk.parkingTypes.push(created);
+  persist(store);
+  return created;
+}
+
+export function deleteParkingType(id: string): PrkParkingType {
+  const { store, prk } = getSlice();
+  if (!Array.isArray(prk.parkingTypes)) prk.parkingTypes = defaultParkingTypes();
+  const idx = prk.parkingTypes.findIndex((t) => t.id === id);
+  if (idx === -1) {
+    const err: any = new Error('Parking type not found');
+    err.statusCode = 404;
+    throw err;
+  }
+  const target = prk.parkingTypes[idx];
+  if (target.isSystem) {
+    const err: any = new Error('Built-in parking types cannot be deleted; deactivate instead.');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (prk.areas.some((a) => a.parkingType === target.code)) {
+    const err: any = new Error('Cannot delete a parking type currently used by one or more parking areas.');
+    err.statusCode = 409;
+    throw err;
+  }
+  const [removed] = prk.parkingTypes.splice(idx, 1);
+  persist(store);
+  return removed;
 }
 
 // ============================================================================

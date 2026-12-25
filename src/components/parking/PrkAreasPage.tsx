@@ -1,6 +1,8 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { Plus, ParkingSquare, Layers, Grid3X3, RefreshCw, X } from 'lucide-react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { Plus, ParkingSquare, Layers, Grid3X3, RefreshCw, X, Building2 } from 'lucide-react';
 import { useLanguage } from '../../i18n';
+import { useAuth } from '../../context/AuthContext';
+import { isUserSuperAdmin } from '../../utils/rbac';
 import {
   fetchPrkAreas,
   fetchPrkMetadata,
@@ -9,6 +11,7 @@ import {
   savePrkSpace,
 } from '../../services/parkingApi';
 import { PrkArea, PrkMetadata, PrkSpace, PrkSpaceCategory } from '../../types/parking';
+import { LocationsAndParkingTypesPanel } from '../common/LocationsAndParkingTypesPanel';
 import {
   PrkBadge,
   prkInputClass,
@@ -21,9 +24,21 @@ interface Props {
   isLightMode: boolean;
 }
 
+const DEFAULT_PARKING_TYPE_OPTIONS = [
+  { code: 'mixed', labelFa: 'ترکیبی', labelEn: 'Mixed', isActive: true },
+  { code: 'dedicated', labelFa: 'اختصاصی', labelEn: 'Dedicated', isActive: true },
+  { code: 'general', labelFa: 'عمومی', labelEn: 'General', isActive: true },
+  { code: 'visitor', labelFa: 'مراجعان', labelEn: 'Visitor', isActive: true },
+  { code: 'ev', labelFa: 'شارژ برقی', labelEn: 'EV Charging', isActive: true },
+  { code: 'motorcycle', labelFa: 'موتورسیکلت', labelEn: 'Motorcycle', isActive: true },
+];
+
 export const PrkAreasPage: React.FC<Props> = ({ isLightMode }) => {
   const { isEn } = useLanguage();
-  const [tab, setTab] = useState<'areas' | 'spaces' | 'capacity'>('areas');
+  const { user, effectivePolicy } = useAuth();
+  const isSuper = isUserSuperAdmin(user, effectivePolicy);
+  const [tab, setTab] = useState<'areas' | 'spaces' | 'capacity' | 'locations'>('areas');
+  const [locationsInitialSection, setLocationsInitialSection] = useState<'buildings' | 'parkingTypes'>('buildings');
   const [meta, setMeta] = useState<PrkMetadata | null>(null);
   const [areas, setAreas] = useState<PrkArea[]>([]);
   const [spaces, setSpaces] = useState<PrkSpace[]>([]);
@@ -109,8 +124,31 @@ export const PrkAreasPage: React.FC<Props> = ({ isLightMode }) => {
     }
   };
 
-  const canManageAreas = Boolean(meta?.permissions?.['parking.area.manage']);
-  const canManageSpaces = Boolean(meta?.permissions?.['parking.space.manage']);
+  const canManageAreas = Boolean(isSuper || meta?.permissions?.['parking.area.manage']);
+  const canManageSpaces = Boolean(isSuper || meta?.permissions?.['parking.space.manage']);
+
+  const allParkingTypes = useMemo(
+    () => (meta?.parkingTypes && meta.parkingTypes.length > 0 ? meta.parkingTypes : DEFAULT_PARKING_TYPE_OPTIONS),
+    [meta?.parkingTypes]
+  );
+
+  const parkingTypeLabelMap = useMemo(() => {
+    const map = new Map<string, string>();
+    allParkingTypes.forEach((pt) => {
+      map.set(pt.code, isEn ? pt.labelEn : pt.labelFa);
+    });
+    return map;
+  }, [allParkingTypes, isEn]);
+
+  const selectableParkingTypes = useMemo(
+    () => allParkingTypes.filter((pt) => pt.isActive !== false || pt.code === areaForm.parkingType),
+    [allParkingTypes, areaForm.parkingType]
+  );
+
+  const selectableBuildings = useMemo(
+    () => (meta?.buildings || []).filter((b: any) => b.isActive !== false || b.id === areaForm.buildingId),
+    [meta?.buildings, areaForm.buildingId]
+  );
 
   return (
     <div className="space-y-4 animate-fadeIn">
@@ -129,15 +167,17 @@ export const PrkAreasPage: React.FC<Props> = ({ isLightMode }) => {
             <button
               type="button"
               onClick={() => {
+                const firstActiveBuilding = (meta?.buildings || []).find((b: any) => b.isActive !== false) || meta?.buildings[0];
+                const firstActiveType = allParkingTypes.find((pt) => pt.isActive !== false) || allParkingTypes[0];
                 setAreaForm({
                   organizationId: meta?.organizations[0]?.id || '',
-                  buildingId: meta?.buildings[0]?.id || '',
+                  buildingId: firstActiveBuilding?.id || '',
                   name: '',
                   code: '',
                   location: '',
                   floorOrZone: '',
                   totalCapacity: 20,
-                  parkingType: 'mixed',
+                  parkingType: (firstActiveType?.code || 'mixed') as any,
                   operationalStatus: 'active',
                   accessRestrictions: '',
                   description: '',
@@ -189,6 +229,7 @@ export const PrkAreasPage: React.FC<Props> = ({ isLightMode }) => {
           { id: 'areas', fa: 'محدوده‌های پارکینگ', en: 'Parking Locations', icon: ParkingSquare },
           { id: 'spaces', fa: 'فضاهای پارک', en: 'Parking Spaces', icon: Grid3X3 },
           { id: 'capacity', fa: 'نمای ظرفیت', en: 'Capacity Overview', icon: Layers },
+          { id: 'locations', fa: 'ساختمان‌ها و انواع پارکینگ', en: 'Buildings & Types', icon: Building2 },
         ].map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -238,7 +279,14 @@ export const PrkAreasPage: React.FC<Props> = ({ isLightMode }) => {
                   <div className="text-[10px] opacity-60">{isEn ? 'Rec. Occ' : 'اشغال'}</div>
                 </div>
               </div>
-              {a.floorOrZone && <div className="text-[11px] opacity-70">{isEn ? 'Floor/Zone:' : 'طبقه/زون:'} {a.floorOrZone}</div>}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-75">
+                <span>{a.floorOrZone ? `${isEn ? 'Floor/Zone:' : 'طبقه/زون:'} ${a.floorOrZone}` : ''}</span>
+                {a.parkingType && (
+                  <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-semibold">
+                    {parkingTypeLabelMap.get(a.parkingType) || a.parkingType}
+                  </span>
+                )}
+              </div>
               {canManageAreas && (
                 <button
                   type="button"
@@ -336,6 +384,18 @@ export const PrkAreasPage: React.FC<Props> = ({ isLightMode }) => {
         </div>
       )}
 
+      {tab === 'locations' && (
+        <LocationsAndParkingTypesPanel
+          isEn={isEn}
+          isLightMode={isLightMode}
+          canManageBuildings={isSuper}
+          canManageParkingTypes={canManageAreas}
+          initialSection={locationsInitialSection}
+          onChanged={() => void load()}
+          embedded
+        />
+      )}
+
       {/* Area Modal */}
       {areaModal && (
         <div className="fixed inset-0 z-[200] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -352,9 +412,29 @@ export const PrkAreasPage: React.FC<Props> = ({ isLightMode }) => {
                 </select>
               </div>
               <div>
-                <label className="text-[11px] font-semibold block mb-1">{isEn ? 'Building' : 'ساختمان'}</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-semibold">{isEn ? 'Building' : 'ساختمان'}</label>
+                  {isSuper && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAreaModal(false);
+                        setLocationsInitialSection('buildings');
+                        setTab('locations');
+                      }}
+                      className="text-[10px] text-teal-400 hover:text-teal-300 font-semibold cursor-pointer"
+                    >
+                      {isEn ? '+ Manage' : '+ مدیریت'}
+                    </button>
+                  )}
+                </div>
                 <select required value={areaForm.buildingId || ''} onChange={(e) => setAreaForm({ ...areaForm, buildingId: e.target.value })} className={prkInputClass(isLightMode)}>
-                  {(meta?.buildings || []).map((b) => <option key={b.id} value={b.id}>{isEn ? b.name : b.nameFa || b.name}</option>)}
+                  {selectableBuildings.map((b: any) => (
+                    <option key={b.id} value={b.id}>
+                      {isEn ? b.name : b.nameFa || b.name}
+                      {b.isActive === false ? (isEn ? ' (Inactive)' : ' (غیرفعال)') : ''}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -370,14 +450,29 @@ export const PrkAreasPage: React.FC<Props> = ({ isLightMode }) => {
                 <input value={areaForm.floorOrZone || ''} onChange={(e) => setAreaForm({ ...areaForm, floorOrZone: e.target.value })} className={prkInputClass(isLightMode)} />
               </div>
               <div>
-                <label className="text-[11px] font-semibold block mb-1">{isEn ? 'Type' : 'نوع پارکینگ'}</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-semibold">{isEn ? 'Type' : 'نوع پارکینگ'}</label>
+                  {canManageAreas && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAreaModal(false);
+                        setLocationsInitialSection('parkingTypes');
+                        setTab('locations');
+                      }}
+                      className="text-[10px] text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer"
+                    >
+                      {isEn ? '+ Manage' : '+ مدیریت'}
+                    </button>
+                  )}
+                </div>
                 <select value={areaForm.parkingType || 'mixed'} onChange={(e) => setAreaForm({ ...areaForm, parkingType: e.target.value as any })} className={prkInputClass(isLightMode)}>
-                  <option value="mixed">{isEn ? 'Mixed' : 'ترکیبی'}</option>
-                  <option value="dedicated">{isEn ? 'Dedicated' : 'اختصاصی'}</option>
-                  <option value="general">{isEn ? 'General' : 'عمومی'}</option>
-                  <option value="visitor">{isEn ? 'Visitor' : 'مراجعان'}</option>
-                  <option value="ev">{isEn ? 'EV Charging' : 'شارژ برقی'}</option>
-                  <option value="motorcycle">{isEn ? 'Motorcycle' : 'موتورسیکلت'}</option>
+                  {selectableParkingTypes.map((pt) => (
+                    <option key={pt.code} value={pt.code}>
+                      {isEn ? pt.labelEn : pt.labelFa}
+                      {pt.isActive === false ? (isEn ? ' (Inactive)' : ' (غیرفعال)') : ''}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>

@@ -20,7 +20,20 @@ export type PrkPermissionKey =
   | 'parking.violation.resolve'
   | 'parking.report.view';
 
-export type PrkAreaType = 'dedicated' | 'general' | 'visitor' | 'mixed' | 'motorcycle' | 'ev';
+export type PrkAreaType = 'dedicated' | 'general' | 'visitor' | 'mixed' | 'motorcycle' | 'ev' | (string & {});
+
+export interface PrkParkingType {
+  id: string;
+  code: string;
+  labelFa: string;
+  labelEn: string;
+  description?: string;
+  isActive: boolean;
+  isSystem?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type PrkOperationalStatus = 'active' | 'maintenance' | 'blocked' | 'closed' | 'inactive';
 export type PrkSpaceCategory =
   | 'dedicated'
@@ -321,5 +334,6 @@ export interface PrkMetadata {
   visitRequests: Array<{ id: string; referenceNo: string; personId: string; visitorName: string; buildingId: string; visitDate: string; status: string; vehiclePlate?: string }>;
   users: Array<{ id: string; username: string; fullName: string; role: string }>;
   areas: PrkArea[];
+  parkingTypes?: PrkParkingType[];
   permissions: Record<PrkPermissionKey, boolean>;
 }

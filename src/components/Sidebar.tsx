@@ -44,6 +44,7 @@ import {
   Route,
   Eye,
   Siren,
+  Building2,
   X
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -88,6 +89,7 @@ export type ActiveTab =
   | 'settings-update'
   | 'settings-email'
   | 'settings-alerts'
+  | 'settings-locations'
   | 'vam-dashboard'
   | 'vam-visitors'
   | 'vam-requests'
@@ -762,6 +764,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           labelKey: 'tab_settings_general',
           icon: Sliders,
           badge: 'Ready',
+        },
+        {
+          id: 'settings-locations',
+          labelKey: 'tab_settings_locations',
+          customLabelFa: 'ساختمان‌ها و انواع پارکینگ',
+          customLabelEn: 'Buildings & Parking Types',
+          icon: Building2,
+          badge: null,
         },
         {
           id: 'settings-backup',

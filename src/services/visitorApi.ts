@@ -57,6 +57,10 @@ export async function saveVamBuilding(building: Partial<VamBuilding>): Promise<{
   return vamFetch('/buildings', { method: 'POST', body: JSON.stringify(building) });
 }
 
+export async function deleteVamBuilding(id: string): Promise<{ building: VamBuilding }> {
+  return vamFetch(`/buildings/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
 export async function fetchVamDashboard(filters?: {
   dateFrom?: string;
   dateTo?: string;
@@ -111,6 +115,88 @@ export async function archiveVamPerson(id: string): Promise<{ person: VamPerson 
   return vamFetch(`/persons/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
+function escapeCsvCellClient(value: unknown): string {
+  const raw = value === null || value === undefined ? '' : String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+function buildPersonsExportBlob(
+  persons: VamPerson[],
+  format: 'csv' | 'json',
+  includeArchived: boolean
+): Blob {
+  const normalized = persons.map((p) => ({
+    fullName: p.fullName,
+    idType: p.idType,
+    nationalId: p.nationalId || '',
+    phone: p.phone || '',
+    company: p.company || '',
+    category: p.category,
+    notes: p.notes || '',
+    totalVisits: p.totalVisits ?? 0,
+    lastVisitDate: p.lastVisitDate || null,
+    hasActiveRestriction: Boolean(p.hasActiveRestriction),
+    isArchived: Boolean(p.isArchived),
+  }));
+
+  if (format === 'json') {
+    return new Blob(
+      [
+        JSON.stringify(
+          {
+            exportedAt: new Date().toISOString(),
+            count: normalized.length,
+            includeArchived,
+            persons: normalized,
+          },
+          null,
+          2
+        ),
+      ],
+      { type: 'application/json;charset=utf-8' }
+    );
+  }
+
+  const headers = [
+    'fullName',
+    'idType',
+    'nationalId',
+    'phone',
+    'company',
+    'category',
+    'notes',
+    'totalVisits',
+    'lastVisitDate',
+    'hasActiveRestriction',
+    'isArchived',
+  ];
+  const lines = [headers.join(',')];
+  for (const p of normalized) {
+    lines.push(
+      [
+        p.fullName,
+        p.idType,
+        p.nationalId,
+        p.phone,
+        p.company,
+        p.category,
+        p.notes,
+        p.totalVisits,
+        p.lastVisitDate || '',
+        p.hasActiveRestriction ? 'true' : 'false',
+        p.isArchived ? 'true' : 'false',
+      ]
+        .map(escapeCsvCellClient)
+        .join(',')
+    );
+  }
+  return new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+}
+
 export async function exportVamPersonsFile(params: {
   format: 'csv' | 'json';
   search?: string;
@@ -123,18 +209,36 @@ export async function exportVamPersonsFile(params: {
   if (params.category && params.category !== 'all') qs.set('category', params.category);
   if (params.includeArchived) qs.set('includeArchived', 'true');
 
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const fallbackFilename = `nexora-persons-${dateStamp}.${params.format}`;
+
   const res = await fetch(`/api/vam/persons/export?${qs.toString()}`, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
-    throw new Error(errData?.error || `Export failed (${res.status})`);
+    const errMsg = String(errData?.error || '');
+    // Fallback if a backend instance has not yet restarted to register /persons/export
+    // and routed /persons/export into /persons/:id ("Person not found").
+    // Uses GET /api/vam/persons which enforces the exact same RBAC and masking.
+    if (res.status === 404 && /person not found/i.test(errMsg)) {
+      const listQs = new URLSearchParams();
+      if (params.search) listQs.set('search', params.search);
+      if (params.category && params.category !== 'all') listQs.set('category', params.category);
+      if (params.includeArchived) listQs.set('includeArchived', 'true');
+      const q = listQs.toString();
+      const listData = await vamFetch<{ persons: VamPerson[] }>(`/persons${q ? `?${q}` : ''}`);
+      return {
+        blob: buildPersonsExportBlob(listData.persons || [], params.format, Boolean(params.includeArchived)),
+        filename: fallbackFilename,
+      };
+    }
+    throw new Error(errMsg || `Export failed (${res.status})`);
   }
   const cd = res.headers.get('Content-Disposition') || '';
   const match = /filename="?([^";]+)"?/i.exec(cd);
-  const dateStamp = new Date().toISOString().slice(0, 10);
-  const filename = match?.[1] || `nexora-persons-${dateStamp}.${params.format}`;
+  const filename = match?.[1] || fallbackFilename;
   const blob = await res.blob();
   return { blob, filename };
 }

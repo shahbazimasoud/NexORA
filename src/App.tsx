@@ -16,6 +16,7 @@ import { LdapConnectionSettingsView } from './components/settings/LdapConnection
 import { PanelUpdateSettingsView } from './components/settings/PanelUpdateSettingsView';
 import { EmailSettingsView } from './components/settings/EmailSettingsView';
 import { LogRetentionSettingsView } from './components/settings/LogRetentionSettingsView';
+import { LocationsAndParkingTypesPanel } from './components/common/LocationsAndParkingTypesPanel';
 import { VamDashboardPage } from './components/visitor/VamDashboardPage';
 import { VamVisitorsPage } from './components/visitor/VamVisitorsPage';
 import { VamRequestsPage } from './components/visitor/VamRequestsPage';
@@ -103,6 +104,7 @@ const VALID_TABS: ActiveTab[] = [
   'settings-update',
   'settings-email',
   'settings-alerts',
+  'settings-locations',
   'vam-dashboard',
   'vam-visitors',
   'vam-requests',
@@ -1128,6 +1130,17 @@ function MainShell() {
                 {visitedTabs.includes('settings-email') && (
                   <div className={activeTab === 'settings-email' ? 'contents' : 'hidden'}>
                     <EmailSettingsView isLightMode={isLightMode} />
+                  </div>
+                )}
+
+                {visitedTabs.includes('settings-locations') && (
+                  <div className={activeTab === 'settings-locations' ? 'contents' : 'hidden'}>
+                    <LocationsAndParkingTypesPanel
+                      isEn={isEn}
+                      isLightMode={isLightMode}
+                      canManageBuildings={isSuperAdmin}
+                      canManageParkingTypes={isSuperAdmin}
+                    />
                   </div>
                 )}
               </>

@@ -1069,6 +1069,7 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
     case 'settings-log-retention':
     case 'settings-email':
     case 'settings-alerts':
+    case 'settings-locations':
       return false;
     default:
       return false;

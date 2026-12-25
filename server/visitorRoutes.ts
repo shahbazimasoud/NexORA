@@ -12,6 +12,7 @@ import {
   createRestriction,
   createVisitRequest,
   decideVisitRequest,
+  deleteBuilding,
   findDuplicatePersons,
   getDashboardSummary,
   getPassForRequest,
@@ -157,10 +158,51 @@ visitorRouter.post('/vam/buildings', async (req: Request, res: Response) => {
     return;
   }
   try {
+    const isUpdate = Boolean(req.body?.id);
     const bldg = upsertBuilding(req.body || {});
+    await recordVamAudit({
+      action: isUpdate ? 'VAM_BUILDING_UPDATED' : 'VAM_BUILDING_CREATED',
+      actorId: ctx.userId,
+      actorUsername: ctx.username,
+      actorName: ctx.fullName,
+      actorRole: ctx.role,
+      target: bldg.name,
+      targetId: bldg.id,
+      buildingName: bldg.name,
+      status: 'success',
+      details: `${isUpdate ? 'Updated' : 'Created'} building: ${bldg.name} (${bldg.code}) active=${bldg.isActive}`,
+      ipAddress: ctx.ipAddress,
+    });
     res.json({ success: true, building: bldg });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message || 'Failed saving building' });
+  }
+});
+
+visitorRouter.delete('/vam/buildings/:id', async (req: Request, res: Response) => {
+  const ctx = await resolveAuth(req, res);
+  if (!ctx) return;
+  if (!ctx.isSuper) {
+    res.status(403).json({ success: false, error: 'Only administrators can delete buildings' });
+    return;
+  }
+  try {
+    const removed = deleteBuilding(req.params.id);
+    await recordVamAudit({
+      action: 'VAM_BUILDING_DELETED',
+      actorId: ctx.userId,
+      actorUsername: ctx.username,
+      actorName: ctx.fullName,
+      actorRole: ctx.role,
+      target: removed.name,
+      targetId: removed.id,
+      status: 'success',
+      details: `Deleted building: ${removed.name} (${removed.code})`,
+      ipAddress: ctx.ipAddress,
+    });
+    res.json({ success: true, building: removed });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({ success: false, error: err?.message || 'Failed deleting building' });
   }
 });
 
@@ -244,17 +286,21 @@ visitorRouter.get('/vam/persons/export', async (req: Request, res: Response) => 
 
   const dateStamp = new Date().toISOString().slice(0, 10);
 
-  await recordVamAudit({
-    action: 'VAM_PERSONS_EXPORTED',
-    actorId: ctx.userId,
-    actorUsername: ctx.username,
-    actorName: ctx.fullName,
-    actorRole: ctx.role,
-    target: `persons.${format}`,
-    status: 'success',
-    details: `Exported ${persons.length} person record(s) as ${format.toUpperCase()} (sensitive=${canViewSensitive}, archived=${includeArchived})`,
-    ipAddress: ctx.ipAddress,
-  });
+  try {
+    await recordVamAudit({
+      action: 'VAM_PERSONS_EXPORTED',
+      actorId: ctx.userId,
+      actorUsername: ctx.username,
+      actorName: ctx.fullName,
+      actorRole: ctx.role,
+      target: `persons.${format}`,
+      status: 'success',
+      details: `Exported ${persons.length} person record(s) as ${format.toUpperCase()} (sensitive=${canViewSensitive}, archived=${includeArchived})`,
+      ipAddress: ctx.ipAddress,
+    });
+  } catch {
+    // Non-fatal: still return the export file
+  }
 
   if (format === 'json') {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

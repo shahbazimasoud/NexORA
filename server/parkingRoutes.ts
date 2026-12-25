@@ -20,8 +20,10 @@ import {
   listParkingPermissions,
   listParkingReservations,
   listParkingSpaces,
+  listParkingTypes,
   listParkingViolations,
   listParkingZones,
+  deleteParkingType,
   recordParkingEvent,
   recordPrkAudit,
   updateParkingAssignmentStatus,
@@ -29,6 +31,7 @@ import {
   updateParkingViolation,
   upsertParkingArea,
   upsertParkingSpace,
+  upsertParkingType,
   upsertParkingZone,
   validateVehicleAccess,
 } from './parkingDb';
@@ -127,6 +130,64 @@ parkingRouter.get('/prk/dashboard', async (req: Request, res: Response) => {
     res.json({ success: true, summary });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message || 'Failed loading dashboard' });
+  }
+});
+
+// Parking Types Catalog
+parkingRouter.get('/prk/parking-types', async (req: Request, res: Response) => {
+  const ctx = await resolveAuth(req, res);
+  if (!ctx) return;
+  if (!ctx.isSuper && !hasPrkPermission('parking.area.view', ctx.policy, ctx) && !hasPrkPermission('parking.area.manage', ctx.policy, ctx)) {
+    res.status(403).json({ success: false, error: 'Permission denied: parking.area.view' });
+    return;
+  }
+  res.json({ success: true, parkingTypes: listParkingTypes() });
+});
+
+parkingRouter.post('/prk/parking-types', async (req: Request, res: Response) => {
+  const ctx = await resolveAuth(req, res);
+  if (!ctx || !checkPerm(ctx, 'parking.area.manage', res)) return;
+  try {
+    const isUpdate = Boolean(req.body?.id);
+    const parkingType = upsertParkingType(req.body || {});
+    await recordPrkAudit({
+      action: isUpdate ? 'PRK_TYPE_UPDATED' : 'PRK_TYPE_CREATED',
+      actorId: ctx.userId,
+      actorUsername: ctx.username,
+      actorName: ctx.fullName,
+      actorRole: ctx.role,
+      target: parkingType.code,
+      targetId: parkingType.id,
+      status: 'success',
+      details: `${isUpdate ? 'Updated' : 'Created'} parking type: ${parkingType.labelFa} / ${parkingType.labelEn}`,
+      ipAddress: ctx.ipAddress,
+    });
+    res.json({ success: true, parkingType });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({ success: false, error: err?.message || 'Failed saving parking type' });
+  }
+});
+
+parkingRouter.delete('/prk/parking-types/:id', async (req: Request, res: Response) => {
+  const ctx = await resolveAuth(req, res);
+  if (!ctx || !checkPerm(ctx, 'parking.area.manage', res)) return;
+  try {
+    const removed = deleteParkingType(req.params.id);
+    await recordPrkAudit({
+      action: 'PRK_TYPE_DELETED',
+      actorId: ctx.userId,
+      actorUsername: ctx.username,
+      actorName: ctx.fullName,
+      actorRole: ctx.role,
+      target: removed.code,
+      targetId: removed.id,
+      status: 'success',
+      details: `Deleted parking type: ${removed.labelFa} / ${removed.labelEn}`,
+      ipAddress: ctx.ipAddress,
+    });
+    res.json({ success: true, parkingType: removed });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({ success: false, error: err?.message || 'Failed deleting parking type' });
   }
 });
 
