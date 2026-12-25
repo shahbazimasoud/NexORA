@@ -45,6 +45,7 @@ import {
   Webhook,
   Timer,
   Users,
+  Car,
 } from 'lucide-react';
 import { ApiIntegrationsTab } from './ApiIntegrationsTab';
 import { useLanguage } from '../../i18n';
@@ -67,7 +68,7 @@ import {
   DEFAULT_PANEL_GENERAL_SETTINGS
 } from '../../services/settingsStorage';
 import { FieldInfoTooltip } from '../common/FieldInfoTooltip';
-import { LicensePlatePreview, PLATE_FORMAT_OPTIONS } from '../common/LicensePlateInput';
+import { LicensePlateInput, LicensePlatePreview, PLATE_FORMAT_OPTIONS } from '../common/LicensePlateInput';
 import {
   resolveFaviconUrl,
   updateDocumentFavicon,
@@ -130,6 +131,7 @@ const COMMON_TIMEZONES: TimezonePreset[] = [
 export type GeneralSettingsTabId =
   | 'branding'
   | 'appearance'
+  | 'plates'
   | 'login_visual'
   | 'security'
   | 'session'
@@ -167,6 +169,14 @@ export const SETTINGS_TABS: SettingsTabDef[] = [
     icon: Palette,
     descEn: 'Configure default themes for new sessions (Obsidian, Emerald, Cobalt, Rose, Amber, Light, Google Dark) and language preferences.',
     descFa: 'انتخاب تم پیش‌فرض سامانه برای نشست‌های جدید و تعیین زبان اولیه پنل (فارسی / انگلیسی).',
+  },
+  {
+    id: 'plates',
+    labelEn: 'License Plates',
+    labelFa: 'پلاک خودرو',
+    icon: Car,
+    descEn: 'Choose the default visual license plate format across Visitor & Parking forms (Iran, EU, Germany, UK, USA, Turkey, UAE, or Free Text).',
+    descFa: 'تعیین قالب پیش‌فرض تصویری پلاک خودرو در تمام فرم‌های مراجعات و پارکینگ (ایران، اروپا، آلمان، انگلیس، آمریکا، ترکیه، امارات یا متنی آزاد).',
   },
   {
     id: 'login_visual',
@@ -301,6 +311,7 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
   const [smtpConfigured, setSmtpConfigured] = useState<boolean | null>(null);
   const [smtpHostName, setSmtpHostName] = useState<string>('');
   const [isCheckingSmtp, setIsCheckingSmtp] = useState<boolean>(false);
+  const [testPlateValue, setTestPlateValue] = useState<string>('12ب345-67');
 
   const checkSmtpStatus = useCallback(async () => {
     setIsCheckingSmtp(true);
@@ -2264,46 +2275,6 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
                 </div>
               </div>
 
-              {/* Default License Plate Format Selector */}
-              <div className="space-y-2 pt-2 border-t border-white/10">
-                <label className={`text-xs font-semibold flex items-center justify-between gap-2 ${isLightMode ? 'text-slate-700' : 'text-slate-300'}`}>
-                  <span>{isEn ? 'Default License Plate Format' : 'قالب پیش‌فرض پلاک خودرو'}</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-400 border border-teal-500/30 uppercase">
-                    {formData.defaultPlateFormat || 'iran'}
-                  </span>
-                </label>
-                <p className={`text-[11px] ${isLightMode ? 'text-slate-500' : 'text-slate-400'}`}>
-                  {isEn
-                    ? 'Sets the default visual plate input across Visitor & Parking forms (operators can still switch per vehicle).'
-                    : 'قالب پیش‌فرض کادر پلاک در تمام فرم‌های مراجعات و پارکینگ (کاربر در هر فرم نیز می‌تواند نوع/کشور پلاک را تغییر دهد).'}
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  {PLATE_FORMAT_OPTIONS.map((opt) => {
-                    const selected = (formData.defaultPlateFormat || 'iran') === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setFormData({ ...formData, defaultPlateFormat: opt.id })}
-                        className={`flex flex-col items-center justify-between gap-2 p-2.5 rounded-xl border text-[11px] font-semibold transition cursor-pointer ${
-                          selected
-                            ? 'bg-teal-600/20 border-teal-500 text-teal-300 font-bold shadow-sm'
-                            : isLightMode
-                              ? 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                              : 'bg-slate-900 border-white/10 text-slate-300 hover:bg-white/5 hover:text-white'
-                        }`}
-                      >
-                        <LicensePlatePreview format={opt.id} isEn={isEn} />
-                        <span className="truncate w-full text-center flex items-center justify-center gap-1">
-                          {selected && <Check className="w-3 h-3 text-teal-400 shrink-0" />}
-                          <span>{isEn ? opt.labelEn : opt.labelFa}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
               {/* Session Timeout Summary Link (moved to dedicated Session tab) */}
               {activeTab !== 'all' && (
                 <div className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 ${
@@ -2458,6 +2429,105 @@ export const GeneralSettingsView: React.FC<GeneralSettingsViewProps> = ({
             )}
 
             {/* Card 5: Allowed Authentication Methods & Login Gateways */}
+            {(activeTab === 'plates' || activeTab === 'all') && (
+              <div
+                className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg space-y-5 ${
+                  activeTab === 'all' ? 'lg:col-span-2' : ''
+                } ${
+                  isLightMode
+                    ? 'bg-white/90 border-slate-200 shadow-slate-200/50'
+                    : 'bg-slate-950/60 border-white/10'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-teal-500/15 border border-teal-500/30 text-teal-400">
+                      <Car className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className={`text-base font-bold ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
+                        {isEn ? 'Default License Plate Format' : 'قالب پیش‌فرض پلاک خودرو'}
+                      </h3>
+                      <p className={`text-xs ${isLightMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                        {isEn
+                          ? 'Choose whether plates default to Iranian or international formats across all Visitor & Parking forms. Operators can still switch per vehicle.'
+                          : 'انتخاب کنید در تمام فرم‌های ثبت خودرو، مراجعات و پارکینگ به‌صورت پیش‌فرض پلاک ایرانی یا خارجی نمایش داده شود (در هر فرم نیز قابل تغییر است).'}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-400 border border-teal-500/30 font-bold uppercase">
+                    {formData.defaultPlateFormat || 'iran'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {PLATE_FORMAT_OPTIONS.map((opt) => {
+                    const selected = (formData.defaultPlateFormat || 'iran') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setFormData({ ...formData, defaultPlateFormat: opt.id });
+                          setTestPlateValue(opt.id === 'iran' ? '12ب345-67' : '');
+                        }}
+                        className={`flex flex-col items-center justify-between gap-2.5 p-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                          selected
+                            ? 'bg-teal-600/20 border-teal-500 text-teal-300 font-bold shadow-md ring-1 ring-teal-500/30'
+                            : isLightMode
+                              ? 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                              : 'bg-slate-900/70 border-white/10 text-slate-300 hover:bg-white/5 hover:text-white'
+                        }`}
+                      >
+                        <LicensePlatePreview format={opt.id} isEn={isEn} />
+                        <span className="truncate w-full text-center flex items-center justify-center gap-1.5">
+                          {selected && <Check className="w-3.5 h-3.5 text-teal-400 shrink-0" />}
+                          <span>{isEn ? opt.labelEn : opt.labelFa}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Live Interactive Preview */}
+                <div
+                  className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+                    isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/60 border-white/10'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="text-xs font-bold">
+                      {isEn ? 'Interactive Preview' : 'پیش‌نمایش تعاملی کادر پلاک'}
+                    </div>
+                    <p className={`text-[11px] ${isLightMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                      {isEn
+                        ? 'Try clicking the letter box or pressing a letter key on your keyboard.'
+                        : 'برای تست، روی حرف میانی کلیک کنید یا کلید حرف مورد نظر را روی کیبورد بزنید.'}
+                    </p>
+                  </div>
+                  <LicensePlateInput
+                    value={testPlateValue}
+                    onChange={setTestPlateValue}
+                    isEn={isEn}
+                    isLightMode={isLightMode}
+                    defaultFormatOverride={formData.defaultPlateFormat || 'iran'}
+                  />
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={() => void handleSaveSettings()}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-md transition cursor-pointer disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{isEn ? 'Save Plate Format' : 'ذخیره قالب پلاک'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {(activeTab === 'security' || activeTab === 'all') && (
             <div
               className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg space-y-5 ${
