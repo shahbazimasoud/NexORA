@@ -111,6 +111,62 @@ export async function archiveVamPerson(id: string): Promise<{ person: VamPerson 
   return vamFetch(`/persons/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
+export async function exportVamPersonsFile(params: {
+  format: 'csv' | 'json';
+  search?: string;
+  category?: string;
+  includeArchived?: boolean;
+}): Promise<{ blob: Blob; filename: string }> {
+  const qs = new URLSearchParams();
+  qs.set('format', params.format);
+  if (params.search) qs.set('search', params.search);
+  if (params.category && params.category !== 'all') qs.set('category', params.category);
+  if (params.includeArchived) qs.set('includeArchived', 'true');
+
+  const res = await fetch(`/api/vam/persons/export?${qs.toString()}`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData?.error || `Export failed (${res.status})`);
+  }
+  const cd = res.headers.get('Content-Disposition') || '';
+  const match = /filename="?([^";]+)"?/i.exec(cd);
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const filename = match?.[1] || `nexora-persons-${dateStamp}.${params.format}`;
+  const blob = await res.blob();
+  return { blob, filename };
+}
+
+export interface VamPersonImportRow {
+  fullName: string;
+  idType?: string;
+  nationalId?: string;
+  phone?: string;
+  company?: string;
+  category?: string;
+  notes?: string;
+}
+
+export interface VamPersonImportResult {
+  total: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  errors: Array<{ row: number; reason: string }>;
+}
+
+export async function importVamPersons(payload: {
+  persons: VamPersonImportRow[];
+  updateExisting?: boolean;
+}): Promise<{ result: VamPersonImportResult }> {
+  return vamFetch('/persons/import', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function fetchVamRequests(params?: {
   status?: string;
   buildingId?: string;

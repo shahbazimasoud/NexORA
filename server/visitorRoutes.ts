@@ -17,6 +17,7 @@ import {
   getPassForRequest,
   getPersonDetails,
   getVamMetadataData,
+  importPersonsBatch,
   listEvents,
   listExceptionalAuthorizations,
   listPersons,
@@ -214,6 +215,156 @@ visitorRouter.post('/vam/persons/search-duplicates', async (req: Request, res: R
   if (!checkPerm(ctx, 'visitor.view', res)) return;
   const matches = findDuplicatePersons(req.body || {});
   res.json({ success: true, matches });
+});
+
+function escapeCsvCell(value: unknown): string {
+  const raw = value === null || value === undefined ? '' : String(value);
+  // Protect Excel / LibreOffice against CSV formula injection
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+visitorRouter.get('/vam/persons/export', async (req: Request, res: Response) => {
+  const ctx = await resolveAuth(req, res);
+  if (!ctx) return;
+  if (!checkPerm(ctx, 'visitor.view', res)) return;
+
+  const format = String(req.query.format || 'csv').toLowerCase() === 'json' ? 'json' : 'csv';
+  const includeArchived = req.query.includeArchived === 'true';
+  const canViewSensitive = ctx.isSuper || hasVamPermission('visitor.view_sensitive_fields', ctx.policy, ctx);
+  const persons = listPersons({
+    search: req.query.search as string,
+    category: req.query.category as string,
+    includeArchived,
+    canViewSensitive,
+  });
+
+  const dateStamp = new Date().toISOString().slice(0, 10);
+
+  await recordVamAudit({
+    action: 'VAM_PERSONS_EXPORTED',
+    actorId: ctx.userId,
+    actorUsername: ctx.username,
+    actorName: ctx.fullName,
+    actorRole: ctx.role,
+    target: `persons.${format}`,
+    status: 'success',
+    details: `Exported ${persons.length} person record(s) as ${format.toUpperCase()} (sensitive=${canViewSensitive}, archived=${includeArchived})`,
+    ipAddress: ctx.ipAddress,
+  });
+
+  if (format === 'json') {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="nexora-persons-${dateStamp}.json"`);
+    res.send(
+      JSON.stringify(
+        {
+          exportedAt: new Date().toISOString(),
+          count: persons.length,
+          includeArchived,
+          sensitiveIncluded: canViewSensitive,
+          persons: persons.map((p) => ({
+            fullName: p.fullName,
+            idType: p.idType,
+            nationalId: p.nationalId || '',
+            phone: p.phone || '',
+            company: p.company || '',
+            category: p.category,
+            notes: p.notes || '',
+            totalVisits: p.totalVisits ?? 0,
+            lastVisitDate: p.lastVisitDate || null,
+            hasActiveRestriction: Boolean(p.hasActiveRestriction),
+            isArchived: Boolean(p.isArchived),
+          })),
+        },
+        null,
+        2
+      )
+    );
+    return;
+  }
+
+  const headers = [
+    'fullName',
+    'idType',
+    'nationalId',
+    'phone',
+    'company',
+    'category',
+    'notes',
+    'totalVisits',
+    'lastVisitDate',
+    'hasActiveRestriction',
+    'isArchived',
+  ];
+  const lines = [headers.join(',')];
+  for (const p of persons) {
+    lines.push(
+      [
+        p.fullName,
+        p.idType,
+        p.nationalId || '',
+        p.phone || '',
+        p.company || '',
+        p.category,
+        p.notes || '',
+        p.totalVisits ?? 0,
+        p.lastVisitDate || '',
+        p.hasActiveRestriction ? 'true' : 'false',
+        p.isArchived ? 'true' : 'false',
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+  }
+  const csvBody = '\uFEFF' + lines.join('\r\n');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="nexora-persons-${dateStamp}.csv"`);
+  res.send(csvBody);
+});
+
+visitorRouter.post('/vam/persons/import', async (req: Request, res: Response) => {
+  const ctx = await resolveAuth(req, res);
+  if (!ctx) return;
+  if (!checkPerm(ctx, 'visitor.create', res)) return;
+
+  const rawRows = req.body?.persons;
+  if (!Array.isArray(rawRows) || rawRows.length === 0) {
+    res.status(400).json({ success: false, error: 'No person records provided for import' });
+    return;
+  }
+
+  const canEdit = ctx.isSuper || hasVamPermission('visitor.edit', ctx.policy, ctx);
+  const canViewSensitive = ctx.isSuper || hasVamPermission('visitor.view_sensitive_fields', ctx.policy, ctx);
+  const updateExisting = Boolean(req.body?.updateExisting && canEdit);
+
+  try {
+    const result = importPersonsBatch(rawRows, {
+      updateExisting,
+      actorId: ctx.userId,
+      canViewSensitive,
+      canEdit,
+    });
+
+    await recordVamAudit({
+      action: 'VAM_PERSONS_IMPORTED',
+      actorId: ctx.userId,
+      actorUsername: ctx.username,
+      actorName: ctx.fullName,
+      actorRole: ctx.role,
+      target: 'persons_import',
+      status: 'success',
+      details: `Imported persons: created=${result.created}, updated=${result.updated}, skipped=${result.skipped}, errors=${result.errors.length} (updateExisting=${updateExisting})`,
+      ipAddress: ctx.ipAddress,
+    });
+
+    res.json({ success: true, result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err?.message || 'Failed importing persons' });
+  }
 });
 
 visitorRouter.get('/vam/persons/:id', async (req: Request, res: Response) => {

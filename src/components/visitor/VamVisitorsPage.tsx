@@ -10,15 +10,22 @@ import {
   CalendarPlus,
   Eye,
   X,
+  Upload,
+  FileSpreadsheet,
+  FileJson,
+  Download,
 } from 'lucide-react';
 import { VamAccessPass, VamMetadata, VamPerson, VamVehicle, VamVisitRequest, VamAccessRestriction } from '../../types/visitor';
 import {
   archiveVamPerson,
+  exportVamPersonsFile,
   fetchVamMetadata,
   fetchVamPersonDetails,
   fetchVamPersons,
 } from '../../services/visitorApi';
 import { AccessPassModal, PersonFormModal, VisitRequestModal } from './VamModals';
+import { downloadPersonsCsvTemplate, PersonImportModal } from './PersonImportModal';
+import { ReportExportMenuButton } from '../common/ReportExportMenuButton';
 import { PERSON_CATEGORIES, StatusBadge, RESTRICTION_STATUS_META, vamInputClass, vamPanelClass } from './VamShared';
 import { formatPanelDate } from '../../utils/dateLocale';
 import { useTabRefresh } from '../../hooks/useTabRefresh';
@@ -41,6 +48,17 @@ export const VamVisitorsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> 
   const [editingPerson, setEditingPerson] = useState<VamPerson | null>(null);
   const [requestPersonId, setRequestPersonId] = useState<string | null>(null);
   const [issuedPass, setIssuedPass] = useState<{ pass: VamAccessPass; visitorName?: string; hostName?: string } | null>(null);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [exportScope, setExportScope] = useState<'filtered' | 'all'>('filtered');
+  const [exportBusy, setExportBusy] = useState(false);
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const showToast = (type: 'success' | 'error', text: string) => {
+    setToast({ type, text });
+    window.setTimeout(() => {
+      setToast((prev) => (prev?.text === text ? null : prev));
+    }, 4500);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -76,10 +94,40 @@ export const VamVisitorsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> 
     } catch {}
   };
 
+  const canView = Boolean(metadata?.permissions['visitor.view']);
   const canCreate = Boolean(metadata?.permissions['visitor.create']);
   const canEdit = Boolean(metadata?.permissions['visitor.edit']);
   const canDelete = Boolean(metadata?.permissions['visitor.delete']);
   const canCreateReq = Boolean(metadata?.permissions['visit_request.create']);
+  const canViewSensitive = Boolean(metadata?.permissions['visitor.view_sensitive_fields']);
+
+  const handleExport = async (format: 'csv' | 'json') => {
+    setExportBusy(true);
+    try {
+      const { blob, filename } = await exportVamPersonsFile({
+        format,
+        search: exportScope === 'filtered' ? search : undefined,
+        category: exportScope === 'filtered' ? category : undefined,
+        includeArchived: exportScope === 'all',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(
+        'success',
+        isEn ? `Exported ${filename} successfully.` : `فایل ${filename} با موفقیت دانلود شد.`
+      );
+    } catch (err: any) {
+      showToast('error', err?.message || (isEn ? 'Export failed.' : 'خطا در تهیه خروجی.'));
+    } finally {
+      setExportBusy(false);
+    }
+  };
 
   const panelCls = vamPanelClass(isLightMode);
   const inputCls = vamInputClass(isLightMode);
@@ -98,17 +146,96 @@ export const VamVisitorsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> 
               : 'یک پروفایل قابل استفاده مجدد برای هر شخص با بررسی خودکار تکراری بودن.'}
           </p>
         </div>
-        {canCreate && (
-          <button
-            type="button"
-            onClick={() => { setEditingPerson(null); setPersonModalOpen(true); }}
-            className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>{isEn ? 'New Person' : 'ثبت شخص جدید'}</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {canView && (
+            <ReportExportMenuButton
+              label={isEn ? 'Export' : 'خروجی'}
+              menuTitle={isEn ? 'Export Person Registry' : 'خروجی گرفتن از اشخاص'}
+              isLightMode={isLightMode}
+              isRtl={!isEn}
+              busy={exportBusy}
+              busyLabel={isEn ? 'Exporting...' : 'در حال تهیه...'}
+              scopeLabel={isEn ? 'Scope' : 'محدوده'}
+              activeScopeId={exportScope}
+              onScopeChange={(id) => setExportScope(id === 'all' ? 'all' : 'filtered')}
+              scopeOptions={[
+                { id: 'filtered', label: isEn ? 'Filtered' : 'فیلترشده', count: persons.length },
+                { id: 'all', label: isEn ? 'All (incl. archived)' : 'همه (+ بایگانی)' },
+              ]}
+              options={[
+                {
+                  id: 'csv',
+                  label: isEn ? 'Export CSV (Excel)' : 'خروجی CSV (اکسل)',
+                  description: isEn ? 'UTF-8 spreadsheet with BOM' : 'سازگار با حروف فارسی در اکسل',
+                  icon: <FileSpreadsheet className="w-4 h-4" />,
+                  tone: 'emerald',
+                  onSelect: () => handleExport('csv'),
+                },
+                {
+                  id: 'json',
+                  label: isEn ? 'Export JSON' : 'خروجی JSON',
+                  description: isEn ? 'Structured data for backup/import' : 'فرمت ساخت‌یافته جهت پشتیبان و وارد کردن',
+                  icon: <FileJson className="w-4 h-4" />,
+                  tone: 'sky',
+                  onSelect: () => handleExport('json'),
+                },
+                {
+                  id: 'template',
+                  label: isEn ? 'CSV Import Template' : 'دانلود نمونه CSV',
+                  description: isEn ? 'Sample headers for bulk import' : 'فایل الگوی استاندارد برای وارد کردن',
+                  icon: <Download className="w-4 h-4" />,
+                  tone: 'indigo',
+                  onSelect: () => downloadPersonsCsvTemplate(isEn),
+                },
+              ]}
+              footerNote={
+                !canViewSensitive
+                  ? isEn
+                    ? 'Sensitive fields are masked per your role.'
+                    : 'اطلاعات حساس مطابق سطح دسترسی شما ماسک می‌شوند.'
+                  : undefined
+              }
+            />
+          )}
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => setImportModalOpen(true)}
+              className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
+                isLightMode
+                  ? 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-700'
+                  : 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/30 text-emerald-300'
+              }`}
+            >
+              <Upload className="w-4 h-4" />
+              <span>{isEn ? 'Import' : 'وارد کردن'}</span>
+            </button>
+          )}
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => { setEditingPerson(null); setPersonModalOpen(true); }}
+              className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>{isEn ? 'New Person' : 'ثبت شخص جدید'}</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {toast && (
+        <div
+          className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+            toast.type === 'success'
+              ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+              : 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+          }`}
+        >
+          <span>{toast.text}</span>
+          <button type="button" onClick={() => setToast(null)} className="text-[11px] opacity-75 hover:opacity-100 cursor-pointer">×</button>
+        </div>
+      )}
 
       {/* Search & Filter */}
       <div className={`p-4 rounded-2xl ${panelCls} flex flex-col sm:flex-row gap-3`}>
@@ -315,6 +442,16 @@ export const VamVisitorsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> 
         visitorName={issuedPass?.visitorName}
         hostName={issuedPass?.hostName}
         onClose={() => setIssuedPass(null)}
+        isEn={isEn}
+        isLightMode={isLightMode}
+      />
+
+      <PersonImportModal
+        isOpen={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        canEdit={canEdit}
+        canViewSensitive={canViewSensitive}
+        onImported={() => void load()}
         isEn={isEn}
         isLightMode={isLightMode}
       />

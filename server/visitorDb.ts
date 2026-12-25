@@ -688,6 +688,187 @@ export function archivePerson(personId: string): VamPerson {
   return person;
 }
 
+const VALID_ID_TYPES = new Set(['national_id', 'passport', 'employee_card', 'driver_license', 'other']);
+const ID_TYPE_ALIASES: Record<string, VamPerson['idType']> = {
+  national_id: 'national_id',
+  nationalid: 'national_id',
+  'کد ملی': 'national_id',
+  'کدملی': 'national_id',
+  passport: 'passport',
+  'گذرنامه': 'passport',
+  'پاسپورت': 'passport',
+  employee_card: 'employee_card',
+  'کارت پرسنلی': 'employee_card',
+  driver_license: 'driver_license',
+  'گواهینامه': 'driver_license',
+  other: 'other',
+  'سایر': 'other',
+};
+
+const CATEGORY_ALIASES: Record<string, VamPerson['category']> = {
+  visitor: 'visitor',
+  'مراجع عادی': 'visitor',
+  'مراجع': 'visitor',
+  contractor: 'contractor',
+  'پیمانکار': 'contractor',
+  vendor: 'vendor',
+  'تامین‌کننده': 'vendor',
+  'تأمین‌کننده': 'vendor',
+  'تامین کننده': 'vendor',
+  vip: 'vip',
+  'مهمان ویژه (vip)': 'vip',
+  'مهمان ویژه': 'vip',
+  'vip guest': 'vip',
+  auditor: 'auditor',
+  'ممیز / بازرس': 'auditor',
+  'ممیز': 'auditor',
+  'بازرس': 'auditor',
+  former_employee: 'former_employee',
+  'کارمند سابق': 'former_employee',
+  delivery: 'delivery',
+  'پیک / تحویل': 'delivery',
+  'پیک': 'delivery',
+  other: 'other',
+  'سایر': 'other',
+};
+
+function isMaskedOrPlaceholder(val?: string | null): boolean {
+  if (!val) return true;
+  const trimmed = String(val).trim();
+  if (!trimmed) return true;
+  if (trimmed === '[Restricted]' || trimmed.includes('••••') || trimmed.includes('***')) return true;
+  return false;
+}
+
+export function importPersonsBatch(
+  rows: Array<Record<string, any>>,
+  options: {
+    updateExisting: boolean;
+    actorId: string;
+    canViewSensitive: boolean;
+    canEdit: boolean;
+  }
+): {
+  total: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  errors: Array<{ row: number; reason: string }>;
+} {
+  const { store, vam } = getSlice();
+  const maxRows = 1000;
+  const limitedRows = rows.slice(0, maxRows);
+
+  let created = 0;
+  let updated = 0;
+  let skipped = 0;
+  const errors: Array<{ row: number; reason: string }> = [];
+  let dirty = false;
+
+  const ts = nowIso();
+
+  for (let i = 0; i < limitedRows.length; i++) {
+    const raw = limitedRows[i] || {};
+    const rowNum = i + 1;
+
+    const fullName = String(raw.fullName || '').trim().slice(0, 200);
+    if (!fullName) {
+      errors.push({ row: rowNum, reason: 'Missing fullName' });
+      continue;
+    }
+
+    const rawIdType = String(raw.idType || '').trim().toLowerCase();
+    const idType: VamPerson['idType'] =
+      ID_TYPE_ALIASES[rawIdType] || (VALID_ID_TYPES.has(rawIdType) ? (rawIdType as VamPerson['idType']) : 'national_id');
+
+    const rawCat = String(raw.category || '').trim().toLowerCase();
+    const category: VamPerson['category'] = CATEGORY_ALIASES[rawCat] || 'visitor';
+
+    const rawNat = raw.nationalId !== undefined && raw.nationalId !== null ? String(raw.nationalId).trim().slice(0, 64) : '';
+    const nationalId = isMaskedOrPlaceholder(rawNat) ? '' : rawNat;
+
+    const rawPhone = raw.phone !== undefined && raw.phone !== null ? String(raw.phone).trim().slice(0, 40) : '';
+    const phone = isMaskedOrPlaceholder(rawPhone) ? '' : rawPhone;
+    const phoneDigits = phone.replace(/\D+/g, '');
+
+    const company = raw.company !== undefined && raw.company !== null ? String(raw.company).trim().slice(0, 200) : '';
+
+    const rawNotes = raw.notes !== undefined && raw.notes !== null ? String(raw.notes).trim().slice(0, 1000) : '';
+    const notes = isMaskedOrPlaceholder(rawNotes) ? '' : rawNotes;
+
+    // Duplicate lookup: prioritize nationalId, then exact fullName + phone digits
+    const existing = vam.persons.find((p) => {
+      if (p.isArchived) return false;
+      if (nationalId && p.nationalId && p.nationalId.trim().toLowerCase() === nationalId.toLowerCase()) {
+        return true;
+      }
+      if (
+        !nationalId &&
+        phoneDigits.length >= 6 &&
+        p.fullName.trim().toLowerCase() === fullName.toLowerCase() &&
+        p.phone &&
+        p.phone.replace(/\D+/g, '') === phoneDigits
+      ) {
+        return true;
+      }
+      return false;
+    });
+
+    if (existing) {
+      if (options.updateExisting && options.canEdit) {
+        existing.fullName = fullName;
+        existing.idType = idType;
+        if (company) existing.company = company;
+        existing.category = category;
+        if (options.canViewSensitive) {
+          if (nationalId) existing.nationalId = nationalId;
+          if (phone) existing.phone = phone;
+          if (notes) existing.notes = notes;
+        }
+        existing.updatedAt = ts;
+        updated++;
+        dirty = true;
+      } else {
+        skipped++;
+      }
+      continue;
+    }
+
+    const newPerson: VamPerson = {
+      id: makeId('per'),
+      organizationId: DEFAULT_ORG_ID,
+      fullName,
+      nationalId: nationalId || null,
+      idType,
+      phone: phone || null,
+      company,
+      category,
+      avatarUrl: '',
+      notes: notes || null,
+      linkedUserId: null,
+      isArchived: false,
+      createdBy: options.actorId,
+      createdAt: ts,
+      updatedAt: ts,
+    };
+    vam.persons.push(newPerson);
+    created++;
+    dirty = true;
+  }
+
+  if (dirty) {
+    saveFallbackStore(store);
+  }
+
+  return {
+    total: limitedRows.length,
+    created,
+    updated,
+    skipped,
+    errors,
+  };
+}
+
 // ==============================================================================
 // Visit Requests, Multi-Stage Approvals & Access Passes
 // ==============================================================================
