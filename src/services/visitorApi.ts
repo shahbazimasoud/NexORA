@@ -148,6 +148,25 @@ export async function createVamRequest(payload: {
   return vamFetch('/requests', { method: 'POST', body: JSON.stringify(payload) });
 }
 
+export async function updateVamRequest(
+  id: string,
+  payload: {
+    hostName?: string;
+    departmentId?: string | null;
+    departmentName?: string | null;
+    buildingId?: string;
+    entranceId?: string | null;
+    visitDate?: string;
+    expectedArrival?: string;
+    expectedDeparture?: string;
+    purpose?: string;
+    notes?: string | null;
+    vehiclePlate?: string | null;
+  }
+): Promise<{ request: VamVisitRequest }> {
+  return vamFetch(`/requests/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) });
+}
+
 export async function decideVamRequest(
   id: string,
   decision: 'approved' | 'rejected' | 'cancelled',

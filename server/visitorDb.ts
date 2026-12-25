@@ -872,6 +872,170 @@ export function createVisitRequest(
   };
 }
 
+export function updateVisitRequest(
+  requestId: string,
+  input: {
+    hostName?: string;
+    departmentId?: string | null;
+    departmentName?: string | null;
+    buildingId?: string;
+    entranceId?: string | null;
+    visitDate?: string;
+    expectedArrival?: string;
+    expectedDeparture?: string;
+    purpose?: string;
+    notes?: string | null;
+    vehiclePlate?: string | null;
+  },
+  actor: { id: string; fullName: string },
+  canViewSensitive: boolean
+): { before: VamVisitRequest; after: VamVisitRequest } {
+  const { store, vam } = getSlice();
+  const req = vam.visitRequests.find((v) => v.id === requestId);
+  if (!req) {
+    const err: any = new Error('Visit request not found');
+    err.statusCode = 404;
+    throw err;
+  }
+  if (req.status === 'checked_in' || req.status === 'checked_out' || req.status === 'cancelled') {
+    const err: any = new Error(`Cannot edit a visit request with status "${req.status}"`);
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const before = { ...req };
+  const ts = nowIso();
+
+  if (input.buildingId !== undefined && input.buildingId !== req.buildingId) {
+    const building = vam.buildings.find((b) => b.id === input.buildingId);
+    if (!building) {
+      const err: any = new Error('Selected building does not exist');
+      err.statusCode = 400;
+      throw err;
+    }
+    req.buildingId = building.id;
+    req.buildingName = building.name;
+    req.organizationId = building.organizationId || req.organizationId;
+  }
+
+  if (input.departmentId !== undefined || input.departmentName !== undefined) {
+    const dept = input.departmentId
+      ? vam.departments.find((d) => d.id === input.departmentId)
+      : null;
+    req.departmentId = dept?.id || null;
+    req.departmentName = dept?.name ?? (input.departmentName ? String(input.departmentName).trim() : '');
+  }
+
+  if (input.hostName !== undefined) {
+    const cleanHost = String(input.hostName || '').trim();
+    if (!cleanHost) {
+      const err: any = new Error('Host name is required');
+      err.statusCode = 400;
+      throw err;
+    }
+    req.hostName = cleanHost;
+  }
+
+  if (input.entranceId !== undefined) {
+    req.entranceId = input.entranceId || null;
+  }
+
+  if (input.visitDate !== undefined) {
+    const cleanDate = String(input.visitDate || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+      const err: any = new Error('Invalid visit date format (expected YYYY-MM-DD)');
+      err.statusCode = 400;
+      throw err;
+    }
+    req.visitDate = cleanDate;
+  }
+
+  if (input.expectedArrival !== undefined) {
+    req.expectedArrival = String(input.expectedArrival || '09:00').trim();
+  }
+
+  if (input.expectedDeparture !== undefined) {
+    req.expectedDeparture = String(input.expectedDeparture || '17:00').trim();
+  }
+
+  if (input.purpose !== undefined) {
+    const cleanPurpose = String(input.purpose || '').trim();
+    if (!cleanPurpose) {
+      const err: any = new Error('Visit purpose is required');
+      err.statusCode = 400;
+      throw err;
+    }
+    req.purpose = cleanPurpose;
+  }
+
+  if (input.notes !== undefined) {
+    req.notes = input.notes ? String(input.notes).trim() : null;
+  }
+
+  if (input.vehiclePlate !== undefined) {
+    const cleanPlate = input.vehiclePlate ? String(input.vehiclePlate).trim() : '';
+    req.vehiclePlate = cleanPlate || null;
+    if (cleanPlate) {
+      const norm = normalizePlate(cleanPlate);
+      let veh = vam.vehicles.find((x) => x.normalizedPlate === norm);
+      if (!veh) {
+        veh = {
+          id: makeId('veh'),
+          organizationId: req.organizationId,
+          licensePlate: cleanPlate,
+          normalizedPlate: norm,
+          personId: req.personId,
+          parkingAuthorized: false,
+          createdBy: actor.id,
+          createdAt: ts,
+          updatedAt: ts,
+        };
+        vam.vehicles.push(veh);
+      }
+      req.vehicleId = veh.id;
+    } else {
+      req.vehicleId = null;
+    }
+  }
+
+  // Keep active QR access pass synchronized if date, time, or building changed
+  const dateOrBuildingChanged =
+    before.visitDate !== req.visitDate ||
+    before.expectedArrival !== req.expectedArrival ||
+    before.expectedDeparture !== req.expectedDeparture ||
+    before.buildingId !== req.buildingId;
+
+  if (dateOrBuildingChanged) {
+    const cfg = vam.workflowConfigs.find((c) => c.organizationId === req.organizationId);
+    const bufferMin = cfg?.defaultPassBufferMinutes ?? 30;
+    const validFromDate = new Date(`${req.visitDate}T${req.expectedArrival || '00:00'}:00`);
+    const validUntilDate = new Date(`${req.visitDate}T${req.expectedDeparture || '23:59'}:00`);
+    const validFromIso = Number.isNaN(validFromDate.getTime())
+      ? undefined
+      : new Date(validFromDate.getTime() - bufferMin * 60 * 1000).toISOString();
+    const validUntilIso = Number.isNaN(validUntilDate.getTime())
+      ? undefined
+      : new Date(validUntilDate.getTime() + bufferMin * 60 * 1000).toISOString();
+
+    for (const pass of vam.accessPasses) {
+      if (pass.visitRequestId === req.id && pass.status === 'active') {
+        pass.authorizedBuildingId = req.buildingId;
+        pass.authorizedBuildingName = req.buildingName || req.buildingId;
+        if (validFromIso) pass.validFrom = validFromIso;
+        if (validUntilIso) pass.validUntil = validUntilIso;
+      }
+    }
+  }
+
+  req.updatedAt = ts;
+  saveFallbackStore(store);
+
+  return {
+    before: enrichVisitRequest(vam, before, false),
+    after: enrichVisitRequest(vam, req, canViewSensitive),
+  };
+}
+
 function issueAccessPassInternal(
   _store: any,
   vam: VamStoreSlice,

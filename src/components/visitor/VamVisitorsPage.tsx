@@ -11,19 +11,21 @@ import {
   Eye,
   X,
 } from 'lucide-react';
-import { VamMetadata, VamPerson, VamVehicle, VamVisitRequest, VamAccessRestriction } from '../../types/visitor';
+import { VamAccessPass, VamMetadata, VamPerson, VamVehicle, VamVisitRequest, VamAccessRestriction } from '../../types/visitor';
 import {
   archiveVamPerson,
   fetchVamMetadata,
   fetchVamPersonDetails,
   fetchVamPersons,
 } from '../../services/visitorApi';
-import { PersonFormModal, VisitRequestModal } from './VamModals';
+import { AccessPassModal, PersonFormModal, VisitRequestModal } from './VamModals';
 import { PERSON_CATEGORIES, StatusBadge, RESTRICTION_STATUS_META, vamInputClass, vamPanelClass } from './VamShared';
 import { formatPanelDate } from '../../utils/dateLocale';
 import { useTabRefresh } from '../../hooks/useTabRefresh';
+import { useAuth } from '../../context/AuthContext';
 
 export const VamVisitorsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> = ({ isEn, isLightMode }) => {
+  const { user } = useAuth();
   const [persons, setPersons] = useState<VamPerson[]>([]);
   const [metadata, setMetadata] = useState<VamMetadata | null>(null);
   const [search, setSearch] = useState('');
@@ -38,6 +40,7 @@ export const VamVisitorsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> 
   const [personModalOpen, setPersonModalOpen] = useState(false);
   const [editingPerson, setEditingPerson] = useState<VamPerson | null>(null);
   const [requestPersonId, setRequestPersonId] = useState<string | null>(null);
+  const [issuedPass, setIssuedPass] = useState<{ pass: VamAccessPass; visitorName?: string; hostName?: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -275,7 +278,19 @@ export const VamVisitorsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> 
         isOpen={personModalOpen}
         onClose={() => setPersonModalOpen(false)}
         personToEdit={editingPerson}
-        onSaved={() => void load()}
+        metadata={metadata}
+        includeVisitRequestOption={true}
+        currentUserId={user?.id}
+        canEditPerson={canEdit}
+        onSaved={(savedPerson) => {
+          void load();
+          if (selectedDetails?.person.id === savedPerson.id) {
+            void openProfile(savedPerson.id);
+          }
+        }}
+        onVisitCreated={({ pass, visitorName, hostName }) => {
+          if (pass) setIssuedPass({ pass, visitorName, hostName });
+        }}
         onSelectExisting={(p) => void openProfile(p.id)}
         isEn={isEn}
         isLightMode={isLightMode}
@@ -287,7 +302,19 @@ export const VamVisitorsPage: React.FC<{ isEn: boolean; isLightMode: boolean }> 
         persons={persons}
         metadata={metadata}
         defaultPersonId={requestPersonId || undefined}
-        onCreated={() => void load()}
+        onCreated={({ pass }) => {
+          if (pass) setIssuedPass({ pass });
+          void load();
+        }}
+        isEn={isEn}
+        isLightMode={isLightMode}
+      />
+
+      <AccessPassModal
+        pass={issuedPass?.pass || null}
+        visitorName={issuedPass?.visitorName}
+        hostName={issuedPass?.hostName}
+        onClose={() => setIssuedPass(null)}
         isEn={isEn}
         isLightMode={isLightMode}
       />

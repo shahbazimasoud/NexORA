@@ -8,7 +8,6 @@ import {
   ShieldAlert,
   AlertTriangle,
   CheckCircle2,
-  UserPlus,
   CalendarPlus,
   Clock,
   History,
@@ -240,8 +239,8 @@ export const VamGuardOpsPage: React.FC<{
 
   const canRegisterEntry = Boolean(metadata?.permissions?.['visit_entry.register']);
   const canRegisterExit = Boolean(metadata?.permissions?.['visit_exit.register']);
-  const canCreateRequest = Boolean(metadata?.permissions?.['visit_request.create']);
   const canCreatePerson = Boolean(metadata?.permissions?.['visitor.create']);
+  const canUnscheduledVisit = canRegisterEntry;
 
   const pageTitle =
     mode === 'today'
@@ -281,22 +280,16 @@ export const VamGuardOpsPage: React.FC<{
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {mode === 'today' && canCreatePerson && (
-            <button
-              type="button"
-              onClick={() => setPersonModalOpen(true)}
-              className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              {isEn ? 'New Person' : 'ثبت شخص'}
-            </button>
-          )}
-          {mode === 'today' && canCreateRequest && metadata?.workflowConfigs?.[0]?.allowUnscheduledVisits !== false && (
+          {mode === 'today' && canUnscheduledVisit && metadata?.workflowConfigs?.[0]?.allowUnscheduledVisits !== false && (
             <button
               type="button"
               onClick={() => {
                 setDefaultRequestPersonId(undefined);
-                setRequestModalOpen(true);
+                if (canCreatePerson) {
+                  setPersonModalOpen(true);
+                } else {
+                  setRequestModalOpen(true);
+                }
               }}
               className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
@@ -731,18 +724,21 @@ export const VamGuardOpsPage: React.FC<{
         </div>
       )}
 
-      {/* Unscheduled Visitor Modals */}
+      {/* Unscheduled Visitor Modals: Register Person first, then open Unscheduled Visit modal */}
       <PersonFormModal
         isOpen={personModalOpen}
         onClose={() => setPersonModalOpen(false)}
+        metadata={metadata}
+        includeVisitRequestOption={false}
         onSaved={(person) => {
-          setPersons((prev) => [person, ...prev]);
+          setPersons((prev) => [person, ...prev.filter((p) => p.id !== person.id)]);
           setDefaultRequestPersonId(person.id);
-          if (canCreateRequest) setRequestModalOpen(true);
+          if (canUnscheduledVisit) setRequestModalOpen(true);
         }}
         onSelectExisting={(existing) => {
+          setPersons((prev) => (prev.some((p) => p.id === existing.id) ? prev : [existing, ...prev]));
           setDefaultRequestPersonId(existing.id);
-          if (canCreateRequest) setRequestModalOpen(true);
+          if (canUnscheduledVisit) setRequestModalOpen(true);
         }}
         isEn={isEn}
         isLightMode={isLightMode}

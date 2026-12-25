@@ -33,6 +33,7 @@ import {
   saveWorkflowConfig,
   transitionRestriction,
   updatePerson,
+  updateVisitRequest,
   upsertBuilding,
   verifyQrOrReferenceToken,
 } from './visitorDb';
@@ -221,12 +222,19 @@ visitorRouter.get('/vam/persons/:id', async (req: Request, res: Response) => {
   if (!checkPerm(ctx, 'visitor.view', res)) return;
   const canViewSensitive = ctx.isSuper || hasVamPermission('visitor.view_sensitive_fields', ctx.policy, ctx);
   const canViewReason = ctx.isSuper || hasVamPermission('access_restriction.view_reason', ctx.policy, ctx);
+  const canViewVisits = ctx.isSuper || hasVamPermission('visit_request.view', ctx.policy, ctx);
+  const allowedBuildings = getAllowedBuildingIds(ctx);
   const data = getPersonDetails(req.params.id, canViewSensitive, canViewReason);
   if (!data) {
     res.status(404).json({ success: false, error: 'Person not found' });
     return;
   }
-  res.json({ success: true, ...data });
+  const visits = canViewVisits
+    ? (allowedBuildings
+        ? data.visits.filter((v) => allowedBuildings.includes(v.buildingId))
+        : data.visits)
+    : [];
+  res.json({ success: true, ...data, visits });
 });
 
 visitorRouter.post('/vam/persons', async (req: Request, res: Response) => {
@@ -388,6 +396,88 @@ visitorRouter.post('/vam/requests', async (req: Request, res: Response) => {
     res.status(201).json({ success: true, request: result.request, pass: passOut });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message || 'Failed creating visit request' });
+  }
+});
+
+visitorRouter.put('/vam/requests/:id', async (req: Request, res: Response) => {
+  const ctx = await resolveAuth(req, res);
+  if (!ctx) return;
+
+  const canApprove = ctx.isSuper || hasVamPermission('visit_request.approve', ctx.policy, ctx);
+  const canCreate = ctx.isSuper || hasVamPermission('visit_request.create', ctx.policy, ctx);
+  if (!canApprove && !canCreate) {
+    res.status(403).json({
+      success: false,
+      error: 'Forbidden: Missing required permission (visit_request.create or visit_request.approve)',
+    });
+    return;
+  }
+
+  // Verify existing request building scope and ownership for non-approvers
+  const allowedBuildings = getAllowedBuildingIds(ctx);
+  const existingList = listVisitRequests({
+    canViewSensitive: false,
+    allowedBuildingIds: allowedBuildings,
+  });
+  const existing = existingList.find((v) => v.id === req.params.id);
+  if (!existing) {
+    res.status(404).json({ success: false, error: 'Visit request not found or outside authorized building scope' });
+    return;
+  }
+  const canEditPerson = hasVamPermission('visitor.edit', ctx.policy, ctx);
+  if (!canApprove && existing.createdBy !== ctx.userId && !canEditPerson) {
+    res.status(403).json({
+      success: false,
+      error: 'Forbidden: You do not have permission to edit this visit request',
+    });
+    return;
+  }
+  if (allowedBuildings && req.body?.buildingId && !allowedBuildings.includes(String(req.body.buildingId))) {
+    res.status(403).json({
+      success: false,
+      error: 'Forbidden: Target building is outside your authorized scope',
+    });
+    return;
+  }
+
+  try {
+    const canViewSensitive = ctx.isSuper || hasVamPermission('visitor.view_sensitive_fields', ctx.policy, ctx);
+    const { before, after } = updateVisitRequest(
+      req.params.id,
+      req.body || {},
+      { id: ctx.userId, fullName: ctx.fullName },
+      canViewSensitive
+    );
+    await recordVamAudit({
+      action: 'VAM_VISIT_REQUEST_UPDATED',
+      actorId: ctx.userId,
+      actorUsername: ctx.username,
+      actorName: ctx.fullName,
+      actorRole: ctx.role,
+      target: after.referenceCode,
+      targetId: after.id,
+      buildingName: after.buildingName,
+      status: 'success',
+      details: `Updated visit request ${after.referenceCode} (${after.visitDate} ${after.expectedArrival}-${after.expectedDeparture})`,
+      ipAddress: ctx.ipAddress,
+      before: {
+        visitDate: before.visitDate,
+        expectedArrival: before.expectedArrival,
+        expectedDeparture: before.expectedDeparture,
+        buildingId: before.buildingId,
+        hostName: before.hostName,
+      },
+      after: {
+        visitDate: after.visitDate,
+        expectedArrival: after.expectedArrival,
+        expectedDeparture: after.expectedDeparture,
+        buildingId: after.buildingId,
+        hostName: after.hostName,
+      },
+    });
+    res.json({ success: true, request: after });
+  } catch (err: any) {
+    res.status(err?.statusCode || 400).json({ success: false, error: err?.message || 'Failed updating visit request' });
   }
 });
 

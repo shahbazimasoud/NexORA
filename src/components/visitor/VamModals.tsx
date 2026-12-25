@@ -23,26 +23,49 @@ import {
   createVamPerson,
   createVamRequest,
   createVamRestriction,
+  fetchVamPersonDetails,
   saveVamVehicle,
   searchDuplicatePersons,
   updateVamPerson,
+  updateVamRequest,
 } from '../../services/visitorApi';
-import { PERSON_CATEGORIES, vamInputClass } from './VamShared';
+import { PERSON_CATEGORIES, StatusBadge, vamInputClass } from './VamShared';
 import { LocalizedDateInput } from '../common/LocalizedDateInput';
-import { formatPanelDateTime, getLocalIsoDate, getLocalTimeString } from '../../utils/dateLocale';
+import { formatPanelDate, formatPanelDateTime, getLocalIsoDate, getLocalTimeString } from '../../utils/dateLocale';
+import { VamVisitRequest } from '../../types/visitor';
 
 // ------------------------------------------------------------------------------
-// Create / Edit Person Modal (with live duplicate search before create)
+// Create / Edit Person Modal (with live duplicate search + optional visit request / edit visit dates)
 // ------------------------------------------------------------------------------
+const EDITABLE_VISIT_STATUSES = new Set(['draft', 'pending_approval', 'approved', 'rejected', 'expired']);
+
 export const PersonFormModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
   personToEdit?: VamPerson | null;
+  metadata?: VamMetadata | null;
+  includeVisitRequestOption?: boolean;
+  currentUserId?: string;
+  canEditPerson?: boolean;
   onSaved: (person: VamPerson) => void;
+  onVisitCreated?: (res: { pass?: VamAccessPass; visitorName?: string; hostName?: string }) => void;
   onSelectExisting?: (person: VamPerson) => void;
   isEn: boolean;
   isLightMode: boolean;
-}> = ({ isOpen, onClose, personToEdit, onSaved, onSelectExisting, isEn, isLightMode }) => {
+}> = ({
+  isOpen,
+  onClose,
+  personToEdit,
+  metadata = null,
+  includeVisitRequestOption = false,
+  currentUserId,
+  canEditPerson = true,
+  onSaved,
+  onVisitCreated,
+  onSelectExisting,
+  isEn,
+  isLightMode,
+}) => {
   const [fullName, setFullName] = useState('');
   const [nationalId, setNationalId] = useState('');
   const [idType, setIdType] = useState<'national_id' | 'passport' | 'employee_card' | 'driver_license' | 'other'>('national_id');
@@ -54,10 +77,62 @@ export const PersonFormModal: React.FC<{
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Visit request creation / editing state (RBAC gated)
+  const canCreateVisit = Boolean(metadata?.permissions?.['visit_request.create']);
+  const canViewVisits = Boolean(metadata?.permissions?.['visit_request.view']);
+  const canApproveVisit = Boolean(metadata?.permissions?.['visit_request.approve']);
+  const canSavePersonProfile = personToEdit ? canEditPerson : Boolean(metadata ? metadata.permissions?.['visitor.create'] : true);
+
+  const [createdPerson, setCreatedPerson] = useState<VamPerson | null>(null);
+  const [createVisitEnabled, setCreateVisitEnabled] = useState(false);
+  const [existingVisits, setExistingVisits] = useState<VamVisitRequest[]>([]);
+  const [loadingVisits, setLoadingVisits] = useState(false);
+  const [visitSectionMode, setVisitSectionMode] = useState<'edit' | 'new'>('edit');
+  const [selectedVisitId, setSelectedVisitId] = useState('');
+
+  const [hostName, setHostName] = useState('');
+  const [departmentName, setDepartmentName] = useState('');
+  const [buildingId, setBuildingId] = useState('');
+  const [visitDate, setVisitDate] = useState(() => getLocalIsoDate());
+  const [expectedArrival, setExpectedArrival] = useState('09:00');
+  const [expectedDeparture, setExpectedDeparture] = useState('17:00');
+  const [purpose, setPurpose] = useState('');
+  const [vehiclePlate, setVehiclePlate] = useState('');
+  const [visitNotes, setVisitNotes] = useState('');
+
+  const resetNewVisitFields = () => {
+    setBuildingId(metadata?.buildings[0]?.id || '');
+    setDepartmentName(metadata?.departments[0]?.name || '');
+    setHostName(metadata?.hosts[0]?.fullName || '');
+    setVisitDate(getLocalIsoDate());
+    setExpectedArrival('09:00');
+    setExpectedDeparture('17:00');
+    setPurpose('');
+    setVehiclePlate('');
+    setVisitNotes('');
+  };
+
+  const applyVisitToForm = (visit: VamVisitRequest) => {
+    setBuildingId(visit.buildingId || metadata?.buildings[0]?.id || '');
+    setDepartmentName(visit.departmentName || '');
+    setHostName(visit.hostName || '');
+    setVisitDate(visit.visitDate || getLocalIsoDate());
+    setExpectedArrival(visit.expectedArrival || '09:00');
+    setExpectedDeparture(visit.expectedDeparture || '17:00');
+    setPurpose(visit.purpose || '');
+    setVehiclePlate(visit.vehiclePlate || '');
+    setVisitNotes(visit.notes || '');
+  };
+
   useEffect(() => {
     if (!isOpen) return;
     setError(null);
     setDuplicates([]);
+    setCreatedPerson(null);
+    setExistingVisits([]);
+    setSelectedVisitId('');
+    setVisitSectionMode('edit');
+
     if (personToEdit) {
       setFullName(personToEdit.fullName || '');
       setNationalId(personToEdit.nationalIdMasked ? '' : personToEdit.nationalId || '');
@@ -66,6 +141,37 @@ export const PersonFormModal: React.FC<{
       setCompany(personToEdit.company || '');
       setCategory(personToEdit.category || 'visitor');
       setNotes(personToEdit.notes === '[Restricted]' ? '' : personToEdit.notes || '');
+      setCreateVisitEnabled(false);
+      resetNewVisitFields();
+
+      if (includeVisitRequestOption && canViewVisits) {
+        let cancelled = false;
+        setLoadingVisits(true);
+        fetchVamPersonDetails(personToEdit.id)
+          .then((detail) => {
+            if (cancelled) return;
+            const list = detail.visits || [];
+            setExistingVisits(list);
+            if (list.length > 0) {
+              const preferred = list.find((v) => EDITABLE_VISIT_STATUSES.has(v.status)) || list[0];
+              setSelectedVisitId(preferred.id);
+              setVisitSectionMode('edit');
+              applyVisitToForm(preferred);
+            } else {
+              setVisitSectionMode('new');
+              resetNewVisitFields();
+            }
+          })
+          .catch(() => {
+            if (!cancelled) setExistingVisits([]);
+          })
+          .finally(() => {
+            if (!cancelled) setLoadingVisits(false);
+          });
+        return () => {
+          cancelled = true;
+        };
+      }
     } else {
       setFullName('');
       setNationalId('');
@@ -74,11 +180,23 @@ export const PersonFormModal: React.FC<{
       setCompany('');
       setCategory('visitor');
       setNotes('');
+      setCreateVisitEnabled(Boolean(includeVisitRequestOption && canCreateVisit));
+      resetNewVisitFields();
     }
-  }, [isOpen, personToEdit]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, personToEdit, includeVisitRequestOption, canCreateVisit, canViewVisits]);
+
+  // Ensure default building/host/dept populate if metadata arrives after modal opens
+  useEffect(() => {
+    if (!isOpen || !metadata) return;
+    if (personToEdit && visitSectionMode === 'edit' && selectedVisitId) return;
+    if (!buildingId && metadata.buildings[0]?.id) setBuildingId(metadata.buildings[0].id);
+    if (!departmentName && metadata.departments[0]?.name) setDepartmentName(metadata.departments[0].name);
+    if (!hostName && metadata.hosts[0]?.fullName) setHostName(metadata.hosts[0].fullName);
+  }, [isOpen, metadata, personToEdit, visitSectionMode, selectedVisitId, buildingId, departmentName, hostName]);
 
   useEffect(() => {
-    if (!isOpen || personToEdit) return;
+    if (!isOpen || personToEdit || createdPerson) return;
     if (fullName.trim().length < 3 && nationalId.trim().length < 5 && phone.trim().length < 6) {
       setDuplicates([]);
       return;
@@ -89,9 +207,49 @@ export const PersonFormModal: React.FC<{
         .catch(() => {});
     }, 300);
     return () => clearTimeout(timer);
-  }, [isOpen, personToEdit, fullName, nationalId, phone]);
+  }, [isOpen, personToEdit, createdPerson, fullName, nationalId, phone]);
 
   if (!isOpen) return null;
+
+  const selectedVisit = existingVisits.find((v) => v.id === selectedVisitId) || null;
+  const isSelectedVisitStatusEditable = selectedVisit ? EDITABLE_VISIT_STATUSES.has(selectedVisit.status) : false;
+  const canEditSelectedVisit = Boolean(
+    selectedVisit &&
+      isSelectedVisitStatusEditable &&
+      (canApproveVisit || (canCreateVisit && (canEditPerson || selectedVisit.createdBy === currentUserId)))
+  );
+
+  const hasSelectedVisitChanged = Boolean(
+    selectedVisit &&
+      (visitDate !== (selectedVisit.visitDate || '') ||
+        expectedArrival !== (selectedVisit.expectedArrival || '09:00') ||
+        expectedDeparture !== (selectedVisit.expectedDeparture || '17:00') ||
+        buildingId !== (selectedVisit.buildingId || '') ||
+        hostName.trim() !== (selectedVisit.hostName || '').trim() ||
+        departmentName.trim() !== (selectedVisit.departmentName || '').trim() ||
+        purpose.trim() !== (selectedVisit.purpose || '').trim() ||
+        vehiclePlate.trim() !== (selectedVisit.vehiclePlate || '').trim() ||
+        visitNotes.trim() !== (selectedVisit.notes || '').trim())
+  );
+
+  const shouldCreateNewVisit =
+    includeVisitRequestOption &&
+    canCreateVisit &&
+    ((!personToEdit && createVisitEnabled) ||
+      (Boolean(personToEdit) && visitSectionMode === 'new' && createVisitEnabled));
+
+  const shouldUpdateExistingVisit =
+    Boolean(personToEdit) &&
+    includeVisitRequestOption &&
+    canViewVisits &&
+    visitSectionMode === 'edit' &&
+    Boolean(selectedVisit) &&
+    canEditSelectedVisit &&
+    hasSelectedVisitChanged;
+
+  const showVisitSection =
+    includeVisitRequestOption &&
+    ((!personToEdit && canCreateVisit) || (Boolean(personToEdit) && (canViewVisits || canCreateVisit)));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,23 +257,99 @@ export const PersonFormModal: React.FC<{
       setError(isEn ? 'Full name is required.' : 'نام و نام خانوادگی الزامی است.');
       return;
     }
+    if (shouldCreateNewVisit || shouldUpdateExistingVisit) {
+      if (!buildingId || !hostName.trim() || !purpose.trim() || !visitDate) {
+        setError(
+          isEn
+            ? 'Please fill all required visit fields (date, building, host, purpose).'
+            : 'لطفاً فیلدهای الزامی درخواست ملاقات (تاریخ، ساختمان، میزبان، هدف مراجعه) را تکمیل کنید.'
+        );
+        return;
+      }
+    }
+
     setSaving(true);
     setError(null);
     try {
-      const payload: any = {
-        fullName: fullName.trim(),
-        idType,
-        company: company.trim(),
-        category,
-      };
-      if (nationalId.trim()) payload.nationalId = nationalId.trim();
-      if (phone.trim()) payload.phone = phone.trim();
-      if (notes.trim()) payload.notes = notes.trim();
+      let savedPerson: VamPerson;
+      if (personToEdit) {
+        if (canSavePersonProfile) {
+          const payload: any = {
+            fullName: fullName.trim(),
+            idType,
+            company: company.trim(),
+            category,
+          };
+          if (nationalId.trim()) payload.nationalId = nationalId.trim();
+          if (phone.trim()) payload.phone = phone.trim();
+          if (notes.trim()) payload.notes = notes.trim();
+          const res = await updateVamPerson(personToEdit.id, payload);
+          savedPerson = res.person;
+        } else {
+          savedPerson = personToEdit;
+        }
+      } else if (createdPerson) {
+        savedPerson = createdPerson;
+      } else {
+        const payload: any = {
+          fullName: fullName.trim(),
+          idType,
+          company: company.trim(),
+          category,
+        };
+        if (nationalId.trim()) payload.nationalId = nationalId.trim();
+        if (phone.trim()) payload.phone = phone.trim();
+        if (notes.trim()) payload.notes = notes.trim();
+        const res = await createVamPerson(payload);
+        savedPerson = res.person;
+        setCreatedPerson(savedPerson);
+        onSaved(savedPerson);
+      }
 
-      const res = personToEdit
-        ? await updateVamPerson(personToEdit.id, payload)
-        : await createVamPerson(payload);
-      onSaved(res.person);
+      if (shouldCreateNewVisit) {
+        const trimmedDept = departmentName.trim();
+        const matchedDept = (metadata?.departments || []).find(
+          (d) => d.name.trim().toLowerCase() === trimmedDept.toLowerCase()
+        );
+        const reqRes = await createVamRequest({
+          personId: savedPerson.id,
+          hostName: hostName.trim(),
+          departmentId: matchedDept?.id || undefined,
+          departmentName: trimmedDept || undefined,
+          buildingId,
+          visitDate,
+          expectedArrival,
+          expectedDeparture,
+          purpose: purpose.trim(),
+          vehiclePlate: vehiclePlate.trim() || undefined,
+          notes: visitNotes.trim() || undefined,
+          isUnscheduled: false,
+        });
+        onVisitCreated?.({
+          pass: reqRes.pass,
+          visitorName: savedPerson.fullName,
+          hostName: hostName.trim(),
+        });
+      } else if (shouldUpdateExistingVisit && selectedVisit) {
+        const trimmedDept = departmentName.trim();
+        const matchedDept = (metadata?.departments || []).find(
+          (d) => d.name.trim().toLowerCase() === trimmedDept.toLowerCase()
+        );
+        await updateVamRequest(selectedVisit.id, {
+          hostName: hostName.trim(),
+          departmentId: matchedDept?.id || null,
+          departmentName: trimmedDept || null,
+          buildingId,
+          visitDate,
+          expectedArrival,
+          expectedDeparture,
+          purpose: purpose.trim(),
+          vehiclePlate: vehiclePlate.trim() || null,
+          notes: visitNotes.trim() || null,
+        });
+      }
+
+      onSaved(savedPerson);
       onClose();
     } catch (err: any) {
       setError(err?.message || (isEn ? 'Failed saving record.' : 'خطا در ذخیره اطلاعات شخص.'));
@@ -125,18 +359,47 @@ export const PersonFormModal: React.FC<{
   };
 
   const inputCls = vamInputClass(isLightMode);
+  const visitFieldsDisabled = Boolean(personToEdit) && visitSectionMode === 'edit' && !canEditSelectedVisit;
+
+  const submitLabel = saving
+    ? isEn
+      ? 'Saving...'
+      : 'در حال ذخیره...'
+    : !personToEdit && shouldCreateNewVisit
+    ? isEn
+      ? 'Save Person & Submit Request'
+      : 'ذخیره شخص و ثبت درخواست ملاقات'
+    : personToEdit && shouldCreateNewVisit
+    ? isEn
+      ? 'Save Changes & Add Visit'
+      : 'ذخیره تغییرات و ثبت ملاقات جدید'
+    : personToEdit && shouldUpdateExistingVisit
+    ? isEn
+      ? 'Save Profile & Visit Dates'
+      : 'ذخیره مشخصات و تاریخ مراجعه'
+    : isEn
+    ? 'Save Person'
+    : 'ذخیره شخص';
 
   return (
     <div className="fixed inset-0 z-[2100] flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
       <form
         onSubmit={handleSubmit}
-        className={`w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] ${
+        className={`w-full ${showVisitSection ? 'max-w-2xl' : 'max-w-xl'} rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] ${
           isLightMode ? 'bg-white border-slate-200 text-slate-900' : 'bg-slate-900 border-white/15 text-slate-100'
         }`}
       >
         <ModalHeader
           title={personToEdit ? (isEn ? 'Edit Person Profile' : 'ویرایش مشخصات شخص') : (isEn ? 'Register New Person' : 'ثبت شخص / مراجع جدید')}
-          subtitle={isEn ? 'Centralized registry — duplicate check runs automatically' : 'ثبت متمرکز اشخاص — بررسی تکراری بودن به صورت خودکار'}
+          subtitle={
+            includeVisitRequestOption
+              ? isEn
+                ? 'Centralized registry with integrated visit scheduling'
+                : 'ثبت متمرکز اشخاص همراه با مدیریت درخواست و تاریخ‌های مراجعه'
+              : isEn
+              ? 'Centralized registry — duplicate check runs automatically'
+              : 'ثبت متمرکز اشخاص — بررسی تکراری بودن به صورت خودکار'
+          }
           icon={<div className="p-2 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30"><UserPlus className="w-4 h-4" /></div>}
           onClose={onClose}
           isLightMode={isLightMode}
@@ -145,7 +408,15 @@ export const PersonFormModal: React.FC<{
         <div className="p-5 overflow-y-auto space-y-4">
           {error && <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">{error}</div>}
 
-          {!personToEdit && duplicates.length > 0 && (
+          {createdPerson && !personToEdit && (
+            <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 text-xs">
+              {isEn
+                ? `Person "${createdPerson.fullName}" has been saved. Fix the visit request fields below and submit again.`
+                : `شخص «${createdPerson.fullName}» با موفقیت ذخیره شد. لطفاً فیلدهای درخواست ملاقات زیر را اصلاح کرده و مجدداً ثبت کنید.`}
+            </div>
+          )}
+
+          {!personToEdit && !createdPerson && duplicates.length > 0 && (
             <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs space-y-2">
               <div className="flex items-center gap-2 font-bold">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -174,11 +445,11 @@ export const PersonFormModal: React.FC<{
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Full Name *' : 'نام و نام خانوادگی *'}</label>
-              <input value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputCls} required />
+              <input value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputCls} disabled={Boolean(createdPerson) || !canSavePersonProfile} required />
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'ID Type' : 'نوع مدرک'}</label>
-              <select value={idType} onChange={(e) => setIdType(e.target.value as any)} className={inputCls}>
+              <select value={idType} onChange={(e) => setIdType(e.target.value as any)} className={inputCls} disabled={Boolean(createdPerson) || !canSavePersonProfile}>
                 <option value="national_id">{isEn ? 'National ID' : 'کد ملی'}</option>
                 <option value="passport">{isEn ? 'Passport' : 'گذرنامه'}</option>
                 <option value="driver_license">{isEn ? 'Driver License' : 'گواهینامه'}</option>
@@ -188,34 +459,275 @@ export const PersonFormModal: React.FC<{
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'ID Number' : 'شماره شناسایی / کد ملی'}</label>
-              <input value={nationalId} onChange={(e) => setNationalId(e.target.value)} className={inputCls} placeholder={personToEdit?.nationalIdMasked ? '•••••• (unchanged)' : ''} />
+              <input value={nationalId} onChange={(e) => setNationalId(e.target.value)} className={inputCls} disabled={Boolean(createdPerson) || !canSavePersonProfile} placeholder={personToEdit?.nationalIdMasked ? '•••••• (unchanged)' : ''} />
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Contact Phone' : 'شماره تماس'}</label>
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder={personToEdit?.phoneMasked ? '•••••• (unchanged)' : ''} />
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} disabled={Boolean(createdPerson) || !canSavePersonProfile} placeholder={personToEdit?.phoneMasked ? '•••••• (unchanged)' : ''} />
             </div>
             <div>
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Category' : 'دسته‌بندی'}</label>
-              <select value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls}>
+              <select value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls} disabled={Boolean(createdPerson) || !canSavePersonProfile}>
                 {PERSON_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{isEn ? c.en : c.fa}</option>)}
               </select>
             </div>
             <div className="sm:col-span-2">
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Company / Organization' : 'شرکت / سازمان'}</label>
-              <input value={company} onChange={(e) => setCompany(e.target.value)} className={inputCls} />
+              <input value={company} onChange={(e) => setCompany(e.target.value)} className={inputCls} disabled={Boolean(createdPerson) || !canSavePersonProfile} />
             </div>
             <div className="sm:col-span-2">
               <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Notes' : 'یادداشت'}</label>
-              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inputCls} />
+              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inputCls} disabled={Boolean(createdPerson) || !canSavePersonProfile} />
             </div>
           </div>
+
+          {/* Integrated Visit Request / Edit Visit Dates Section */}
+          {showVisitSection && (
+            <div
+              className={`rounded-2xl border p-4 space-y-3 ${
+                isLightMode ? 'bg-indigo-50/50 border-indigo-200' : 'bg-indigo-500/[0.06] border-indigo-500/25'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-indigo-400">
+                  <CalendarPlus className="w-4 h-4 shrink-0" />
+                  <span>
+                    {personToEdit
+                      ? isEn
+                        ? 'Visit Dates & Request'
+                        : 'تاریخ‌ها و درخواست مراجعه'
+                      : isEn
+                      ? 'New Visit Request'
+                      : 'ثبت درخواست ملاقات جدید'}
+                  </span>
+                </div>
+
+                {!personToEdit && canCreateVisit && (
+                  <label className="flex items-center gap-2 text-[11px] font-semibold cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={createVisitEnabled}
+                      onChange={(e) => setCreateVisitEnabled(e.target.checked)}
+                      className="accent-indigo-500"
+                    />
+                    <span>{isEn ? 'Include visit request now' : 'ثبت همزمان درخواست ملاقات'}</span>
+                  </label>
+                )}
+
+                {personToEdit && (canViewVisits && existingVisits.length > 0) && canCreateVisit && (
+                  <div className="flex items-center gap-1 p-0.5 rounded-lg bg-black/20 border border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVisitSectionMode('edit');
+                        setCreateVisitEnabled(false);
+                        if (selectedVisit) applyVisitToForm(selectedVisit);
+                      }}
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-bold cursor-pointer transition ${
+                        visitSectionMode === 'edit' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {isEn ? 'Edit Existing' : 'ویرایش مراجعه'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVisitSectionMode('new');
+                        setCreateVisitEnabled(true);
+                        resetNewVisitFields();
+                      }}
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-bold cursor-pointer transition ${
+                        visitSectionMode === 'new' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {isEn ? 'New Request' : 'درخواست جدید'}
+                    </button>
+                  </div>
+                )}
+
+                {personToEdit && (!canViewVisits || existingVisits.length === 0) && canCreateVisit && (
+                  <label className="flex items-center gap-2 text-[11px] font-semibold cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={createVisitEnabled}
+                      onChange={(e) => {
+                        setVisitSectionMode('new');
+                        setCreateVisitEnabled(e.target.checked);
+                        if (e.target.checked) resetNewVisitFields();
+                      }}
+                      className="accent-indigo-500"
+                    />
+                    <span>{isEn ? 'Add new visit request' : 'ثبت درخواست ملاقات جدید'}</span>
+                  </label>
+                )}
+              </div>
+
+              {personToEdit && loadingVisits && (
+                <div className="text-[11px] text-slate-400">
+                  {isEn ? 'Loading visit records...' : 'در حال بارگذاری سوابق مراجعه...'}
+                </div>
+              )}
+
+              {personToEdit && !loadingVisits && visitSectionMode === 'edit' && existingVisits.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <select
+                      value={selectedVisitId}
+                      onChange={(e) => {
+                        const next = existingVisits.find((v) => v.id === e.target.value);
+                        setSelectedVisitId(e.target.value);
+                        if (next) applyVisitToForm(next);
+                      }}
+                      className={`${inputCls} flex-1`}
+                    >
+                      {existingVisits.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.referenceCode} · {formatPanelDate(v.visitDate, isEn)} ({v.buildingName})
+                        </option>
+                      ))}
+                    </select>
+                    {selectedVisit && <StatusBadge status={selectedVisit.status} isEn={isEn} />}
+                  </div>
+                  {!canEditSelectedVisit && selectedVisit && (
+                    <div className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5">
+                      {!isSelectedVisitStatusEditable
+                        ? isEn
+                          ? 'This visit has already started, completed, or been cancelled and cannot be edited.'
+                          : 'این مراجعه در وضعیت غیرقابل‌ویرایش (حاضر/خارج‌شده/لغوشده) است و فقط قابل مشاهده می‌باشد.'
+                        : isEn
+                        ? 'Read-only: You do not have permission to edit this visit request.'
+                        : 'فقط مشاهده: دسترسی ویرایش این درخواست ملاقات برای حساب شما فعال نیست.'}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {personToEdit && !loadingVisits && visitSectionMode === 'edit' && existingVisits.length === 0 && !createVisitEnabled && (
+                <div className="text-[11px] text-slate-400">
+                  {isEn
+                    ? 'No visit requests recorded for this person yet.'
+                    : 'هنوز درخواست ملاقاتی برای این شخص ثبت نشده است.'}
+                </div>
+              )}
+
+              {((!personToEdit && createVisitEnabled) ||
+                (Boolean(personToEdit) && visitSectionMode === 'new' && createVisitEnabled) ||
+                (Boolean(personToEdit) && visitSectionMode === 'edit' && Boolean(selectedVisit))) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Visit Date *' : 'تاریخ مراجعه *'}</label>
+                    <LocalizedDateInput
+                      isEn={isEn}
+                      value={visitDate}
+                      onChange={(v) => setVisitDate(v)}
+                      className={inputCls}
+                      disabled={visitFieldsDisabled}
+                      required={shouldCreateNewVisit || shouldUpdateExistingVisit}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Destination Building *' : 'ساختمان مقصد *'}</label>
+                    <select
+                      value={buildingId}
+                      onChange={(e) => setBuildingId(e.target.value)}
+                      className={inputCls}
+                      disabled={visitFieldsDisabled}
+                      required={shouldCreateNewVisit || shouldUpdateExistingVisit}
+                    >
+                      {(metadata?.buildings || []).map((b) => (
+                        <option key={b.id} value={b.id}>{b.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Expected Arrival' : 'ساعت ورود'}</label>
+                    <input
+                      type="time"
+                      value={expectedArrival}
+                      onChange={(e) => setExpectedArrival(e.target.value)}
+                      className={inputCls}
+                      disabled={visitFieldsDisabled}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Expected Departure' : 'ساعت خروج'}</label>
+                    <input
+                      type="time"
+                      value={expectedDeparture}
+                      onChange={(e) => setExpectedDeparture(e.target.value)}
+                      className={inputCls}
+                      disabled={visitFieldsDisabled}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Host Employee *' : 'میزبان *'}</label>
+                    <input
+                      list="vam-person-hosts-list"
+                      value={hostName}
+                      onChange={(e) => setHostName(e.target.value)}
+                      placeholder={isEn ? 'Type or select host...' : 'نام میزبان را وارد یا انتخاب کنید...'}
+                      className={inputCls}
+                      disabled={visitFieldsDisabled}
+                      required={shouldCreateNewVisit || shouldUpdateExistingVisit}
+                    />
+                    <datalist id="vam-person-hosts-list">
+                      {(metadata?.hosts || []).map((h) => <option key={h.id} value={h.fullName} />)}
+                    </datalist>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Department' : 'واحد / دپارتمان'}</label>
+                    <input
+                      list="vam-person-departments-list"
+                      value={departmentName}
+                      onChange={(e) => setDepartmentName(e.target.value)}
+                      placeholder={isEn ? 'Type or select department...' : 'نام دپارتمان را وارد یا انتخاب کنید...'}
+                      className={inputCls}
+                      disabled={visitFieldsDisabled}
+                    />
+                    <datalist id="vam-person-departments-list">
+                      {(metadata?.departments || []).map((d) => <option key={d.id} value={d.name} />)}
+                    </datalist>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Visit Purpose *' : 'هدف مراجعه *'}</label>
+                    <input
+                      value={purpose}
+                      onChange={(e) => setPurpose(e.target.value)}
+                      className={inputCls}
+                      disabled={visitFieldsDisabled}
+                      required={shouldCreateNewVisit || shouldUpdateExistingVisit}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Vehicle Plate (Optional)' : 'پلاک خودرو (اختیاری)'}</label>
+                    <input
+                      value={vehiclePlate}
+                      onChange={(e) => setVehiclePlate(e.target.value)}
+                      className={inputCls}
+                      placeholder="e.g. 12A345-67"
+                      disabled={visitFieldsDisabled}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">{isEn ? 'Visit Notes' : 'توضیحات مراجعه'}</label>
+                    <input
+                      value={visitNotes}
+                      onChange={(e) => setVisitNotes(e.target.value)}
+                      className={inputCls}
+                      disabled={visitFieldsDisabled}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
         <div className="px-5 py-3 border-t border-white/10 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold cursor-pointer">
             {isEn ? 'Cancel' : 'انصراف'}
           </button>
           <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold cursor-pointer disabled:opacity-50">
-            {saving ? (isEn ? 'Saving...' : 'در حال ذخیره...') : (isEn ? 'Save Person' : 'ذخیره شخص')}
+            {submitLabel}
           </button>
         </div>
       </form>
